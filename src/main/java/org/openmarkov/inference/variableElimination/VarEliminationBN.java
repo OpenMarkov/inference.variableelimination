@@ -40,7 +40,7 @@ import org.openmarkov.inference.heuristic.canoAndMoral.CanoMoralElimination;
  * @see openmarkov.graphs.Graph
  * @see openmarkov.networks.EvidenceCase
  * @see openmarkov.networks.Finding */
-public class VarEliminationBN extends Evaluation {
+public class VarEliminationBN extends Inference {
 	
    // Constructor
     /** @param bayesNet <code>ProbNet</code>
