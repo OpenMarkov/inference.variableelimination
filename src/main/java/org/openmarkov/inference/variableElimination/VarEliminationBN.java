@@ -16,7 +16,7 @@ import org.openmarkov.core.exception.NotEnoughMemoryException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.PotentialOperationException;
 import org.openmarkov.core.exception.WrongCriterionException;
-import org.openmarkov.core.inference.Evaluation;
+import org.openmarkov.core.inference.Inference;
 import org.openmarkov.core.inference.InferenceOptions;
 import org.openmarkov.core.inference.heuristic.EliminationHeuristic;
 import org.openmarkov.core.model.network.EvidenceCase;
@@ -30,7 +30,6 @@ import org.openmarkov.core.model.network.potential.EvidencePotentials;
 import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
-import org.openmarkov.inference.heuristic.canoAndMoral.CanoMoralElimination;
 
 /** Variable elimination algorithm for bayesian networks.
  * @author marias
