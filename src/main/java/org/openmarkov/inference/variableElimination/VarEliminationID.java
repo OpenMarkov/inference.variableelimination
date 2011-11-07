@@ -2,6 +2,7 @@ package org.openmarkov.inference.variableElimination;
 
 import java.awt.Choice;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 
 import org.openmarkov.core.action.PNESupport;
@@ -16,12 +17,14 @@ import org.openmarkov.core.exception.WrongCriterionException;
 import org.openmarkov.core.exception.WrongGraphStructureException;
 import org.openmarkov.core.inference.Inference;
 import org.openmarkov.core.inference.InferenceOptions;
+import org.openmarkov.core.inference.StrategyUtilities;
 import org.openmarkov.core.inference.heuristic.EliminationHeuristic;
 import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.MarkovDecisionNetwork;
 import org.openmarkov.core.model.network.NodeType;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;
+import org.openmarkov.core.model.network.constraint.PNConstraint;
 import org.openmarkov.core.model.network.potential.GTablePotential;
 import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.PotentialRole;
@@ -41,15 +44,6 @@ import org.openmarkov.inference.variableElimination.action.CRemoveDecisionNodeID
  * @see openmarkov.ce.MarkovDecisionNetwork */
 public class VarEliminationID extends Inference {
 
-	// Attributes
-	/** <code>true</code> if the optimal strategy has been obtained. */
-	private boolean isEvaluated;
-
-	private double maxExpectedUtility;
-	
-	/** Influence diagram received */
-	private ProbNet iDiagram;
-	
 	/** <code>MarkovDecisionNetwork</code> computed from <code>id</code> */
 	private MarkovDecisionNetwork markovDecisionNetwork;
 
@@ -262,6 +256,29 @@ public class VarEliminationID extends Inference {
 	public Potential joinProbability(ArrayList<Variable> variablesOfInterest,
 			EvidenceCase evidence, InferenceOptions inferenceOptions) throws NotEnoughMemoryException,
 			NormalizeNullVectorException {
+		return null;
+	}
+
+	@Override
+	public HashMap<Variable, Potential> getIndividualProbabilities(
+			ArrayList<Variable> variablesOfInterest)
+			throws NotEnoughMemoryException, NormalizeNullVectorException,
+			DoEditException, ConstraintViolationException,
+			CanNotDoEditException, NotEvaluableNetworkException,
+			NonProjectablePotentialException, WrongCriterionException {
+		// TODO Auto-generated method stub
+		return null;
+	}
+
+	@Override
+	protected Collection<PNConstraint> getRequiredConstraints() {
+		// TODO Auto-generated method stub
+		return null;
+	}
+
+	@Override
+	public StrategyUtilities getUtilityTables() {
+		// TODO Auto-generated method stub
 		return null;
 	}
 	

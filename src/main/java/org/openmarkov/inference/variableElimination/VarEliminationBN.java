@@ -18,7 +18,9 @@ import org.openmarkov.core.exception.PotentialOperationException;
 import org.openmarkov.core.exception.WrongCriterionException;
 import org.openmarkov.core.inference.Inference;
 import org.openmarkov.core.inference.InferenceOptions;
+import org.openmarkov.core.inference.StrategyUtilities;
 import org.openmarkov.core.inference.heuristic.EliminationHeuristic;
+import org.openmarkov.inference.heuristic.canoAndMoral.CanoMoralElimination;
 import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.ProbNetOperations;
@@ -53,6 +55,7 @@ public class VarEliminationBN extends Inference {
 			pNESupport = new PNESupport(this.probNet, false);
 		}
 		this.pNESupport = pNESupport;
+		compiled = true;
     }
 
     // TODO documentar
@@ -79,8 +82,7 @@ public class VarEliminationBN extends Inference {
      * @throws DoEditException 
      * @throws NotEvaluableNetworkException 
      * @throws NonProjectablePotentialException */
-	public HashMap<Variable, Potential> individualProbabilities(
-			EvidenceCase evidence) 
+	public HashMap<Variable, Potential> individualProbabilities() 
 	throws NormalizeNullVectorException, NotEnoughMemoryException,
 	DoEditException, ConstraintViolationException, CanNotDoEditException, 
 	NotEvaluableNetworkException, NonProjectablePotentialException {
@@ -118,7 +120,7 @@ public class VarEliminationBN extends Inference {
 				new VarEliminationBN(prunedNet, this.pNESupport);
 		return EvidencePotentials.addEvidencePotentials(
 				eliminationOnPrunedNet.individualProbabilities2(
-						variablesOfInterestClon, evidence),
+						variablesOfInterestClon),
 				variablesOfInterestClon, evidence);
 	}
 
@@ -134,7 +136,7 @@ public class VarEliminationBN extends Inference {
 	 * @throws NotEvaluableNetworkException 
 	 * @throws NonProjectablePotentialException */
 	public Potential individualProbability(
-			Variable variableOfInterest, EvidenceCase evidence) 
+			Variable variableOfInterest) 
 			throws NormalizeNullVectorException, NotEnoughMemoryException, 
 			DoEditException, ConstraintViolationException, CanNotDoEditException, 
 			NotEvaluableNetworkException, NonProjectablePotentialException {
@@ -143,7 +145,7 @@ public class VarEliminationBN extends Inference {
 		VarEliminationBN elimination = 
 				new VarEliminationBN(probNet, null);
 		return DiscretePotentialOperations.normalize(
-				elimination.joinProbability(variablesOfInterest, evidence, null));
+				elimination.joinProbability(variablesOfInterest, null));
 	}
 
 	/** @param evidence <code>EvidenceCase</code>.
@@ -156,7 +158,7 @@ public class VarEliminationBN extends Inference {
 	 * @throws DoEditException 
 	 * @throws NonProjectablePotentialException */
 	public Potential joinProbability(ArrayList<Variable> queryVariables,
-			EvidenceCase evidence, InferenceOptions inferenceOptions) throws NotEnoughMemoryException, 
+			InferenceOptions inferenceOptions) throws NotEnoughMemoryException, 
 			DoEditException, ConstraintViolationException, CanNotDoEditException,
 			NotEvaluableNetworkException, NonProjectablePotentialException {
 		// Run a new elimination of variables on a pruned network
@@ -165,7 +167,7 @@ public class VarEliminationBN extends Inference {
 		VarEliminationBN eliminationOnPrunedNet = 
 			new VarEliminationBN(prunedProbNet, pNESupport);
 		return eliminationOnPrunedNet.joinProbability2(
-				queryVariables, evidence);
+				queryVariables);
 	}
 	
 	/** Projects the evidence in the received <code>prunedNet</code> and
@@ -184,8 +186,7 @@ public class VarEliminationBN extends Inference {
 	 * @throws DoEditException 
 	 * @throws NonProjectablePotentialException 
 	 * @throws NoFindingException */
-	protected Potential joinProbability2(ArrayList<Variable> queryVariables,
-			EvidenceCase evidence) throws NotEnoughMemoryException, 
+	protected Potential joinProbability2(ArrayList<Variable> queryVariables) throws NotEnoughMemoryException, 
 			DoEditException, ConstraintViolationException, CanNotDoEditException, 
 			NonProjectablePotentialException 
 	{
@@ -273,7 +274,7 @@ public class VarEliminationBN extends Inference {
 	 * @throws NotEvaluableNetworkException 
 	 * @throws NonProjectablePotentialException */
 	protected HashMap<Variable, Potential> individualProbabilities2(
-			ArrayList<Variable> variablesOfInterest, EvidenceCase evidence) 
+			ArrayList<Variable> variablesOfInterest) 
 	throws NormalizeNullVectorException, NotEnoughMemoryException, 
 	DoEditException, ConstraintViolationException, CanNotDoEditException, 
 	NotEvaluableNetworkException, NonProjectablePotentialException {
@@ -291,7 +292,7 @@ public class VarEliminationBN extends Inference {
 				new VarEliminationBN(rePrunedNet, null);
 			individualProbabilities.put(
 				variable, 
-				specificElimination.joinProbability2(queryVariable, evidence));
+				specificElimination.joinProbability2(queryVariable));
 		}
 		ArrayList<Potential> potentials =
 			new ArrayList<Potential>(individualProbabilities.values());
@@ -331,6 +332,23 @@ public class VarEliminationBN extends Inference {
 	/** @return The algorithm name <code>String</code>. */
 	public String toString() {
 		return this.getClass().getSimpleName();
+	}
+
+	@Override
+	public HashMap<Variable, Potential> getIndividualProbabilities(
+			ArrayList<Variable> variablesOfInterest)
+			throws NotEnoughMemoryException, NormalizeNullVectorException,
+			DoEditException, ConstraintViolationException,
+			CanNotDoEditException, NotEvaluableNetworkException,
+			NonProjectablePotentialException, WrongCriterionException {
+		return individualProbabilities();
+		
+	}
+
+	@Override
+	public StrategyUtilities getUtilityTables() {
+		return null;
+		
 	}
 
 }
