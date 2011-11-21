@@ -2,6 +2,9 @@ package org.openmarkov.inference.variableElimination;
 
 
 import java.util.ArrayList;
+import java.util.Hashtable;
+
+
 
 
 import org.openmarkov.core.exception.NodeNotFoundException;
@@ -14,8 +17,11 @@ import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.ProbNode;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.GTablePotential;
+import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.PotentialRole;
+import org.openmarkov.core.model.network.potential.PotentialType;
 import org.openmarkov.core.model.network.potential.TablePotential;
+import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
 
 public class BasicOperations {
 	private static ProbNet network;
@@ -24,6 +30,53 @@ public class BasicOperations {
 		network = probNet.copy();
 		removeSuperValueNodes();
 		return network;
+	}
+	
+	private Potential getUtilityFunction(ProbNode utilityProbNode) throws NotEnoughMemoryException{
+		ProbNode probNode;
+		Hashtable hashtable = new Hashtable();
+		if (!isSuperValueNode(utilityProbNode.getVariable())){
+			return utilityProbNode.getPotentials().get(0);
+		}else{
+			//si no esta calculado
+			//if (!potentialHash.contains(utilityProbNode.getVariable())){
+			for (Node node:utilityProbNode.getNode().getParents() ){
+				 probNode = (ProbNode) node.getObject();
+				 hashtable.put(probNode, getUtilityFunction( probNode ));
+			}
+			ArrayList<Potential> list2 = new ArrayList<Potential>(hashtable.values());
+			TablePotential newPotential;
+			if ( utilityProbNode.getPotentials().get(0).getPotentialType() == PotentialType.SUM ){
+				newPotential = DiscretePotentialOperations.sum(list2);
+			}else
+				newPotential = DiscretePotentialOperations.multiply(list2);
+			
+			newPotential.setUtilityVariable(utilityProbNode.getVariable());
+			return newPotential;
+		}
+	
+	}
+	private void removeSuperValueNodes2() throws NotEnoughMemoryException {
+		ArrayList<Variable> utilityVariables = network.getVariables(
+				NodeType.UTILITY);
+		ArrayList <Node> nodes = new ArrayList<Node>(0);
+		
+		ArrayList<Potential> potentials = new ArrayList<Potential>(0);
+		for (Variable utilityVariable:utilityVariables){ 
+			 potentials.add(getUtilityFunction(network.getProbNode(utilityVariable)));
+		}
+		//
+		for ( Potential potentia:potentials ){
+			double [] values = ( (TablePotential) potentia).values;
+			
+			for (int i=0; i< values.length; i++){
+				System.out.print(values [i]);
+			}
+			System.out.println();
+			
+		}
+		
+			
 	}
 
 	
