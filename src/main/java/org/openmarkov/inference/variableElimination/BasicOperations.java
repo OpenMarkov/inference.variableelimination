@@ -22,150 +22,110 @@ import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.PotentialType;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
+import org.openmarkov.core.exception.ProbNodeNotFoundException;
 
 public class BasicOperations {
-	private static ProbNet network;
+
+	/**
+	 * The source probNet
+	 */
+	//private static ProbNet sourceProbNet;
 	
-	public static ProbNet obtainCopyByReducingSuperValueNodes(ProbNet probNet,boolean keepComponentsSuperValueNodes){
-		network = probNet.copy();
-		removeSuperValueNodes();
-		return network;
+	public static ProbNet obtainCopyByReducingSuperValueNodes(ProbNet probNet, 
+			boolean keepComponents){
+		return removeSuperValueNodes(keepComponents,  probNet); 
 	}
 	
-	private Potential getUtilityFunction(ProbNode utilityProbNode) throws NotEnoughMemoryException{
+	private static Potential getUtilityFunction(ProbNode utilityProbNode) throws NotEnoughMemoryException{
 		ProbNode probNode;
+		Potential newPotential;
 		Hashtable hashtable = new Hashtable();
-		if (!isSuperValueNode(utilityProbNode.getVariable())){
-			return utilityProbNode.getPotentials().get(0);
+		if (!isSuperValueNode(utilityProbNode.getVariable(), utilityProbNode.getProbNet())){
+			newPotential = utilityProbNode.getPotentials().get(0);
 		}else{
-			//si no esta calculado
-			//if (!potentialHash.contains(utilityProbNode.getVariable())){
 			for (Node node:utilityProbNode.getNode().getParents() ){
 				 probNode = (ProbNode) node.getObject();
 				 hashtable.put(probNode, getUtilityFunction( probNode ));
 			}
-			ArrayList<Potential> list2 = new ArrayList<Potential>(hashtable.values());
-			TablePotential newPotential;
+			ArrayList<Potential> potentials = new ArrayList<Potential>(hashtable.values());
+			
 			if ( utilityProbNode.getPotentials().get(0).getPotentialType() == PotentialType.SUM ){
-				newPotential = DiscretePotentialOperations.sum(list2);
-			}else
-				newPotential = DiscretePotentialOperations.multiply(list2);
-			
+				newPotential = DiscretePotentialOperations.sum(potentials);
+			}else{
+				newPotential = DiscretePotentialOperations.multiply(potentials);
+			}
 			newPotential.setUtilityVariable(utilityProbNode.getVariable());
-			return newPotential;
 		}
-	
+		return newPotential;
 	}
-	private void removeSuperValueNodes2() throws NotEnoughMemoryException {
+	
+	private static ProbNet removeSuperValueNodes(boolean keepComponents, ProbNet sourceProbNet) throws 
+		NotEnoughMemoryException, NodeNotFoundException, ProbNodeNotFoundException {
+		ProbNet network = sourceProbNet.copy();
+		
 		ArrayList<Variable> utilityVariables = network.getVariables(
 				NodeType.UTILITY);
-		ArrayList <Node> nodes = new ArrayList<Node>(0);
-		
-		ArrayList<Potential> potentials = new ArrayList<Potential>(0);
-		for (Variable utilityVariable:utilityVariables){ 
-			 potentials.add(getUtilityFunction(network.getProbNode(utilityVariable)));
-		}
-		//
-		for ( Potential potentia:potentials ){
-			double [] values = ( (TablePotential) potentia).values;
-			
-			for (int i=0; i< values.length; i++){
-				System.out.print(values [i]);
-			}
-			System.out.println();
-			
-		}
-		
-			
-	}
 
-	
-	private static void removeSuperValueNodes() {
-		ArrayList<Variable> utilityVariables = network.getVariables(
-				NodeType.UTILITY);
-		ArrayList <Node> ancestors;
-		// add links between supervalue nodes and the next chance nodes 
+		ArrayList<Potential> potentials = new ArrayList<Potential>(0);
+		int index = 0;
 		for (Variable utilityVariable:utilityVariables){
-			if ( isSuperValueNode( utilityVariable) ){
-				ancestors = getChanceAncestors(utilityVariable);
-				for (Node ancestor:ancestors){
-					try {
-						network.addLink( 
-								((ProbNode)ancestor.getObject()).getVariable(), 
-								utilityVariable, true);
-					} catch (NodeNotFoundException e) {
-						// TODO Auto-generated catch block
-						e.printStackTrace();
-					}
-				}				
-			}
-		}
-		//remove links between supervalue nodes and  their utility parents
-		for (Variable utilityVariable:utilityVariables){
-			if (isSuperValueNode(utilityVariable)) {
+			potentials.add(getUtilityFunction(network.getProbNode(utilityVariable)));
+			if (isSuperValueNode(utilityVariable, network)) {
 				Node utilityNode = network.getProbNode(utilityVariable).getNode();
-				//ArrayList<Node> parent =  utilityNode.getParents();
- 				for (Node parent:utilityNode.getParents()){
+				//remove links between supervalue nodes and  their utility parents
+				for (Node parent:utilityNode.getParents()){
 					ProbNode probNode = ((ProbNode) parent.getObject() );
 					if (probNode.getNodeType() == NodeType.UTILITY ){
 						network.removeLink(probNode.getVariable(), utilityVariable, true);
-						
 					}
+				}
+				//add links between of new potential of supervalue nodes 
+				Potential potential = potentials.get(index);
+				for (Variable variable:potential.getVariables()){
+					network.addLink(variable, utilityVariable, true);
+				}
+				//sets the new potential
+				ArrayList <Potential> newPotentials = new ArrayList<Potential> ();
+				newPotentials.add(potential);
+				network.getProbNode(utilityVariable).setPotentials(newPotentials);
+			}
+			index++;
+		}
+		if (!keepComponents){
+			for (Variable utilityVariable:utilityVariables){
+				ProbNode probNode = network.getProbNode(utilityVariable);
+				//removes all utility nodes that have children
+				if ( sourceProbNet.getProbNode( 
+						sourceProbNet.getVariable(
+								utilityVariable.getName()) ).
+								getNode().getChildren().size() > 0 ){
+					network.removeProbNode(probNode);
 				}
 			}
 		}
-		
+		return network;
 	}
-
-	private static ArrayList<Node> getChanceAncestors(Variable utilityVariable) {
-		ArrayList<Node> ancestors = new ArrayList<Node>(0);
-		getChanceAncestors(utilityVariable,ancestors);
-		return ancestors;
-	}
-
-
-	/**
-	 * This method gets the chance ancestors
-	 * @param utilityVariable
-	 * @param parents the parents of the utilityVariable
-	 */
-	private static void getChanceAncestors(Variable utilityVariable, ArrayList<Node> parents) {
-		ProbNode utilityProbNode = network.getProbNode( utilityVariable );
-		Node utilityNode = utilityProbNode.getNode();
-		
-		for ( Node parent:utilityNode.getParents() ){
-			ProbNode parentProbNode = ((ProbNode)parent.getObject() );
-			if ( (parentProbNode.getNodeType() == NodeType.UTILITY) && 
-					( isSuperValueNode ( parentProbNode.getVariable() ) )){
-				getChanceAncestors(parentProbNode.getVariable(), parents);
-			}else if ( parentProbNode.getNodeType() == NodeType.UTILITY) {
-				parents.addAll(parent.getParents());
-			}else{
-				parents.add(parent);
-			} 
-		}
-		
-	}
-	
 
 	/**
 	 * Gets if the variable parameter is a supervalue node  
 	 * @param utilityVariable the variable to test
 	 * @return true if the variable is a supervalue node. False if does not
 	 */
-	private static boolean isSuperValueNode(Variable utilityVariable) {
-		ProbNode utilityProbNode = network.getProbNode( utilityVariable );
+	private static boolean isSuperValueNode(Variable utilityVariable, ProbNet probNet) {
+		ProbNode utilityProbNode = probNet.getProbNode( utilityVariable );
 		Node utilityNode = utilityProbNode.getNode();
 		int numOfUtilityParents = 0;
 		for (Node parent:utilityNode.getParents()){
 			if (( (ProbNode)parent.getObject() ).getNodeType() == NodeType.UTILITY ){
 				//if the node has two or more utility parents then is a super value node
-				if ((numOfUtilityParents ++) >= 2 ) ;
+				if (( numOfUtilityParents ++) >= 1 ){
 				  return true;
+				}
 			}
 		}
 		return false;
 	}
+	
 	
 	
 	/**
