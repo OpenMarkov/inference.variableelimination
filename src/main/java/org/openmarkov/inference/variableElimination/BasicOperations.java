@@ -3,10 +3,6 @@ package org.openmarkov.inference.variableElimination;
 
 import java.util.ArrayList;
 import java.util.Hashtable;
-
-
-
-
 import org.openmarkov.core.exception.NodeNotFoundException;
 import org.openmarkov.core.exception.NotEnoughMemoryException;
 import org.openmarkov.core.inference.Strategy;
@@ -31,11 +27,6 @@ public class BasicOperations {
 	 */
 	//private static ProbNet sourceProbNet;
 	
-	public static ProbNet obtainCopyByReducingSuperValueNodes(ProbNet probNet, 
-			boolean keepComponents){
-		return removeSuperValueNodes(keepComponents,  probNet); 
-	}
-	
 	private static Potential getUtilityFunction(ProbNode utilityProbNode) throws NotEnoughMemoryException{
 		ProbNode probNode;
 		Potential newPotential;
@@ -59,7 +50,7 @@ public class BasicOperations {
 		return newPotential;
 	}
 	
-	private static ProbNet removeSuperValueNodes(boolean keepComponents, ProbNet sourceProbNet) throws 
+	public static ProbNet removeSuperValueNodes(ProbNet sourceProbNet, boolean keepComponents) throws 
 		NotEnoughMemoryException, NodeNotFoundException, ProbNodeNotFoundException {
 		ProbNet network = sourceProbNet.copy();
 		
@@ -205,6 +196,13 @@ public class BasicOperations {
 		}
 		
 	}
+		if (keepUtilityNodes){
+			try {
+				policyNetwork = removeSuperValueNodes(policyNetwork,true);
+			} catch (ProbNodeNotFoundException e) {
+				e.printStackTrace();
+			}
+		}
 		return policyNetwork;
 	}
 	

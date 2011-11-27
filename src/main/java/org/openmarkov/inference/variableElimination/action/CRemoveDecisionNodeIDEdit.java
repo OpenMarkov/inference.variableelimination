@@ -4,10 +4,14 @@ import java.awt.Choice;
 import java.util.ArrayList;
 import java.util.HashMap;
 
+import openmarkov.exceptions.ExceptionsHandler;
+
 import org.apache.log4j.Logger;
 import org.openmarkov.core.action.CompoundPNEdit;
 import org.openmarkov.core.action.UsesVariable;
 import org.openmarkov.core.exception.NotEnoughMemoryException;
+import org.openmarkov.core.inference.StrategyUtilities;
+import org.openmarkov.core.model.network.NodeType;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.ProbNode;
 import org.openmarkov.core.model.network.Variable;
@@ -36,19 +40,19 @@ public class CRemoveDecisionNodeIDEdit extends CompoundPNEdit
 	
     private VarEliminationID varEliminationID;
 
-	private HashMap<Variable, GTablePotential<Choice>> optimalStrategy;
+	private StrategyUtilities utilityTables;
 	
 	private Logger logger;
 	
 	public CRemoveDecisionNodeIDEdit(ProbNet probNet, 
 			Variable variableToDelete, ArrayList<Potential> utilitiesHistory,
 			VarEliminationID varEliminationID,
-			HashMap<Variable, GTablePotential<Choice>> optimalStrategy) {
+			StrategyUtilities utilityTables) {
 		super(probNet);
 		this.variableToDelete = variableToDelete;
 		this.utilitiesHistory = utilitiesHistory;
 		this.varEliminationID = varEliminationID;
-		this.optimalStrategy = optimalStrategy;
+		this.utilityTables = utilityTables;
 		this.logger= Logger.getLogger(CRemoveDecisionNodeIDEdit.class);
 	}
 
@@ -69,6 +73,7 @@ public class CRemoveDecisionNodeIDEdit extends CompoundPNEdit
 		probNet.removePotentials(utilityPotentials);
 		probNet.removeProbNode(nodeToDelete);
 		Potential utilityPotential = getUtilityPotential(utilityPotentials);
+		Potential globalUtilityTable = getUtilityPotential(probNet.getPotentialsType(NodeType.UTILITY));
 		
 		try {
 			Object[] chancePotential = DiscretePotentialOperations
@@ -83,8 +88,7 @@ public class CRemoveDecisionNodeIDEdit extends CompoundPNEdit
 	
 				TablePotential newUtility = 
 					(TablePotential)utilityAndPolicyPotentials[0];
-				optimalStrategy.put(variableToDelete, 
-					(GTablePotential<Choice>)utilityAndPolicyPotentials[1]); 
+				utilityTables.put(variableToDelete, globalUtilityTable); 
 				// adds the new potentials to the probNet
 				if (newUtility.getTableSize() > 1) { 
 					probNet.addPotential(newUtility);
@@ -92,7 +96,7 @@ public class CRemoveDecisionNodeIDEdit extends CompoundPNEdit
 						probNet.addPotential(newChancePotential);
 					}
 				} else { // the end
-					varEliminationID.setMaxExpectedUtility(
+					varEliminationID.setGlobalExpectedUtility(
 						newUtility.values[newUtility.getInitialPosition()]);
 				}
 			} else {

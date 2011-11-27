@@ -4,6 +4,7 @@ import java.awt.Choice;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.Hashtable;
 
 import org.openmarkov.core.action.PNESupport;
 import org.openmarkov.core.exception.CanNotDoEditException;
@@ -13,16 +14,19 @@ import org.openmarkov.core.exception.NonProjectablePotentialException;
 import org.openmarkov.core.exception.NormalizeNullVectorException;
 import org.openmarkov.core.exception.NotEnoughMemoryException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
+import org.openmarkov.core.exception.ProbNodeNotFoundException;
 import org.openmarkov.core.exception.WrongCriterionException;
 import org.openmarkov.core.exception.WrongGraphStructureException;
 import org.openmarkov.core.inference.Inference;
 import org.openmarkov.core.inference.InferenceOptions;
 import org.openmarkov.core.inference.StrategyUtilities;
 import org.openmarkov.core.inference.heuristic.EliminationHeuristic;
+import org.openmarkov.core.model.graph.Node;
 import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.MarkovDecisionNetwork;
 import org.openmarkov.core.model.network.NodeType;
 import org.openmarkov.core.model.network.ProbNet;
+import org.openmarkov.core.model.network.ProbNode;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.constraint.PNConstraint;
 import org.openmarkov.core.model.network.potential.GTablePotential;
@@ -30,7 +34,7 @@ import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
-import org.openmarkov.inference.heuristic.simpleelimination.SimpleEliminationID;
+import org.openmarkov.inference.heuristic.simpleElimination.SimpleEliminationID;
 import org.openmarkov.inference.variableElimination.action.CRemoveChanceNodeIDEdit;
 import org.openmarkov.inference.variableElimination.action.CRemoveDecisionNodeIDEdit;
 
@@ -48,8 +52,8 @@ public class VarEliminationID extends Inference {
 	private MarkovDecisionNetwork markovDecisionNetwork;
 
 	/** <code>ArrayList</code> of <code>GTablePotential</code> of
-	 * <code>Choice</code>. */
-	private HashMap<Variable, GTablePotential<Choice>> optimalStrategy;
+	 * <code>Choice</code>. *//*
+	private HashMap<Variable, GTablePotential<Choice>> optimalStrategy;*/
 	
 	/** Potentials saved for later explanation <code>ArrayList</code> of 
 	 * <code>Potential</code>s. */
@@ -59,6 +63,20 @@ public class VarEliminationID extends Inference {
 	
 	private ArrayList<Variable> eliminationOrder;
 	
+	private ProbNet policyNetwork;
+	
+	/**
+	 * ProbNet whose structure of super value nodes have been modified to have only ordinary utility nodes.
+	 * Its utility function is equivalent to 'probNet'
+	 */
+	private ProbNet reducedProbNet;
+	
+	
+	/**
+	 * Utility functions of all the utility nodes in the network.
+	 */
+	Hashtable<Variable,TablePotential> utilityFunctions;
+	
 	// Constructor
 	/** @param iDiagram <code>InfluenceDiagram</code>
 	 * @param pNESupport <code>PNESupport</code> 
@@ -67,64 +85,25 @@ public class VarEliminationID extends Inference {
 	public VarEliminationID(ProbNet iDiagram, PNESupport pNESupport) 
 	throws ConstraintViolationException, NotEvaluableNetworkException {
 		super(iDiagram);
-		this.iDiagram = iDiagram;
-    	isEvaluated = false;
+		this.probNet = iDiagram;
+    	compiled = false;
     	markovDecisionNetwork = null;
 		if (pNESupport == null) {
 			pNESupport = new PNESupport(iDiagram, false);
 		}		
     	this.pNESupport = pNESupport;
-    	optimalStrategy = new HashMap<Variable, GTablePotential<Choice>>(); 
+    	utilityTables = new StrategyUtilities(); 
     	utilitiesHistory = new ArrayList<Potential>();
 	}
 	
-	// Methods
-	/** @return Optimal decision values. A decision value is represented by an
-	 *  integer that represents the option <code>ArrayList</code> of 
-	 *  <code>GTablePotential</code> of <code>Choice</code>.
-	 * @throws DoEditException 
-	 * @throws CanNotDoEditException 
-	 * @throws ConstraintViolationException 
-	 * @throws WrongGraphStructureException 
-	 * @throws NotEnoughMemoryException 
-	 * @throws WrongCriterionException 
-	 * @throws NonProjectablePotentialException 
-	 * @throws <code>Exception</code>. */
-    public HashMap<Variable, GTablePotential<Choice>> optimalStrategy() 
-    throws NotEnoughMemoryException, WrongGraphStructureException, 
-    ConstraintViolationException, CanNotDoEditException, DoEditException, 
-    NonProjectablePotentialException, WrongCriterionException { 
-    	if (!isEvaluated) {
-    		evaluate();
-    	}
-    	return optimalStrategy;
-    }
+
     
     /** Returns the elimination order used during the evaluation */
     public ArrayList<Variable> getEliminationOrder() {
 		return eliminationOrder;
 	}
     
-    /** @return maxExpectedUtility <code>double</code> 
-     * @throws WrongGraphStructureException 
-     * @throws NotEnoughMemoryException 
-     * @throws DoEditException 
-     * @throws CanNotDoEditException 
-     * @throws ConstraintViolationException 
-     * @throws WrongCriterionException 
-     * @throws NonProjectablePotentialException 
-     * @throws <code>Exception</code> */
-	public TablePotential getMaxExpectedUtility() 
-	throws NotEnoughMemoryException, WrongGraphStructureException, 
-	ConstraintViolationException, CanNotDoEditException, DoEditException, 
-	NonProjectablePotentialException, WrongCriterionException {
-    	if (!isEvaluated) {
-    		evaluate();
-    	}
-    	return new TablePotential(null, PotentialRole.UTILITY, 
-    			new double[]{maxExpectedUtility});
-	}
-    
+       
 	/** Computes the optimal policy and the max expected utility 
 	 * @throws WrongGraphStructureException 
 	 * @throws NotEnoughMemoryException 
@@ -137,8 +116,13 @@ public class VarEliminationID extends Inference {
 	throws WrongGraphStructureException, NotEnoughMemoryException, 
 	ConstraintViolationException, CanNotDoEditException, DoEditException, 
 	NonProjectablePotentialException, WrongCriterionException {
-		markovDecisionNetwork = new MarkovDecisionNetwork(iDiagram);
-		addUtilities();
+		
+		if (reducedProbNet!=null){
+			reducedProbNet = BasicOperations.obtainCopyByReducingSuperValueNodes(probNet, false);
+		}
+		
+		markovDecisionNetwork = new MarkovDecisionNetwork(reducedProbNet);
+		//addUtilities();
 
 		EliminationHeuristic heuristic = 
 			factoryHeuristic(markovDecisionNetwork); 
@@ -151,7 +135,7 @@ public class VarEliminationID extends Inference {
 		Variable variableToDelete = heuristic.getVariableToDelete();
 		while (variableToDelete != null) {
 			NodeType nodeType = 
-				iDiagram.getProbNode(variableToDelete).getNodeType();
+				reducedProbNet.getProbNode(variableToDelete).getNodeType();
 			if (nodeType == NodeType.CHANCE) {
 				eliminateChanceVariable(variableToDelete);
 			} else {
@@ -161,7 +145,10 @@ public class VarEliminationID extends Inference {
 			variableToDelete = heuristic.getVariableToDelete();
 
 		}
-		isEvaluated = true;
+		globalExpectedUtility = calculateSumUtilities();
+		policyNetwork = BasicOperations.constructPolicyNetwork(probNet,getOptimalStrategy(),false);
+		
+		compiled = true;
 
 		// removes the heuristic from pNESupport
 		pNESupport.removeUndoableEditListener(heuristic);
@@ -181,6 +168,27 @@ public class VarEliminationID extends Inference {
 			}
 			markovDecisionNetwork.addPotential(newUtility);
 		}
+	}
+	
+	
+	  /** Retrieves the sum of the utilities of a set of utility nodes in a network
+	   * without chance and decision variables 
+     * @throws NotEnoughMemoryException */
+	private double calculateSumUtilities() {
+		Potential newUtility = null;
+		ArrayList<Potential> utilityPotentials = 
+			markovDecisionNetwork.getPotentialsType(NodeType.UTILITY);
+		if (utilityPotentials.size() > 1) {
+			try {
+				newUtility = DiscretePotentialOperations.sum(utilityPotentials);
+			} catch (NotEnoughMemoryException e) {
+				e.printStackTrace();
+			}
+		}
+		else{
+			newUtility = utilityPotentials.get(0);
+		}
+		return ((TablePotential)newUtility).values[0];
 	}
 
 	/** @param variableToDelete <code>Variable</code> 
@@ -213,7 +221,7 @@ public class VarEliminationID extends Inference {
 	WrongCriterionException {
 		CRemoveDecisionNodeIDEdit edit = new CRemoveDecisionNodeIDEdit(
 			markovDecisionNetwork, variableToDelete, utilitiesHistory, 
-			this, optimalStrategy);
+			this, utilityTables);
 		pNESupport.announceEdit(edit);
 		pNESupport.doEdit(edit);	
 	}
@@ -229,35 +237,11 @@ public class VarEliminationID extends Inference {
         return heuristic;
     }
 
-	/** @param maxExpectedUtility. <code>double</code> */
-	public void setMaxExpectedUtility(double maxExpectedUtility) {
-		this.maxExpectedUtility = maxExpectedUtility;
-	}
-	
+		
 	public String toString() {
 		return this.getClass().getSimpleName();
 	}
 
-	@Override
-	public HashMap<Variable, Potential> individualProbabilities(
-			EvidenceCase evidence) throws NotEnoughMemoryException,
-			NormalizeNullVectorException {
-		return null;
-	}
-
-	@Override
-	public HashMap<Variable, Potential> individualProbabilities(
-			ArrayList<Variable> variablesOfInterest, EvidenceCase evidence)
-			throws NotEnoughMemoryException, NormalizeNullVectorException {
-		return null;
-	}
-
-	@Override
-	public Potential joinProbability(ArrayList<Variable> variablesOfInterest,
-			EvidenceCase evidence, InferenceOptions inferenceOptions) throws NotEnoughMemoryException,
-			NormalizeNullVectorException {
-		return null;
-	}
 
 	@Override
 	public HashMap<Variable, Potential> getIndividualProbabilities(
@@ -265,9 +249,12 @@ public class VarEliminationID extends Inference {
 			throws NotEnoughMemoryException, NormalizeNullVectorException,
 			DoEditException, ConstraintViolationException,
 			CanNotDoEditException, NotEvaluableNetworkException,
-			NonProjectablePotentialException, WrongCriterionException {
-		// TODO Auto-generated method stub
-		return null;
+			NonProjectablePotentialException, WrongCriterionException, WrongGraphStructureException {
+		if (!compiled){
+			evaluate();
+		}
+		VarEliminationBN auxVarElimination = constructAuxiliarInference();
+		return auxVarElimination.getIndividualProbabilities(variablesOfInterest);
 	}
 
 	@Override
@@ -277,9 +264,83 @@ public class VarEliminationID extends Inference {
 	}
 
 	@Override
-	public StrategyUtilities getUtilityTables() {
-		// TODO Auto-generated method stub
-		return null;
+	public StrategyUtilities getUtilityTables() throws NotEnoughMemoryException, WrongGraphStructureException, ConstraintViolationException, CanNotDoEditException, DoEditException, NonProjectablePotentialException, WrongCriterionException {
+		
+		if (!compiled){
+			evaluate();
+		}
+		return utilityTables;
 	}
+
+
+
+	@Override
+	public Double getGlobalExpectedUtility() throws NotEnoughMemoryException, WrongGraphStructureException, ConstraintViolationException, CanNotDoEditException, DoEditException, NonProjectablePotentialException, WrongCriterionException {
+		if (!compiled) {
+    		evaluate();
+    	}
+    	return globalExpectedUtility;
+	}
+
+
+
+	/* (non-Javadoc)
+	 * @see org.openmarkov.core.inference.Inference#getExpectedUtilities()
+	 */
+	@Override
+	public Hashtable<Variable, Double> getExpectedUtilities() throws NotEnoughMemoryException, WrongGraphStructureException, ConstraintViolationException, CanNotDoEditException, DoEditException, NonProjectablePotentialException, WrongCriterionException, NotEvaluableNetworkException, ProbNodeNotFoundException {
+		if (!compiled) {
+    		evaluate();
+    	}
+		VarEliminationBN auxVarElimination = constructAuxiliarInference();
+		//For every utility node we calculate the expected utility
+		for (Variable utilityNode:utilityFunctions.keySet()){
+			ArrayList<Node> parentsUtilityNode = this.probNet.getProbNode(utilityNode.getName()).getNode().getParents();
+			ArrayList<ProbNode> probNodesParentsUtilityNode = ProbNet.getProbNodesOfNodes(parentsUtilityNode);
+			ArrayList<Variable> variablesParentsUtilityNode = new ArrayList<Variable>();
+			for (ProbNode auxNode:probNodesParentsUtilityNode){
+				variablesParentsUtilityNode.add(auxNode.getVariable());	
+			}
+			ArrayList<Potential> potentials = new ArrayList<Potential>();
+			//Calculate the joint probability of the parents of the utility node
+			Potential joint = auxVarElimination.getJointProbability(variablesParentsUtilityNode,null);
+			//Multiply the joint probability and the utility function to calculate the expected utility by eliminating all the variables from the product 
+			potentials.add(joint);
+			potentials.add(utilityFunctions.get(utilityNode));
+			double expectedUtility = ((TablePotential)(DiscretePotentialOperations.multiplyAndMarginalize(potentials, variablesParentsUtilityNode))).values[0];
+			expectedUtilities.put(utilityNode,expectedUtility);
+		}
+		return expectedUtilities;
+	}
+	
+	public VarEliminationBN constructAuxiliarInference() throws NotEvaluableNetworkException{
+		VarEliminationBN auxVarElimination = new VarEliminationBN(policyNetwork,pNESupport);
+		auxVarElimination.setEvidence(evidence);
+		return auxVarElimination;
+		
+	}
+	
+	
+	/** @param queryVariables <code>ArrayList</code> of <code>Variable</code>s.
+	 * @return One potential with the <code>variablesOfInterest</code> 
+	 *  probability table.
+	 * @throws NotEvaluableNetworkException 
+	 * @throws WrongCriterionException 
+	 * @throws WrongGraphStructureException 
+	 * @throws NotEnoughMemoryException 
+	 * @throws CanNotDoEditException 
+	 * @throws ConstraintViolationException 
+	 * @throws DoEditException 
+	 * @throws NonProjectablePotentialException */
+	public Potential getJointProbability(ArrayList<Variable> queryVariables,
+			InferenceOptions inferenceOptions) throws NotEvaluableNetworkException, NotEnoughMemoryException, WrongGraphStructureException, ConstraintViolationException, CanNotDoEditException, DoEditException, NonProjectablePotentialException, WrongCriterionException{
+		if (!compiled){
+			evaluate();
+		}
+		VarEliminationBN auxVarElimination = constructAuxiliarInference();
+		return auxVarElimination.getJointProbability(queryVariables,inferenceOptions);
+	}
+	
+	
 	
 }

@@ -145,11 +145,10 @@ public class VarEliminationBN extends Inference {
 		VarEliminationBN elimination = 
 				new VarEliminationBN(probNet, null);
 		return DiscretePotentialOperations.normalize(
-				elimination.joinProbability(variablesOfInterest, null));
+				elimination.getJointProbability(variablesOfInterest, null));
 	}
 
-	/** @param evidence <code>EvidenceCase</code>.
-	 * @param queryVariables <code>ArrayList</code> of <code>Variable</code>s.
+	/** @param queryVariables <code>ArrayList</code> of <code>Variable</code>s.
 	 * @return One potential with the <code>variablesOfInterest</code> 
 	 *  probability table.
 	 * @throws NotEnoughMemoryException 
@@ -157,7 +156,7 @@ public class VarEliminationBN extends Inference {
 	 * @throws ConstraintViolationException 
 	 * @throws DoEditException 
 	 * @throws NonProjectablePotentialException */
-	public Potential joinProbability(ArrayList<Variable> queryVariables,
+	public Potential getJointProbability(ArrayList<Variable> queryVariables,
 			InferenceOptions inferenceOptions) throws NotEnoughMemoryException, 
 			DoEditException, ConstraintViolationException, CanNotDoEditException,
 			NotEvaluableNetworkException, NonProjectablePotentialException {
