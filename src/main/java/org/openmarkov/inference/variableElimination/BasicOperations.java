@@ -50,6 +50,14 @@ public class BasicOperations {
 		return newPotential;
 	}
 	
+	/**
+	 * @param sourceProbNet
+	 * @param keepComponents
+	 * @return A copy of the probNet by removing super-value nodes
+	 * @throws NotEnoughMemoryException
+	 * @throws NodeNotFoundException
+	 * @throws ProbNodeNotFoundException
+	 */
 	public static ProbNet removeSuperValueNodes(ProbNet sourceProbNet, boolean keepComponents) throws 
 		NotEnoughMemoryException, NodeNotFoundException, ProbNodeNotFoundException {
 		ProbNet network = sourceProbNet.copy();

@@ -3,9 +3,6 @@ package org.openmarkov.inference.variableElimination.action;
 import java.awt.Choice;
 import java.util.ArrayList;
 import java.util.HashMap;
-
-import openmarkov.exceptions.ExceptionsHandler;
-
 import org.apache.log4j.Logger;
 import org.openmarkov.core.action.CompoundPNEdit;
 import org.openmarkov.core.action.UsesVariable;
@@ -15,7 +12,6 @@ import org.openmarkov.core.model.network.NodeType;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.ProbNode;
 import org.openmarkov.core.model.network.Variable;
-import org.openmarkov.core.model.network.potential.GTablePotential;
 import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
@@ -88,7 +84,7 @@ public class CRemoveDecisionNodeIDEdit extends CompoundPNEdit
 	
 				TablePotential newUtility = 
 					(TablePotential)utilityAndPolicyPotentials[0];
-				utilityTables.put(variableToDelete, globalUtilityTable); 
+				utilityTables.assignUtilityTable(variableToDelete, (TablePotential) globalUtilityTable); 
 				// adds the new potentials to the probNet
 				if (newUtility.getTableSize() > 1) { 
 					probNet.addPotential(newUtility);

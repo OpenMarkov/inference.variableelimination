@@ -112,13 +112,13 @@ public class CRemoveChanceNodeIDEdit extends CompoundPNEdit
 				} else { // the end
 					maxExpectedUtility = 
 						newUtility.values[newUtility.getInitialPosition()];
-    					varEliminationID.setMaxExpectedUtility(maxExpectedUtility);
+    					varEliminationID.setGlobalExpectedUtility(maxExpectedUtility);
 				}
 			} else {
 				edits.add(new AddPotentialEdit(probNet, marginalizedPotential));
 				if (marginalizedPotential.getTableSize() == 1) {
 					maxExpectedUtility = marginalizedPotential.values[0];
-				varEliminationID.setMaxExpectedUtility(maxExpectedUtility);
+				varEliminationID.setGlobalExpectedUtility(maxExpectedUtility);
 				}
 			}
 
