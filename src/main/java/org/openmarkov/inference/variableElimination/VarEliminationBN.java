@@ -63,7 +63,7 @@ public class VarEliminationBN extends Inference {
     	if (requiredConstraints == null) {
     		requiredConstraints = new ArrayList<PNConstraint>();
     		// TODO  Add more required constraints
-    		requiredConstraints.add(OnlyChanceNodes.getUniqueInstance());
+    		requiredConstraints.add(new OnlyChanceNodes());
     	}
     	return requiredConstraints;
     }
@@ -206,7 +206,7 @@ public class VarEliminationBN extends Inference {
 			EliminationHeuristic heuristic =
 				new CanoMoralElimination(markovNet, variablesToEliminate);
 			
-			pNESupport.swapNetwork(markovNet);
+			pNESupport = markovNet.getPNESupport ();
 			// register the created heuristic as listener
 			pNESupport.addUndoableEditListener(heuristic);
 			// swaps probNet and markovNet
@@ -222,7 +222,7 @@ public class VarEliminationBN extends Inference {
 			// removes the heuristic from pNESupport
 			pNESupport.removeUndoableEditListener(heuristic);
 			// Restore probNet in pNESupport
-			pNESupport.swapNetwork(probNet);
+			pNESupport = probNet.getPNESupport ();
 		
 			
 			// Remaining potential in markovNet can be a projected potential, so we
