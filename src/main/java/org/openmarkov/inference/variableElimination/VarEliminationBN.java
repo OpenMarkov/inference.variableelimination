@@ -88,7 +88,7 @@ public class VarEliminationBN extends Inference {
 	NotEvaluableNetworkException, NonProjectablePotentialException {
 		ArrayList<Variable> variablesOfInterest =
 			probNet.getChanceAndDecisionVariables();
-		return individualProbabilities(variablesOfInterest, evidence);
+		return individualProbabilities2(variablesOfInterest);
 	}
 
 	/** @param variablesOfInterest <code>ArrayList</code> of 
