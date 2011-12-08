@@ -6,6 +6,8 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.fail;
 import java.util.ArrayList;
 import java.util.HashMap;
+
+import org.openmarkov.core.NetsFactory;
 import org.openmarkov.core.model.network.EvidenceCase;
 
 import org.openmarkov.inference.variableElimination.VarEliminationBN;
@@ -23,7 +25,6 @@ import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.type.BayesianNetworkType;
-import org.openmarkov.core.NetsFactory;
 
 
 public class VarEliminationBNTest {
@@ -45,8 +46,12 @@ public class VarEliminationBNTest {
 	// Initialization
 			@Before
 			public void setUp() throws Exception {
-				probNetXY = NetsFactory.createProbNetXY(prevalence,sensitivity,specificity);
-				probNetABC = NetsFactory.createProbNetABC();
+				
+				ProbNet prob;
+				
+				prob = new ProbNet();
+				probNetXY = NetsFactory.createBayesianNetworkXY(prevalence, sensitivity, specificity);
+				probNetABC = NetsFactory.createBayesianNetworkABC();
 			}
 	
 	
@@ -54,6 +59,9 @@ public class VarEliminationBNTest {
 		
 		@Test
 		public void testsVarEliminationBN() throws Exception{
+		
+			
+			
 			testsProbNetXY();
 			testsProbNetABC();
 		}

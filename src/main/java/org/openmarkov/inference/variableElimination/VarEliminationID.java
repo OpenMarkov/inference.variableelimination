@@ -159,7 +159,7 @@ public class VarEliminationID extends Inference {
 		pNESupport.removeUndoableEditListener(heuristic);
 	}
 
-    private Strategy getOptimalStrategy() {
+    Strategy getOptimalStrategy() {
     	return optimalStrategy;
 	}
 
