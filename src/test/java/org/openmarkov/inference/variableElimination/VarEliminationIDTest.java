@@ -9,7 +9,6 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 
-import org.openmarkov.core.NetsFactory;
 import org.openmarkov.core.OpenMarkovTests;
 import org.openmarkov.core.inference.Strategy;
 import org.openmarkov.core.inference.Strategy.Policy;
@@ -26,6 +25,7 @@ import org.openmarkov.core.exception.NotEnoughMemoryException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.ParserException;
 import org.openmarkov.core.exception.ProbNodeNotFoundException;
+import org.openmarkov.core.model.network.NetsFactory;
 import org.openmarkov.core.model.network.NodeType;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.State;
