@@ -13,6 +13,7 @@ import java.awt.Choice;
 import java.util.ArrayList;
 import java.util.HashMap;
 import org.apache.log4j.Logger;
+import org.openmarkov.core.action.AddPotentialEdit;
 import org.openmarkov.core.action.CompoundPNEdit;
 import org.openmarkov.core.action.UsesVariable;
 import org.openmarkov.core.exception.NotEnoughMemoryException;
@@ -41,7 +42,7 @@ public class CRemoveDecisionNodeIDEdit extends CompoundPNEdit
 
 	private Variable variableToDelete;
 	
-	private ArrayList<Potential> utilitiesHistory;
+	//private ArrayList<Potential> utilitiesHistory;
 	
     private VarEliminationID varEliminationID;
 
@@ -50,12 +51,12 @@ public class CRemoveDecisionNodeIDEdit extends CompoundPNEdit
 	private Logger logger;
 	
 	public CRemoveDecisionNodeIDEdit(ProbNet probNet, 
-			Variable variableToDelete, ArrayList<Potential> utilitiesHistory,
+			Variable variableToDelete, 
 			VarEliminationID varEliminationID,
 			StrategyUtilities utilityTables) {
 		super(probNet);
 		this.variableToDelete = variableToDelete;
-		this.utilitiesHistory = utilitiesHistory;
+		//this.utilitiesHistory = utilitiesHistory;
 		this.varEliminationID = varEliminationID;
 		this.utilityTables = utilityTables;
 		this.logger= Logger.getLogger(CRemoveDecisionNodeIDEdit.class);
@@ -67,19 +68,20 @@ public class CRemoveDecisionNodeIDEdit extends CompoundPNEdit
 		// Gets the utility potential that depends on variableToDelete. 
 		ArrayList<Potential> probPotentials = 
 			(ArrayList<Potential>)probNet.getProbPotentials(variableToDelete);
+		
+		Potential globalUtilityTable = getUtilityPotential(probNet.getPotentialsType(NodeType.UTILITY));     
 
 		ArrayList<Potential> utilityPotentials = (ArrayList<Potential>)
 			probNet.getUtilityPotentials(variableToDelete);
 		// keep utilities for explanation
-		utilitiesHistory.addAll(utilityPotentials);
+		//utilitiesHistory.addAll(utilityPotentials);
 		// Remove the node from the graph
 		ProbNode nodeToDelete = probNet.getProbNode(variableToDelete);
 		probNet.removePotentials(probPotentials);
 		probNet.removePotentials(utilityPotentials);
 		probNet.removeProbNode(nodeToDelete);
 		Potential utilityPotential = getUtilityPotential(utilityPotentials);
-		Potential globalUtilityTable = getUtilityPotential(probNet.getPotentialsType(NodeType.UTILITY));
-		
+				
 		try {
 			Object[] chancePotential = DiscretePotentialOperations
 			    .multiplyAndMaximize(probPotentials, variableToDelete);
@@ -96,9 +98,9 @@ public class CRemoveDecisionNodeIDEdit extends CompoundPNEdit
 				utilityTables.assignUtilityTable(variableToDelete, (TablePotential) globalUtilityTable); 
 				// adds the new potentials to the probNet
 				if (newUtility.getTableSize() > 1) { 
-					probNet.addPotential(newUtility);
+					edits.add(new AddPotentialEdit(probNet,newUtility));
 					if (newChancePotential.getNumVariables() > 0) {
-						probNet.addPotential(newChancePotential);
+						edits.add(new AddPotentialEdit(probNet,newChancePotential));
 					}
 				} else { // the end
 					varEliminationID.setGlobalExpectedUtility(
@@ -106,7 +108,7 @@ public class CRemoveDecisionNodeIDEdit extends CompoundPNEdit
 				}
 			} else {
 				if (newChancePotential.getNumVariables() > 0) {
-					probNet.addPotential(newChancePotential);
+					edits.add(new AddPotentialEdit(probNet,newChancePotential));
 				}				
 			}
 			
@@ -124,16 +126,16 @@ public class CRemoveDecisionNodeIDEdit extends CompoundPNEdit
 		Potential utilityPotential = null;
 		int numUtilityPotentials = utilityPotentials.size();
 		if (numUtilityPotentials == 0) {
-			return null;
-		}
-		if (numUtilityPotentials == 1) {
-			utilityPotential = utilityPotentials.get(0);
+			utilityPotential = null;
 		} else {
-			try {
-				utilityPotential = 
-					DiscretePotentialOperations.sum(utilityPotentials);
-			} catch (NotEnoughMemoryException e) {
-				logger.fatal(e);
+			if (numUtilityPotentials == 1) {
+				utilityPotential = utilityPotentials.get(0);
+			} else {
+				try {
+					utilityPotential = DiscretePotentialOperations.sum(utilityPotentials);
+				} catch (NotEnoughMemoryException e) {
+					logger.fatal(e);
+				}
 			}
 		}
 		return utilityPotential;

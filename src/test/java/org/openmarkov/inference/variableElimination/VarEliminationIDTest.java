@@ -18,7 +18,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 
-import org.openmarkov.core.OpenMarkovTests;
+
 import org.openmarkov.core.inference.Strategy;
 import org.openmarkov.core.inference.Strategy.Policy;
 import org.openmarkov.core.inference.StrategyUtilities;
@@ -91,9 +91,10 @@ public class VarEliminationIDTest {
 		variableElimination = new VarEliminationID(idDiagnosisProblem, pNESupport);
 		try {
 			// test max expected utility
+			Double meuEvaluation = variableElimination.getGlobalExpectedUtility();
 			assertEquals(96.0, 
-					variableElimination.getGlobalExpectedUtility(),
-					OpenMarkovTests.maxError);
+					meuEvaluation,
+					VarEliminationTests.maxError);
 
 			// Test optimal policy
 			Variable D = idDiagnosisProblem.getVariable("D");

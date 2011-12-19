@@ -58,6 +58,7 @@ public class CRemoveChanceNodeIDEdit extends CompoundPNEdit
 	@SuppressWarnings("unchecked")
 	@Override
 	public void generateEdits() throws NotEnoughMemoryException {
+		ArrayList<Variable> variablesToKeep;
 		// Gets all the potentials that depend on variableToDelete. 
 		ArrayList<Potential> probPotentials = (ArrayList<Potential>)
 			probNet.getProbPotentials(variableToDelete);
@@ -83,8 +84,7 @@ public class CRemoveChanceNodeIDEdit extends CompoundPNEdit
 				DiscretePotentialOperations.multiply(probPotentials);
 
 			// marginalize
-			ArrayList<Variable> variablesToKeep = 
-				(ArrayList<Variable>)joinProb.getVariables().clone();
+			variablesToKeep = (ArrayList<Variable>)joinProb.getVariables().clone();
 			variablesToKeep.remove(variableToDelete);
 			ArrayList<Variable> variablesToEliminate =new ArrayList<Variable>();
 			variablesToEliminate.add(variableToDelete);
@@ -119,9 +119,8 @@ public class CRemoveChanceNodeIDEdit extends CompoundPNEdit
 					}
 					edits.add(new AddPotentialEdit(probNet, newUtility));
 				} else { // the end
-					maxExpectedUtility = 
-						newUtility.values[newUtility.getInitialPosition()];
-    					varEliminationID.setGlobalExpectedUtility(maxExpectedUtility);
+					maxExpectedUtility = newUtility.values[newUtility.getInitialPosition()];
+    				varEliminationID.setGlobalExpectedUtility(maxExpectedUtility);
 				}
 			} else {
 				edits.add(new AddPotentialEdit(probNet, marginalizedPotential));

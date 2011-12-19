@@ -26,6 +26,10 @@ import junit.framework.Test;
 
 	/** @author mluque */
 	public class VarEliminationTests {
+		
+		/** Max error allowed in floating point operations.
+		 *  Public scope for use in all tests. */
+		public static final double maxError = 0.0001;
 
 	    /** Runs the test suite using the textual runner. */
 	    public static void main(String[] args) {

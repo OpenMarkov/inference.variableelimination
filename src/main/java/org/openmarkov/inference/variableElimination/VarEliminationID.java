@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Hashtable;
+import java.util.Set;
 
 import org.openmarkov.core.action.PNESupport;
 import org.openmarkov.core.exception.CanNotDoEditException;
@@ -38,12 +39,16 @@ import org.openmarkov.core.model.network.NodeType;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.ProbNode;
 import org.openmarkov.core.model.network.Variable;
+import org.openmarkov.core.model.network.constraint.OnlyChanceNodes;
 import org.openmarkov.core.model.network.constraint.PNConstraint;
 import org.openmarkov.core.model.network.potential.GTablePotential;
 import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
+import org.openmarkov.core.model.network.type.BayesianNetworkType;
+import org.openmarkov.core.model.network.type.InfluenceDiagramType;
+import org.openmarkov.core.model.network.type.NetworkType;
 import org.openmarkov.inference.heuristic.simpleElimination.SimpleEliminationID;
 import org.openmarkov.inference.variableElimination.action.CRemoveChanceNodeIDEdit;
 import org.openmarkov.inference.variableElimination.action.CRemoveDecisionNodeIDEdit;
@@ -67,7 +72,7 @@ public class VarEliminationID extends Inference {
 	
 	/** Potentials saved for later explanation <code>ArrayList</code> of 
 	 * <code>Potential</code>s. */
-	private ArrayList<Potential> utilitiesHistory;
+//	private ArrayList<Potential> utilitiesHistory;
 	
 	protected PNESupport pNESupport;
 	
@@ -85,9 +90,30 @@ public class VarEliminationID extends Inference {
 	
 	
 	/**
+	 * @author mluque
+	 * Contains the utility function of every utility node in the influence diagram	 *
+	 */
+	public class UtilityFunctionsType {
+		
+		Hashtable<Variable,TablePotential> utilityFunctions;
+
+		public Set<Variable> keySet() {
+			
+			return utilityFunctions.keySet();
+		}
+
+		public Potential get(Variable utilityNode) {
+			
+			return utilityFunctions.get(utilityNode);
+		}
+		
+	}
+	
+	
+	/**
 	 * Utility functions of all the utility nodes in the network.
 	 */
-	Hashtable<Variable,TablePotential> utilityFunctions;
+	UtilityFunctionsType utilityFunctions;
 	
 	// Constructor
 	/** @param iDiagram <code>InfluenceDiagram</code>
@@ -105,8 +131,11 @@ public class VarEliminationID extends Inference {
 		}		
     	this.pNESupport = pNESupport;
     	utilityTables = new StrategyUtilities(); 
-    	utilitiesHistory = new ArrayList<Potential>();
+    	//utilitiesHistory = new ArrayList<Potential>();
 	}
+	
+	
+  
 	
 
     
@@ -130,7 +159,7 @@ public class VarEliminationID extends Inference {
 	ConstraintViolationException, CanNotDoEditException, DoEditException, 
 	NonProjectablePotentialException, WrongCriterionException, ProbNodeNotFoundException {
 		
-		if (reducedProbNet!=null){
+		if (reducedProbNet==null){
 			reducedProbNet = BasicOperations.removeSuperValueNodes(probNet, false);
 		}
 		
@@ -248,7 +277,7 @@ public class VarEliminationID extends Inference {
 	NotEnoughMemoryException, NonProjectablePotentialException, 
 	WrongCriterionException {
 		CRemoveDecisionNodeIDEdit edit = new CRemoveDecisionNodeIDEdit(
-			markovDecisionNetwork, variableToDelete, utilitiesHistory, 
+			markovDecisionNetwork, variableToDelete, 
 			this, utilityTables);
 		pNESupport.announceEdit(edit);
 		pNESupport.doEdit(edit);	
@@ -285,12 +314,7 @@ public class VarEliminationID extends Inference {
 		VarEliminationBN auxVarElimination = constructAuxiliarInference();
 		return auxVarElimination.getIndividualProbabilities(variablesOfInterest);
 	}
-
-	@Override
-	protected Collection<PNConstraint> getRequiredConstraints() {
-		// TODO Auto-generated method stub
-		return null;
-	}
+    
 
 	@Override
 	public StrategyUtilities getUtilityTables() throws NotEnoughMemoryException, WrongGraphStructureException, ConstraintViolationException, CanNotDoEditException, DoEditException, NonProjectablePotentialException, WrongCriterionException, ProbNodeNotFoundException {
@@ -369,6 +393,24 @@ public class VarEliminationID extends Inference {
 		}
 		VarEliminationBN auxVarElimination = constructAuxiliarInference();
 		return auxVarElimination.getJointProbability(queryVariables,inferenceOptions);
+	}
+
+
+	@Override
+	protected ArrayList<NetworkType> initializeNetworkTypesApplicable() {
+			ArrayList<NetworkType> networkTypes;
+			
+			networkTypes = new ArrayList<NetworkType>();
+			//networkTypes.add(BayesianNetworkType.getUniqueInstance());
+			networkTypes.add(InfluenceDiagramType.getUniqueInstance());
+			return networkTypes;
+	}
+
+
+	@Override
+	protected ArrayList<PNConstraint> initializeAdditionalConstraints() {
+		
+		return new ArrayList<PNConstraint>();
 	}
 	
 	

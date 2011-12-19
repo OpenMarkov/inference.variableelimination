@@ -41,6 +41,9 @@ import org.openmarkov.core.model.network.potential.EvidencePotentials;
 import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
+import org.openmarkov.core.model.network.type.BayesianNetworkType;
+import org.openmarkov.core.model.network.type.InfluenceDiagramType;
+import org.openmarkov.core.model.network.type.NetworkType;
 
 /** Variable elimination algorithm for bayesian networks.
  * @author marias
@@ -67,16 +70,15 @@ public class VarEliminationBN extends Inference {
 		compiled = true;
     }
 
-    // TODO documentar
-    protected Collection<PNConstraint> getRequiredConstraints() {
-    	if (requiredConstraints == null) {
-    		requiredConstraints = new ArrayList<PNConstraint>();
-    		// TODO  Add more required constraints
-    		requiredConstraints.add(new OnlyChanceNodes());
-    	}
-    	return requiredConstraints;
-    }
-    
+   
+	protected ArrayList<NetworkType> initializeNetworkTypesApplicable() {
+		ArrayList<NetworkType> networkTypes;
+		
+		networkTypes = new ArrayList<NetworkType>();
+		networkTypes.add(BayesianNetworkType.getUniqueInstance());
+		return networkTypes;
+	}
+  
     /** @param evidence <code>EvidenceCase</code>
 	 * @see openmarkov.inference.Evaluation#individualProbabilities(
 	 *  EvidenceCase)
@@ -357,6 +359,12 @@ public class VarEliminationBN extends Inference {
 	public StrategyUtilities getUtilityTables() {
 		return null;
 		
+	}
+
+
+	@Override
+	protected ArrayList<PNConstraint> initializeAdditionalConstraints() {
+		return new ArrayList<PNConstraint>();
 	}
 
 }
