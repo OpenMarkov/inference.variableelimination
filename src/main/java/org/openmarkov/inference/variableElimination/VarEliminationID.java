@@ -27,7 +27,7 @@ import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.ProbNodeNotFoundException;
 import org.openmarkov.core.exception.WrongCriterionException;
 import org.openmarkov.core.exception.WrongGraphStructureException;
-import org.openmarkov.core.inference.Inference;
+import org.openmarkov.core.inference.InferenceAlgorithm;
 import org.openmarkov.core.inference.InferenceOptions;
 import org.openmarkov.core.inference.Strategy;
 import org.openmarkov.core.inference.StrategyUtilities;
@@ -61,7 +61,7 @@ import org.openmarkov.inference.variableElimination.action.CRemoveDecisionNodeID
  * @since OpenMarkov 1.0
  * @see openmarkov.graphs.Graph
  * @see openmarkov.ce.MarkovDecisionNetwork */
-public class VarEliminationID extends Inference {
+public class VarEliminationID extends InferenceAlgorithm {
 
 	/** <code>MarkovDecisionNetwork</code> computed from <code>id</code> */
 	private MarkovDecisionNetwork markovDecisionNetwork;

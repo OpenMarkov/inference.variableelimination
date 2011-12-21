@@ -25,7 +25,7 @@ import org.openmarkov.core.exception.NotEnoughMemoryException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.PotentialOperationException;
 import org.openmarkov.core.exception.WrongCriterionException;
-import org.openmarkov.core.inference.Inference;
+import org.openmarkov.core.inference.InferenceAlgorithm;
 import org.openmarkov.core.inference.InferenceOptions;
 import org.openmarkov.core.inference.StrategyUtilities;
 import org.openmarkov.core.inference.heuristic.EliminationHeuristic;
@@ -53,7 +53,7 @@ import org.openmarkov.core.model.network.type.NetworkType;
  * @see openmarkov.graphs.Graph
  * @see openmarkov.networks.EvidenceCase
  * @see openmarkov.networks.Finding */
-public class VarEliminationBN extends Inference {
+public class VarEliminationBN extends VarElimination {
 	
    // Constructor
     /** @param bayesNet <code>ProbNet</code>
@@ -71,7 +71,7 @@ public class VarEliminationBN extends Inference {
     }
 
    
-	protected ArrayList<NetworkType> initializeNetworkTypesApplicable() {
+	protected ArrayList<NetworkType> initializeNetworkTypesApplicables() {
 		ArrayList<NetworkType> networkTypes;
 		
 		networkTypes = new ArrayList<NetworkType>();
