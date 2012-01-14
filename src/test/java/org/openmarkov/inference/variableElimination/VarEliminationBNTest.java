@@ -80,8 +80,8 @@ public class VarEliminationBNTest {
 			testAPrioriProbabilitiesProbNetABC();
 			
 		}
-
-		private void testAPrioriProbabilitiesProbNetABC() throws NotEvaluableNetworkException, ProbNodeNotFoundException {
+		@Test
+		public void testAPrioriProbabilitiesProbNetABC() throws NotEvaluableNetworkException, ProbNodeNotFoundException {
 			// load a simple bayes net
 			ProbNet peque;
 			peque = probNetABC;
@@ -127,12 +127,12 @@ public class VarEliminationBNTest {
 		public void testsProbNetXY() throws Exception{
 			
 			testAPrioriProbabilitiesProbNetXY();
-			testAPosterioriProbabilitiesProbNetXY();
+			testAPosterioriProbabilitiesProbNetABC();
 			
 		}
 
 
-		
+		@Test
 public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 
 	VarEliminationBN elimination1 = new VarEliminationBN(probNetXY, new PNESupport(probNetXY, false));
@@ -169,7 +169,7 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 }
 		
 		@Test
-		public void testAPosterioriProbabilitiesProbNetXY() throws Exception {
+		public void testAPosterioriProbabilitiesProbNetABC() throws Exception {
 			// load a simple bayes net
 			ProbNet peque;
 			peque = probNetABC;
@@ -192,6 +192,10 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 			try {
 				aAbsentProbabilities = 
 					elimination.getIndividualProbabilities();
+				TablePotential A = 
+						(TablePotential)aAbsentProbabilities.get(variableA);
+					assertEquals(1.0, A.values[0], maxError);
+					assertEquals(0.0, A.values[1], maxError);
 				TablePotential B = 
 					(TablePotential)aAbsentProbabilities.get(variableB);
 				assertEquals(0.7, B.values[0], maxError);
@@ -215,6 +219,10 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 			try {
 				aPresentProbabilities = 
 					elimination3.getIndividualProbabilities();
+				TablePotential A = 
+						(TablePotential)aPresentProbabilities.get(variableA);
+					assertEquals(0.0, A.values[0], maxError);
+					assertEquals(1.0, A.values[1], maxError);
 				TablePotential B = 
 					(TablePotential)aPresentProbabilities.get(variableB);
 				assertEquals(0.9, B.values[0], maxError);

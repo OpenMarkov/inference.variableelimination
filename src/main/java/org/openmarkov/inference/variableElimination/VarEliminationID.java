@@ -61,7 +61,7 @@ import org.openmarkov.inference.variableElimination.action.CRemoveDecisionNodeID
  * @since OpenMarkov 1.0
  * @see openmarkov.graphs.Graph
  * @see openmarkov.ce.MarkovDecisionNetwork */
-public class VarEliminationID extends InferenceAlgorithm {
+public class VarEliminationID extends VarEliminationAlgorithm {
 
 	/** <code>MarkovDecisionNetwork</code> computed from <code>id</code> */
 	private MarkovDecisionNetwork markovDecisionNetwork;
@@ -124,7 +124,7 @@ public class VarEliminationID extends InferenceAlgorithm {
 	throws ConstraintViolationException, NotEvaluableNetworkException {
 		super(iDiagram);
 		this.probNet = iDiagram;
-    	compiled = false;
+    	//compiled = false;
     	markovDecisionNetwork = null;
 		if (pNESupport == null) {
 			pNESupport = new PNESupport(iDiagram, false);
@@ -191,7 +191,7 @@ public class VarEliminationID extends InferenceAlgorithm {
 		calculateOptimalStrategyFromUtilitiesTable();
 		policyNetwork = BasicOperations.constructPolicyNetwork(probNet,getOptimalStrategy(),false);
 		
-		compiled = true;
+		//compiled = true;
 
 		// removes the heuristic from pNESupport
 		pNESupport.removeUndoableEditListener(heuristic);
@@ -307,10 +307,10 @@ public class VarEliminationID extends InferenceAlgorithm {
 			DoEditException, ConstraintViolationException,
 			CanNotDoEditException, NotEvaluableNetworkException,
 			NonProjectablePotentialException, WrongCriterionException, WrongGraphStructureException, ProbNodeNotFoundException {
-		if (!compiled){
+		//if (!compiled){
 				evaluate();
 			
-		}
+		//}
 		VarEliminationBN auxVarElimination = constructAuxiliarInference();
 		return auxVarElimination.getIndividualProbabilities(variablesOfInterest);
 	}
@@ -319,9 +319,9 @@ public class VarEliminationID extends InferenceAlgorithm {
 	@Override
 	public StrategyUtilities getUtilityTables() throws NotEnoughMemoryException, WrongGraphStructureException, ConstraintViolationException, CanNotDoEditException, DoEditException, NonProjectablePotentialException, WrongCriterionException, ProbNodeNotFoundException {
 		
-		if (!compiled){
+		//if (!compiled){
 			evaluate();
-		}
+		//}
 		return utilityTables;
 	}
 
@@ -329,9 +329,9 @@ public class VarEliminationID extends InferenceAlgorithm {
 
 	@Override
 	public Double getGlobalExpectedUtility() throws NotEnoughMemoryException, WrongGraphStructureException, ConstraintViolationException, CanNotDoEditException, DoEditException, NonProjectablePotentialException, WrongCriterionException, ProbNodeNotFoundException {
-		if (!compiled) {
+		//if (!compiled) {
     		evaluate();
-    	}
+    	//}
     	return globalExpectedUtility;
 	}
 
@@ -342,9 +342,9 @@ public class VarEliminationID extends InferenceAlgorithm {
 	 */
 	@Override
 	public Hashtable<Variable, Double> getExpectedUtilities() throws NotEnoughMemoryException, WrongGraphStructureException, ConstraintViolationException, CanNotDoEditException, DoEditException, NonProjectablePotentialException, WrongCriterionException, NotEvaluableNetworkException, ProbNodeNotFoundException {
-		if (!compiled) {
+		//if (!compiled) {
     		evaluate();
-    	}
+    	//}
 		VarEliminationBN auxVarElimination = constructAuxiliarInference();
 		//For every utility node we calculate the expected utility
 		for (Variable utilityNode:utilityFunctions.keySet()){
@@ -388,9 +388,9 @@ public class VarEliminationID extends InferenceAlgorithm {
 	 * @throws ProbNodeNotFoundException */
 	public Potential getJointProbability(ArrayList<Variable> queryVariables,
 			InferenceOptions inferenceOptions) throws NotEvaluableNetworkException, NotEnoughMemoryException, WrongGraphStructureException, ConstraintViolationException, CanNotDoEditException, DoEditException, NonProjectablePotentialException, WrongCriterionException, ProbNodeNotFoundException{
-		if (!compiled){
+		//if (!compiled){
 			evaluate();
-		}
+		//}
 		VarEliminationBN auxVarElimination = constructAuxiliarInference();
 		return auxVarElimination.getJointProbability(queryVariables,inferenceOptions);
 	}

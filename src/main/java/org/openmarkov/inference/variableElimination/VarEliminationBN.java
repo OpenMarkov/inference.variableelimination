@@ -39,6 +39,7 @@ import org.openmarkov.core.model.network.constraint.OnlyChanceNodes;
 import org.openmarkov.core.model.network.constraint.PNConstraint;
 import org.openmarkov.core.model.network.potential.EvidencePotentials;
 import org.openmarkov.core.model.network.potential.Potential;
+import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
 import org.openmarkov.core.model.network.type.BayesianNetworkType;
@@ -53,7 +54,17 @@ import org.openmarkov.core.model.network.type.NetworkType;
  * @see openmarkov.graphs.Graph
  * @see openmarkov.networks.EvidenceCase
  * @see openmarkov.networks.Finding */
-public class VarEliminationBN extends VarElimination {
+public class VarEliminationBN extends VarEliminationAlgorithm {
+	
+	
+
+	/*private enum VarEliminationBNStateType {
+		INITIALIZED,
+		PROPAGATED;
+	}*/
+	
+	//private VarEliminationBNStateType varEliminationBNState;
+	
 	
    // Constructor
     /** @param bayesNet <code>ProbNet</code>
@@ -67,17 +78,19 @@ public class VarEliminationBN extends VarElimination {
 			pNESupport = new PNESupport(this.probNet, false);
 		}
 		this.pNESupport = pNESupport;
-		compiled = true;
+		//compiled = true;
+		//varEliminationBNState = VarEliminationBNStateType.INITIALIZED;
     }
 
-   
-	protected ArrayList<NetworkType> initializeNetworkTypesApplicables() {
-		ArrayList<NetworkType> networkTypes;
+
+   /* @Override
+	public void setEvidence(EvidenceCase evidence) {
+		super.setEvidence(evidence);
+		//varEliminationBNState = VarEliminationBNStateType.INITIALIZED;
 		
-		networkTypes = new ArrayList<NetworkType>();
-		networkTypes.add(BayesianNetworkType.getUniqueInstance());
-		return networkTypes;
-	}
+	}*/
+
+    
   
     /** @param evidence <code>EvidenceCase</code>
 	 * @see openmarkov.inference.Evaluation#individualProbabilities(
@@ -270,6 +283,9 @@ public class VarEliminationBN extends VarElimination {
 	/** It is invoked from individualProbabilities when a prune, common to all
 	 * the variables of interest, has been perform. This method performs, for 
 	 * each variable of interest, a second pruning.
+	 * The probabilities of the variables with evidence are also returned by the method.
+	 * These probabilities can be set from the beginning with value 1.0 for the state
+	 * of the evidence and 0.0 for the other states
 	 * @param variablesOfInterest <code>ArrayList</code> of 
 	 *  <code>Variable</code>.
 	 * @param evidence <code>EvidenceCase</code>.
@@ -290,8 +306,10 @@ public class VarEliminationBN extends VarElimination {
 	NotEvaluableNetworkException, NonProjectablePotentialException {
 		HashMap<Variable, Potential> individualProbabilities =
 			new HashMap<Variable, Potential>();
+		
+	
 
-		// compute the posterior probability of each variable
+		// compute the posterior probability of each interest variable
 		for (Variable variable : variablesOfInterest) {
 			ArrayList<Variable> queryVariable = new ArrayList<Variable>(1);
 			queryVariable.add(variable);
@@ -304,6 +322,20 @@ public class VarEliminationBN extends VarElimination {
 				variable, 
 				specificElimination.joinProbability2(queryVariable));
 		}
+		
+		//The probabilities of the variables with evidence are also returned by the method
+		//These probabilities can be set from the beginning with value 1.0 for the state
+		//of the evidence and 0.0 for the other states
+		for (Variable variable:this.evidence.getVariables()){
+			ArrayList<Variable> auxPotentialVariables = new ArrayList<Variable>();
+			auxPotentialVariables.add(variable);
+			TablePotential auxPot = new TablePotential(auxPotentialVariables,PotentialRole.CONDITIONAL_PROBABILITY);
+			double[] auxValues = new double[variable.getNumStates()];
+			auxValues[evidence.getState(variable)]=1.0;
+			auxPot.setValues(auxValues);
+			individualProbabilities.put(variable, auxPot);
+		}
+	
 		ArrayList<Potential> potentials =
 			new ArrayList<Potential>(individualProbabilities.values());
 		for (Potential potential : potentials) {
@@ -351,6 +383,7 @@ public class VarEliminationBN extends VarElimination {
 			DoEditException, ConstraintViolationException,
 			CanNotDoEditException, NotEvaluableNetworkException,
 			NonProjectablePotentialException, WrongCriterionException {
+		
 		return individualProbabilities();
 		
 	}
@@ -366,5 +399,21 @@ public class VarEliminationBN extends VarElimination {
 	protected ArrayList<PNConstraint> initializeAdditionalConstraints() {
 		return new ArrayList<PNConstraint>();
 	}
+
+
+	@Override
+	protected ArrayList<NetworkType> initializeNetworkTypesApplicable() {
+		ArrayList<NetworkType> networkTypes;
+		
+		networkTypes = new ArrayList<NetworkType>();
+		networkTypes.add(BayesianNetworkType.getUniqueInstance());
+		return networkTypes;
+	}
+
+	
+	
+
+
+
 
 }
