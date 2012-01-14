@@ -62,6 +62,21 @@ import org.openmarkov.inference.variableElimination.action.CRemoveDecisionNodeID
  * @see openmarkov.graphs.Graph
  * @see openmarkov.ce.MarkovDecisionNetwork */
 public class VarEliminationID extends VarEliminationAlgorithm {
+	
+	private enum VarEliminationIDStates{
+		INITIALIZED,
+		EVALUATED;
+	}
+	
+	/**
+	 * It indicates the state of the object VarEliminationID.
+	 * The meaning of the states are:
+	 * - INITIALIZED: The ID is not evaluated. Then, every call like getUtilityTables,
+	 * getIndividualProbabilities, etc., requires evaluating the ID.
+	 * - EVALUATED: The ID is evaluated. However, some calls can require additional operations.
+	 * For example, getIndividualProbabilities require a propagation in the policy network.
+	 */
+	private VarEliminationIDStates varEliminationIDState;
 
 	/** <code>MarkovDecisionNetwork</code> computed from <code>id</code> */
 	private MarkovDecisionNetwork markovDecisionNetwork;
@@ -125,6 +140,7 @@ public class VarEliminationID extends VarEliminationAlgorithm {
 		super(iDiagram);
 		this.probNet = iDiagram;
     	//compiled = false;
+		varEliminationIDState = VarEliminationIDStates.INITIALIZED;
     	markovDecisionNetwork = null;
 		if (pNESupport == null) {
 			pNESupport = new PNESupport(iDiagram, false);
@@ -134,12 +150,16 @@ public class VarEliminationID extends VarEliminationAlgorithm {
     	//utilitiesHistory = new ArrayList<Potential>();
 	}
 	
-	
-  
-	
+	    
+   	@Override
+	public void setImposedPolicies(ArrayList<Potential> imposedPolicies) {
+		
+		super.setImposedPolicies(imposedPolicies);
+		varEliminationIDState = VarEliminationIDStates.INITIALIZED;
+	}
 
-    
-    /** Returns the elimination order used during the evaluation */
+
+	/** Returns the elimination order used during the evaluation */
     public ArrayList<Variable> getEliminationOrder() {
 		return eliminationOrder;
 	}
@@ -154,53 +174,73 @@ public class VarEliminationID extends VarEliminationAlgorithm {
 	 * @throws WrongCriterionException 
 	 * @throws NonProjectablePotentialException 
 	 * @throws ProbNodeNotFoundException */
-	private void evaluate() 
-	throws WrongGraphStructureException, NotEnoughMemoryException, 
-	ConstraintViolationException, CanNotDoEditException, DoEditException, 
-	NonProjectablePotentialException, WrongCriterionException, ProbNodeNotFoundException {
-		
-		if (reducedProbNet==null){
-			reducedProbNet = BasicOperations.removeSuperValueNodes(probNet, false);
-		}
-		
-		markovDecisionNetwork = new MarkovDecisionNetwork(reducedProbNet);
-		//addUtilities();
+	private void evaluate() throws WrongGraphStructureException,
+			NotEnoughMemoryException, ConstraintViolationException,
+			CanNotDoEditException, DoEditException,
+			NonProjectablePotentialException, WrongCriterionException,
+			ProbNodeNotFoundException {
 
-		EliminationHeuristic heuristic = 
-			factoryHeuristic(markovDecisionNetwork); 
+		if (!isEvaluated()) {
 
-		eliminationOrder = new ArrayList<Variable>();
-
-		// register the created heuristic as listener
-		pNESupport.addUndoableEditListener(heuristic);
-
-		Variable variableToDelete = heuristic.getVariableToDelete();
-		while (variableToDelete != null) {
-			NodeType nodeType = 
-				reducedProbNet.getProbNode(variableToDelete).getNodeType();
-			if (nodeType == NodeType.CHANCE) {
-				eliminateChanceVariable(variableToDelete);
-			} else {
-				eliminateDecisionVariable(variableToDelete);
+			if (reducedProbNet == null) {
+				reducedProbNet = BasicOperations.removeSuperValueNodes(probNet,
+						false);
 			}
-			eliminationOrder.add(variableToDelete);
-			variableToDelete = heuristic.getVariableToDelete();
 
+			markovDecisionNetwork = new MarkovDecisionNetwork(reducedProbNet);
+			// addUtilities();
+
+			EliminationHeuristic heuristic = factoryHeuristic(markovDecisionNetwork);
+
+			eliminationOrder = new ArrayList<Variable>();
+
+			// register the created heuristic as listener
+			pNESupport.addUndoableEditListener(heuristic);
+
+			Variable variableToDelete = heuristic.getVariableToDelete();
+			
+			int numVariablesToEliminate = probNet.getChanceAndDecisionVariables().size();
+			int numVariablesEliminated = 0;
+			while (variableToDelete != null) {
+				NodeType nodeType = reducedProbNet
+						.getProbNode(variableToDelete).getNodeType();
+				boolean isLastVariable = (numVariablesEliminated+1==numVariablesToEliminate);
+				if (nodeType == NodeType.CHANCE) {
+					eliminateChanceVariable(variableToDelete,isLastVariable);
+				} else {
+					eliminateDecisionVariable(variableToDelete,isLastVariable);
+				}
+				numVariablesEliminated = numVariablesEliminated + 1;
+				eliminationOrder.add(variableToDelete);
+				variableToDelete = heuristic.getVariableToDelete();
+
+			}
+			varEliminationIDState = VarEliminationIDStates.EVALUATED;
+			//globalExpectedUtility = calculateSumUtilities();
+			calculateOptimalStrategyFromUtilitiesTable();
+			policyNetwork = BasicOperations.constructPolicyNetwork(probNet,
+					getOptimalStrategy(), false);
+
+			varEliminationIDState = VarEliminationIDStates.EVALUATED;
+
+			// removes the heuristic from pNESupport
+			pNESupport.removeUndoableEditListener(heuristic);
 		}
-		globalExpectedUtility = calculateSumUtilities();
-		calculateOptimalStrategyFromUtilitiesTable();
-		policyNetwork = BasicOperations.constructPolicyNetwork(probNet,getOptimalStrategy(),false);
-		
-		//compiled = true;
-
-		// removes the heuristic from pNESupport
-		pNESupport.removeUndoableEditListener(heuristic);
 	}
 
-    Strategy getOptimalStrategy() {
+    Strategy getOptimalStrategy() throws NotEnoughMemoryException, WrongGraphStructureException, ConstraintViolationException, CanNotDoEditException, DoEditException, NonProjectablePotentialException, WrongCriterionException, ProbNodeNotFoundException {
+    	
+    	if (!isEvaluated()){
+    		evaluate();
+    	}
     	return optimalStrategy;
 	}
 
+
+
+	private boolean isEvaluated() {
+		return (varEliminationIDState == VarEliminationIDStates.EVALUATED);
+	}
 
 
 	private void calculateOptimalStrategyFromUtilitiesTable() throws NotEnoughMemoryException, WrongGraphStructureException, ConstraintViolationException, CanNotDoEditException, DoEditException, NonProjectablePotentialException, WrongCriterionException, ProbNodeNotFoundException {
@@ -212,7 +252,7 @@ public class VarEliminationID extends VarEliminationAlgorithm {
 	/** Retrieves all the utilities, adds them, removes them from network and 
      * puts the addition in network 
      * @throws NotEnoughMemoryException */
-	private void addUtilities() throws NotEnoughMemoryException {
+/*	private void addUtilities() throws NotEnoughMemoryException {
 		ArrayList<Potential> utilityPotentials = 
 			markovDecisionNetwork.getPotentialsType(NodeType.UTILITY);
 		if (utilityPotentials.size() > 1) {
@@ -223,7 +263,7 @@ public class VarEliminationID extends VarEliminationAlgorithm {
 			}
 			markovDecisionNetwork.addPotential(newUtility);
 		}
-	}
+	}*/
 	
 	
 
@@ -234,7 +274,7 @@ public class VarEliminationID extends VarEliminationAlgorithm {
 	private double calculateSumUtilities() {
 		Potential newUtility = null;
 		ArrayList<Potential> utilityPotentials = 
-			markovDecisionNetwork.getPotentialsType(NodeType.UTILITY);
+			markovDecisionNetwork.getPotentialsRole(PotentialRole.UTILITY);
 		if (utilityPotentials.size() > 1) {
 			try {
 				newUtility = DiscretePotentialOperations.sum(utilityPotentials);
@@ -249,36 +289,38 @@ public class VarEliminationID extends VarEliminationAlgorithm {
 	}
 
 	/** @param variableToDelete <code>Variable</code> 
+	 * @param isLastVariable 
 	 * @throws CanNotDoEditException 
 	 * @throws ConstraintViolationException 
 	 * @throws DoEditException 
 	 * @throws NotEnoughMemoryException 
 	 * @throws WrongCriterionException 
 	 * @throws NonProjectablePotentialException */
-	private void eliminateChanceVariable(Variable variableToDelete) 
+	private void eliminateChanceVariable(Variable variableToDelete, boolean isLastVariable) 
 	throws ConstraintViolationException, CanNotDoEditException,	DoEditException,
 	NotEnoughMemoryException, NonProjectablePotentialException, 
 	WrongCriterionException {
 		CRemoveChanceNodeIDEdit edit = new CRemoveChanceNodeIDEdit(
-			markovDecisionNetwork, variableToDelete, this);
+			markovDecisionNetwork, variableToDelete, this,isLastVariable);
 		pNESupport.announceEdit(edit);
 		pNESupport.doEdit(edit);
 	}
 
 	/** @param variableToDelete <code>Variable</code> 
+	 * @param isLastVariable 
 	 * @throws CanNotDoEditException 
 	 * @throws ConstraintViolationException 
 	 * @throws DoEditException 
 	 * @throws NotEnoughMemoryException 
 	 * @throws WrongCriterionException 
 	 * @throws NonProjectablePotentialException */
-	private void eliminateDecisionVariable(Variable variableToDelete)
+	private void eliminateDecisionVariable(Variable variableToDelete, boolean isLastVariable)
 	throws ConstraintViolationException, CanNotDoEditException, DoEditException,
 	NotEnoughMemoryException, NonProjectablePotentialException, 
 	WrongCriterionException {
 		CRemoveDecisionNodeIDEdit edit = new CRemoveDecisionNodeIDEdit(
 			markovDecisionNetwork, variableToDelete, 
-			this, utilityTables);
+			this,isLastVariable);
 		pNESupport.announceEdit(edit);
 		pNESupport.doEdit(edit);	
 	}
@@ -307,10 +349,11 @@ public class VarEliminationID extends VarEliminationAlgorithm {
 			DoEditException, ConstraintViolationException,
 			CanNotDoEditException, NotEvaluableNetworkException,
 			NonProjectablePotentialException, WrongCriterionException, WrongGraphStructureException, ProbNodeNotFoundException {
-		//if (!compiled){
-				evaluate();
-			
-		//}
+		
+		if (!isEvaluated()){
+			evaluate();
+		}
+		
 		VarEliminationBN auxVarElimination = constructAuxiliarInference();
 		return auxVarElimination.getIndividualProbabilities(variablesOfInterest);
 	}
@@ -319,9 +362,10 @@ public class VarEliminationID extends VarEliminationAlgorithm {
 	@Override
 	public StrategyUtilities getUtilityTables() throws NotEnoughMemoryException, WrongGraphStructureException, ConstraintViolationException, CanNotDoEditException, DoEditException, NonProjectablePotentialException, WrongCriterionException, ProbNodeNotFoundException {
 		
-		//if (!compiled){
+		if (!isEvaluated()){
 			evaluate();
-		//}
+		}
+		
 		return utilityTables;
 	}
 
@@ -329,9 +373,11 @@ public class VarEliminationID extends VarEliminationAlgorithm {
 
 	@Override
 	public Double getGlobalExpectedUtility() throws NotEnoughMemoryException, WrongGraphStructureException, ConstraintViolationException, CanNotDoEditException, DoEditException, NonProjectablePotentialException, WrongCriterionException, ProbNodeNotFoundException {
-		//if (!compiled) {
+		
+		if (!isEvaluated()){
     		evaluate();
-    	//}
+    	}
+		
     	return globalExpectedUtility;
 	}
 
@@ -342,8 +388,9 @@ public class VarEliminationID extends VarEliminationAlgorithm {
 	 */
 	@Override
 	public Hashtable<Variable, Double> getExpectedUtilities() throws NotEnoughMemoryException, WrongGraphStructureException, ConstraintViolationException, CanNotDoEditException, DoEditException, NonProjectablePotentialException, WrongCriterionException, NotEvaluableNetworkException, ProbNodeNotFoundException {
-		//if (!compiled) {
+		if (!isEvaluated()){
     		evaluate();
+		}
     	//}
 		VarEliminationBN auxVarElimination = constructAuxiliarInference();
 		//For every utility node we calculate the expected utility
@@ -386,14 +433,14 @@ public class VarEliminationID extends VarEliminationAlgorithm {
 	 * @throws DoEditException 
 	 * @throws NonProjectablePotentialException 
 	 * @throws ProbNodeNotFoundException */
-	public Potential getJointProbability(ArrayList<Variable> queryVariables,
+	/*private Potential getJointProbability(ArrayList<Variable> queryVariables,
 			InferenceOptions inferenceOptions) throws NotEvaluableNetworkException, NotEnoughMemoryException, WrongGraphStructureException, ConstraintViolationException, CanNotDoEditException, DoEditException, NonProjectablePotentialException, WrongCriterionException, ProbNodeNotFoundException{
 		//if (!compiled){
 			evaluate();
 		//}
 		VarEliminationBN auxVarElimination = constructAuxiliarInference();
 		return auxVarElimination.getJointProbability(queryVariables,inferenceOptions);
-	}
+	}*/
 
 
 	@Override
@@ -411,6 +458,13 @@ public class VarEliminationID extends VarEliminationAlgorithm {
 	protected ArrayList<PNConstraint> initializeAdditionalConstraints() {
 		
 		return new ArrayList<PNConstraint>();
+	}
+
+
+	public void assignUtilityTable(Variable variable,
+			TablePotential utilityTable) {
+		utilityTables.assignUtilityTable(variable, utilityTable);
+		
 	}
 	
 	

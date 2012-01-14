@@ -36,70 +36,26 @@ import org.openmarkov.inference.variableElimination.VarEliminationID;
  * <li>Computes the new utility potential
  * <li>Adds new potentials to the network
  * </ol> */
-public class CRemoveChanceNodeIDEdit extends CompoundPNEdit 
-        implements UsesVariable {
+public class CRemoveChanceNodeIDEdit extends CRemoveNodeIDEdit {
 
-	private Variable variableToDelete;
-	
-    private VarEliminationID varEliminationID;
+
 
 	private double maxExpectedUtility;
 	
-	private Logger logger;
+
 	
 	public CRemoveChanceNodeIDEdit(ProbNet probNet, 
-			Variable variableToDelete, VarEliminationID varEliminationID) {
-		super(probNet);
-		this.variableToDelete = variableToDelete;
-		this.varEliminationID = varEliminationID;
-		this.logger = Logger.getLogger(CRemoveChanceNodeIDEdit.class);
+			Variable variableToDelete, VarEliminationID varEliminationID,boolean isLastVariable) {
+		super(probNet,variableToDelete,varEliminationID,CRemoveChanceNodeIDEdit.class,isLastVariable);
+	
 	}
 
-	@SuppressWarnings("unchecked")
+/*	@SuppressWarnings("unchecked")
 	@Override
 	public void generateEdits() throws NotEnoughMemoryException {
-		ArrayList<Variable> variablesToKeep;
-		// Gets all the potentials that depend on variableToDelete. 
-		ArrayList<Potential> probPotentials = (ArrayList<Potential>)
-			probNet.getProbPotentials(variableToDelete);
-		ArrayList<Potential> utilityPotentials = (ArrayList<Potential>)
-			probNet.getUtilityPotentials(variableToDelete);
-		Potential utilityPotential = 
-			calculateUtilityPotential(utilityPotentials);
-
-		// Remove the variable from the graph:
-		// 1. Remove chance potentials
-		ProbNode nodeToDelete = probNet.getProbNode(variableToDelete);
-		RemoveSeveralPotentialsEdit removeSeveralPotentials = 
-			new RemoveSeveralPotentialsEdit(probNet, probPotentials);
-		// 2. Remove utility potentials
-		removeSeveralPotentials.addPotentials(utilityPotentials);
-		edits.add(removeSeveralPotentials);
-		// 3. Remove variable
-		edits.add(new RemoveNodeEdit(probNet, nodeToDelete.getVariable()));
-
-		try {
-			// computes the new probability potentials
-			TablePotential joinProb = 
-				DiscretePotentialOperations.multiply(probPotentials);
-
-			// marginalize
-			variablesToKeep = (ArrayList<Variable>)joinProb.getVariables().clone();
-			variablesToKeep.remove(variableToDelete);
-			ArrayList<Variable> variablesToEliminate =new ArrayList<Variable>();
-			variablesToEliminate.add(variableToDelete);
-			ArrayList<Potential> joinProbPotentials =new ArrayList<Potential>();
-			joinProbPotentials.add(joinProb);
-
-			TablePotential marginalizedPotential = 
-				(TablePotential) DiscretePotentialOperations
-				.multiplyAndMarginalize(
-					joinProbPotentials, variablesToKeep, variablesToEliminate);
-
-			TablePotential normalizedProb =
-				(TablePotential) DiscretePotentialOperations
-				.divide(joinProb, marginalizedPotential);
-			
+				
+		
+		
 			// computes the new utility
 			if (utilityPotential != null) {
 				ArrayList<Potential> probAndUtility =new ArrayList<Potential>();
@@ -111,7 +67,8 @@ public class CRemoveChanceNodeIDEdit extends CompoundPNEdit
 					.multiplyAndMarginalize(probAndUtility, variableToDelete);
 
 				// adds the new potentials to the network
-				if (newUtility.getTableSize() > 1) {
+				//if (newUtility.getTableSize() > 1) {
+				if (newUtility.getTableSize() > 0) {
 					newUtility.setUtilityVariable(newUtility.getVariable(0));
 					if (marginalizedPotential.getTableSize() > 1){
 						edits.add(new AddPotentialEdit(
@@ -123,45 +80,61 @@ public class CRemoveChanceNodeIDEdit extends CompoundPNEdit
     				varEliminationID.setGlobalExpectedUtility(maxExpectedUtility);
 				}
 			} else {
-				edits.add(new AddPotentialEdit(probNet, marginalizedPotential));
-				if (marginalizedPotential.getTableSize() == 1) {
-					maxExpectedUtility = marginalizedPotential.values[0];
-				varEliminationID.setGlobalExpectedUtility(maxExpectedUtility);
-				}
+				
 			}
 
-		} catch (NotEnoughMemoryException e) {
-			logger.fatal(e);
-		}
+		} 
 	}
-
-	/** Adds <code>utilityPotentials</code> received.
-	 * @param utilityPotentials <code>ArrayList</code> of 
-	 *   <code>Potential</code>s.
-	 * @return utilityPotential <code>Potential</code>. 
-	 * @throws NotEnoughMemoryException */
-	private Potential calculateUtilityPotential(
-			ArrayList<Potential> utilityPotentials) throws NotEnoughMemoryException {
-		Potential utilityPotential = null;
-		int numUtilityPotentials = utilityPotentials.size();
-		if (numUtilityPotentials > 0) {
-			if (numUtilityPotentials == 1) {
-				utilityPotential = utilityPotentials.get(0);
-			} else {
-				utilityPotential = 
-					DiscretePotentialOperations.sum(utilityPotentials);
-			}
-		}
-		return utilityPotential;
-	}
-
-	public Variable getVariable() {
-		return variableToDelete;
-	}
+	*/
 	
+	@Override
+	protected Potential calculateUtilityPotential(
+			ArrayList<Potential> utilityPotentials)
+			throws NotEnoughMemoryException {
+		// TODO Auto-generated method stub
+		return super.calculateUtilityPotential(utilityPotentials);
+	}
+
 	/** @return <code>String</code> */
 	public String toString() {
 		return new String("CRemoveNodeChanceNodeIDEdit: " +	variableToDelete);
+	}
+
+	@Override
+	protected TablePotential auxMarginalizePotentials(
+			Variable variableToDelete2, ArrayList<Potential> arrayListPotentials) throws NotEnoughMemoryException {
+		ArrayList<Variable> variablesToKeep = new ArrayList<Variable>();
+		for (Potential auxPot:arrayListPotentials){
+			ArrayList<Variable> auxArrayVariables = auxPot.getVariables();
+			for (Variable auxVar:auxArrayVariables){
+				if (!variablesToKeep.contains(auxVar)){
+					variablesToKeep.add(auxVar);
+				}
+			}
+		}
+		
+		variablesToKeep.remove(variableToDelete);
+		ArrayList<Variable> variablesToEliminate =new ArrayList<Variable>();
+		variablesToEliminate.add(variableToDelete);
+				
+
+				TablePotential marginalizedPotential = 
+					(TablePotential) DiscretePotentialOperations
+					.multiplyAndMarginalize(
+							arrayListPotentials, variablesToKeep, variablesToEliminate);
+				
+				return marginalizedPotential;
+	}
+
+
+
+	@Override
+	protected void updateUtilityTablesIfNecessary(
+			TablePotential normalizedProbPotential,
+			ArrayList<Potential> utilityPotentials,
+			boolean isNullNewMarginalizedProbPotential) {
+		// TODO Auto-generated method stub
+		
 	}
 
 

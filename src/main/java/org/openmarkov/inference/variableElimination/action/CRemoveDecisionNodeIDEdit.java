@@ -16,13 +16,21 @@ import org.apache.log4j.Logger;
 import org.openmarkov.core.action.AddPotentialEdit;
 import org.openmarkov.core.action.CompoundPNEdit;
 import org.openmarkov.core.action.UsesVariable;
+import org.openmarkov.core.exception.CanNotDoEditException;
+import org.openmarkov.core.exception.ConstraintViolationException;
+import org.openmarkov.core.exception.DoEditException;
+import org.openmarkov.core.exception.NonProjectablePotentialException;
 import org.openmarkov.core.exception.NotEnoughMemoryException;
+import org.openmarkov.core.exception.ProbNodeNotFoundException;
+import org.openmarkov.core.exception.WrongCriterionException;
+import org.openmarkov.core.exception.WrongGraphStructureException;
 import org.openmarkov.core.inference.StrategyUtilities;
 import org.openmarkov.core.model.network.NodeType;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.ProbNode;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.Potential;
+import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
 import org.openmarkov.inference.variableElimination.VarEliminationID;
@@ -37,57 +45,31 @@ import org.openmarkov.inference.variableElimination.VarEliminationID;
  * <li>Computes the new utility potential
  * <li>Adds new potentials to the network
  * </ol> */
-public class CRemoveDecisionNodeIDEdit extends CompoundPNEdit 
-        implements UsesVariable {
+public class CRemoveDecisionNodeIDEdit extends CRemoveNodeIDEdit {
 
-	private Variable variableToDelete;
+
 	
 	//private ArrayList<Potential> utilitiesHistory;
 	
     private VarEliminationID varEliminationID;
-
-	private StrategyUtilities utilityTables;
 	
 	private Logger logger;
 	
 	public CRemoveDecisionNodeIDEdit(ProbNet probNet, 
 			Variable variableToDelete, 
-			VarEliminationID varEliminationID,
-			StrategyUtilities utilityTables) {
-		super(probNet);
+			VarEliminationID varEliminationID,boolean isLastVariable) {
+		super(probNet,variableToDelete,varEliminationID,CRemoveDecisionNodeIDEdit.class,isLastVariable);
 		this.variableToDelete = variableToDelete;
 		//this.utilitiesHistory = utilitiesHistory;
 		this.varEliminationID = varEliminationID;
-		this.utilityTables = utilityTables;
 		this.logger= Logger.getLogger(CRemoveDecisionNodeIDEdit.class);
 	}
-
+/*
 	@SuppressWarnings("unchecked")
 	@Override
 	public void generateEdits() {
-		// Gets the utility potential that depends on variableToDelete. 
-		ArrayList<Potential> probPotentials = 
-			(ArrayList<Potential>)probNet.getProbPotentials(variableToDelete);
 		
-		Potential globalUtilityTable = getUtilityPotential(probNet.getPotentialsType(NodeType.UTILITY));     
-
-		ArrayList<Potential> utilityPotentials = (ArrayList<Potential>)
-			probNet.getUtilityPotentials(variableToDelete);
-		// keep utilities for explanation
-		//utilitiesHistory.addAll(utilityPotentials);
-		// Remove the node from the graph
-		ProbNode nodeToDelete = probNet.getProbNode(variableToDelete);
-		probNet.removePotentials(probPotentials);
-		probNet.removePotentials(utilityPotentials);
-		probNet.removeProbNode(nodeToDelete);
-		Potential utilityPotential = getUtilityPotential(utilityPotentials);
-				
-		try {
-			Object[] chancePotential = DiscretePotentialOperations
-			    .multiplyAndMaximize(probPotentials, variableToDelete);
-			TablePotential newChancePotential = 
-				(TablePotential)chancePotential[0];
-
+					
 			// computes the new utility
 			if (utilityPotential != null) {
 				Object[] utilityAndPolicyPotentials =DiscretePotentialOperations
@@ -106,49 +88,80 @@ public class CRemoveDecisionNodeIDEdit extends CompoundPNEdit
 					varEliminationID.setGlobalExpectedUtility(
 						newUtility.values[newUtility.getInitialPosition()]);
 				}
-			} else {
-				if (newChancePotential.getNumVariables() > 0) {
-					edits.add(new AddPotentialEdit(probNet,newChancePotential));
-				}				
-			}
+			} 
 			
 		} catch (NotEnoughMemoryException e) {
 			logger.fatal(e);
 		}
 	}
+	*/
 
-	/** Adds <code>utilityPotentials</code> received.
-	 * @param utilityPotentials <code>ArrayList</code> of 
-	 *   <code>Potential</code>s.
-	 * @return utilityPotential <code>Potential</code>. */
-	private Potential getUtilityPotential(
-			ArrayList<Potential> utilityPotentials) {
-		Potential utilityPotential = null;
-		int numUtilityPotentials = utilityPotentials.size();
-		if (numUtilityPotentials == 0) {
-			utilityPotential = null;
-		} else {
-			if (numUtilityPotentials == 1) {
-				utilityPotential = utilityPotentials.get(0);
-			} else {
-				try {
-					utilityPotential = DiscretePotentialOperations.sum(utilityPotentials);
-				} catch (NotEnoughMemoryException e) {
-					logger.fatal(e);
-				}
-			}
+	protected TablePotential auxMarginalizePotentials(Variable variableToDelete2,
+			ArrayList<Potential> arrayListPotentials) throws NotEnoughMemoryException {	
+		
+		
+		Object[] newPotentials = DiscretePotentialOperations
+			    .multiplyAndMaximize(arrayListPotentials, variableToDelete);
+			TablePotential newPotential = 
+				(TablePotential)newPotentials[0];
+		if (isThereAUtilityPotential(arrayListPotentials)){
+			newPotential.setPotentialRole(PotentialRole.UTILITY);
 		}
-		return utilityPotential;
+		return newPotential;
+	
 	}
 
-	/** @return variableToDelete <code>Variable</code> */
-	public Variable getVariable() {
-		return variableToDelete;
+	
+	private boolean isThereAUtilityPotential(
+			ArrayList<Potential> arrayListPotentials) {
+		boolean isThere = false;
+		for (int i=0;(i<arrayListPotentials.size())&&!isThere;i++){
+			isThere = arrayListPotentials.get(i).getPotentialRole()==PotentialRole.UTILITY;
+		}
+		return isThere;
 	}
 
+	
 	/** @return <code>String</code> */
 	public String toString() {
 		return new String("CRemoveDecisionNodeIDEdit: " + variableToDelete);
+	}
+
+	@Override
+	protected void updateUtilityTablesIfNecessary(
+			TablePotential normalizedProbPotential,
+			ArrayList<Potential> utilityPotentials,
+			boolean hasToUseNormalizedProbPotential) {
+		ArrayList<Potential> potentials;
+		
+		
+		Potential sumUtilityPotentials = null;
+		try {
+			sumUtilityPotentials = this.calculateUtilityPotential(utilityPotentials);
+		} catch (NotEnoughMemoryException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		}
+		
+		if (hasToUseNormalizedProbPotential){
+			potentials = new ArrayList<Potential>();
+			potentials.add(sumUtilityPotentials);
+			potentials.add(normalizedProbPotential);
+			try {
+				utilityTable = DiscretePotentialOperations.multiply(potentials);
+			} catch (NotEnoughMemoryException e) {
+			
+				e.printStackTrace();
+			}
+		}
+		else{
+			utilityTable = (TablePotential) sumUtilityPotentials;
+		}
+		
+		utilityTable.setPotentialRole(PotentialRole.UTILITY);		
+		
+		varEliminationID.assignUtilityTable(variableToDelete, utilityTable); 
+		
 	}
 
 

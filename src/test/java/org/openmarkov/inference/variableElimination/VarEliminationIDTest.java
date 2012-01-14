@@ -92,7 +92,7 @@ public class VarEliminationIDTest {
 		try {
 			// test max expected utility
 			Double meuEvaluation = variableElimination.getGlobalExpectedUtility();
-			assertEquals(96.0, 
+			assertEquals(96.006, 
 					meuEvaluation,
 					VarEliminationTests.maxError);
 
