@@ -28,6 +28,7 @@ import org.openmarkov.core.model.network.potential.PotentialType;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
 import org.openmarkov.core.exception.ProbNodeNotFoundException;
+import org.openmarkov.inference.heuristic.simpleElimination.SimpleElimination;
 
 public class BasicOperations {
 
@@ -223,7 +224,5 @@ public class BasicOperations {
 		return policyNetwork;
 	}
 	
-
-
 
 }
