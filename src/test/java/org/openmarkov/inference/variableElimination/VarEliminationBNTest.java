@@ -13,27 +13,19 @@ package org.openmarkov.inference.variableElimination;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.fail;
-import java.util.ArrayList;
+
 import java.util.HashMap;
 
-import org.openmarkov.core.model.network.EvidenceCase;
-
-import org.openmarkov.inference.variableElimination.VarEliminationBN;
 import org.junit.Before;
 import org.junit.Test;
-import org.openmarkov.core.action.PNESupport;
-import org.openmarkov.core.exception.NodeNotFoundException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.ProbNodeNotFoundException;
+import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.NetsFactory;
-import org.openmarkov.core.model.network.NodeType;
 import org.openmarkov.core.model.network.ProbNet;
-import org.openmarkov.core.model.network.State;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.Potential;
-import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
-import org.openmarkov.core.model.network.type.BayesianNetworkType;
 
 
 public class VarEliminationBNTest {
@@ -87,7 +79,7 @@ public class VarEliminationBNTest {
 			peque = probNetABC;
 						
 			VarEliminationBN elimination1 = 
-				new VarEliminationBN(peque, new PNESupport(peque, false));
+				new VarEliminationBN(peque);
 			Variable variableA = peque.getVariable("A");
 			assertNotNull(variableA);
 			Variable variableB = peque.getVariable("B");
@@ -135,7 +127,7 @@ public class VarEliminationBNTest {
 		@Test
 public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 
-	VarEliminationBN elimination1 = new VarEliminationBN(probNetXY, new PNESupport(probNetXY, false));
+	VarEliminationBN elimination1 = new VarEliminationBN(probNetXY);
 	double probPositiveY;
 	double probNegativeY;
 
@@ -175,7 +167,7 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 			peque = probNetABC;
 						
 			VarEliminationBN elimination = 
-				new VarEliminationBN(peque, new PNESupport(peque, false));
+				new VarEliminationBN(peque);
 			Variable variableA = peque.getVariable("A");
 			assertNotNull(variableA);
 			Variable variableB = peque.getVariable("B");
@@ -214,7 +206,7 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 			EvidenceCase evidence2 = new EvidenceCase();
 			evidence2.addFinding(peque, "A", "presente");
 			HashMap<Variable, Potential> aPresentProbabilities;
-			VarEliminationBN elimination3 = new VarEliminationBN(peque, null);
+			VarEliminationBN elimination3 = new VarEliminationBN(peque);
 			elimination3.setEvidence(evidence2);
 			try {
 				aPresentProbabilities = 

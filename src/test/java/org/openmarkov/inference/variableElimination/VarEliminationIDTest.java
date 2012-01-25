@@ -16,37 +16,21 @@ import static org.junit.Assert.fail;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.HashMap;
 
-
-import org.openmarkov.core.inference.Strategy;
-import org.openmarkov.core.inference.Strategy.Policy;
-import org.openmarkov.core.inference.StrategyUtilities;
-import org.openmarkov.core.model.network.EvidenceCase;
-
-import org.openmarkov.inference.variableElimination.VarEliminationBN;
 import org.junit.Before;
 import org.junit.Test;
-import org.openmarkov.core.action.PNESupport;
 import org.openmarkov.core.exception.ConstraintViolationException;
-import org.openmarkov.core.exception.NodeNotFoundException;
 import org.openmarkov.core.exception.NotEnoughMemoryException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.ParserException;
 import org.openmarkov.core.exception.ProbNodeNotFoundException;
+import org.openmarkov.core.inference.Strategy;
+import org.openmarkov.core.inference.Strategy.Policy;
+import org.openmarkov.core.inference.StrategyUtilities;
 import org.openmarkov.core.model.network.NetsFactory;
-import org.openmarkov.core.model.network.NodeType;
 import org.openmarkov.core.model.network.ProbNet;
-import org.openmarkov.core.model.network.State;
 import org.openmarkov.core.model.network.Variable;
-import org.openmarkov.core.model.network.potential.Potential;
-import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
-import org.openmarkov.core.model.network.type.BayesianNetworkType;
-import org.openmarkov.core.model.network.type.InfluenceDiagramType;
-
-
-import junit.framework.JUnit4TestAdapter;
 
 /** Test of <code>openmarkov.inference.VariableEliminationID</code> */
 public class VarEliminationIDTest {
@@ -54,8 +38,6 @@ public class VarEliminationIDTest {
 	// Attributes
 	/** Common variable for all tests */
 	//private HashMap<Variable, GTablePotential<Choice>> optimalStrategy;
-
-	private PNESupport pNESupport;
 
 	private VarEliminationID variableElimination;
 	
@@ -85,10 +67,7 @@ public class VarEliminationIDTest {
 	NotEvaluableNetworkException {
 
 		
-		// Redo/Undo
-		pNESupport = new PNESupport(idDiagnosisProblem, false);
-
-		variableElimination = new VarEliminationID(idDiagnosisProblem, pNESupport);
+		variableElimination = new VarEliminationID(idDiagnosisProblem);
 		try {
 			// test max expected utility
 			Double meuEvaluation = variableElimination.getGlobalExpectedUtility();
