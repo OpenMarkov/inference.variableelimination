@@ -50,7 +50,7 @@ import org.openmarkov.inference.heuristic.canoAndMoral.CanoMoralElimination;
  * @see openmarkov.networks.EvidenceCase
  * @see openmarkov.networks.Finding
  */
-@InferenceAnnotation(name="VariableElimination for BN")
+@InferenceAnnotation(name="VariableElimination")
 public class VarEliminationBN extends VarEliminationAlgorithm
 {
     /*
