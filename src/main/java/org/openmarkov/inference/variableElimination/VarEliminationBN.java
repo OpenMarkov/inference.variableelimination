@@ -21,17 +21,16 @@ import org.openmarkov.core.exception.NotEnoughMemoryException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.PotentialOperationException;
 import org.openmarkov.core.exception.WrongCriterionException;
+import org.openmarkov.core.inference.IncompatibleEvidenceException;
 import org.openmarkov.core.inference.InferenceOptions;
 import org.openmarkov.core.inference.StrategyUtilities;
 import org.openmarkov.core.inference.annotation.InferenceAnnotation;
 import org.openmarkov.core.inference.heuristic.EliminationHeuristic;
-import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.ProbNetOperations;
 import org.openmarkov.core.model.network.UtilMarkovNet;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.constraint.PNConstraint;
-import org.openmarkov.core.model.network.potential.EvidencePotentials;
 import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
@@ -73,102 +72,6 @@ public class VarEliminationBN extends VarEliminationAlgorithm
         // varEliminationBNState = VarEliminationBNStateType.INITIALIZED;
     }
 
-    /*
-     * @Override public void setEvidence(EvidenceCase evidence) {
-     * super.setEvidence(evidence); //varEliminationBNState =
-     * VarEliminationBNStateType.INITIALIZED; }
-     */
-    /**
-     * @param evidence <code>EvidenceCase</code>
-     * @see openmarkov.inference.Evaluation#individualProbabilities(EvidenceCase)
-     * @return The individual probabilities of all the variables not included in
-     *         the evidence(<code>HashMap</code> of key = variable name (
-     *         <code>String</code>) and value = probability (a
-     *         <code>Potential</code>) of one <code>variable</code>).
-     * @throws NormalizeNullVectorException
-     * @throws NotEnoughMemoryException
-     * @throws CanNotDoEditException
-     * @throws ConstraintViolationException
-     * @throws DoEditException
-     * @throws NotEvaluableNetworkException
-     * @throws NonProjectablePotentialException
-     */
-    public HashMap<Variable, Potential> individualProbabilities ()
-        throws NormalizeNullVectorException,
-        NotEnoughMemoryException,
-        DoEditException,
-        ConstraintViolationException,
-        CanNotDoEditException,
-        NotEvaluableNetworkException,
-        NonProjectablePotentialException
-    {
-        ArrayList<Variable> variablesOfInterest = probNet.getChanceAndDecisionVariables ();
-        return individualProbabilities2 (variablesOfInterest);
-    }
-
-    /**
-     * @param variablesOfInterest <code>ArrayList</code> of <code>Variable</code>
-     *            s.
-     * @param evidence <code>EvidenceCase</code>.
-     * @return A <code>HashMap</code> with a potential for each variable
-     *         identified by the variable name
-     * @throws NormalizeNullVectorException
-     * @throws NotEnoughMemoryException
-     * @throws CanNotDoEditException
-     * @throws ConstraintViolationException
-     * @throws DoEditException
-     * @throws NotEvaluableNetworkException
-     * @throws NonProjectablePotentialException
-     */
-    @SuppressWarnings("unchecked")
-    public HashMap<Variable, Potential> individualProbabilities (ArrayList<Variable> variablesOfInterest,
-                                                                 EvidenceCase evidence)
-        throws NormalizeNullVectorException,
-        NotEnoughMemoryException,
-        DoEditException,
-        ConstraintViolationException,
-        CanNotDoEditException,
-        NotEvaluableNetworkException,
-        NonProjectablePotentialException
-    {
-        // Variables of interest not observed
-        ArrayList<Variable> variablesOfInterestClon = (ArrayList<Variable>) variablesOfInterest.clone ();
-        variablesOfInterestClon.removeAll (evidence.getVariables ());
-        ProbNet prunedNet = ProbNetOperations.getPruned (probNet, variablesOfInterestClon, evidence);
-        VarEliminationBN eliminationOnPrunedNet = new VarEliminationBN (prunedNet);
-        return EvidencePotentials.addEvidencePotentials (eliminationOnPrunedNet.individualProbabilities2 (variablesOfInterestClon),
-                                                         variablesOfInterestClon, evidence);
-    }
-
-    /**
-     * @param variableOfInterest. <code>Variable</code>
-     * @param evidence <code>EvidenceCase</code>.
-     * @return A <code>HashMap</code> with a potential for each variable
-     *         identified by the variable name
-     * @throws NormalizeNullVectorException
-     * @throws NotEnoughMemoryException
-     * @throws CanNotDoEditException
-     * @throws ConstraintViolationException
-     * @throws DoEditException
-     * @throws NotEvaluableNetworkException
-     * @throws NonProjectablePotentialException
-     */
-    public Potential individualProbability (Variable variableOfInterest)
-        throws NormalizeNullVectorException,
-        NotEnoughMemoryException,
-        DoEditException,
-        ConstraintViolationException,
-        CanNotDoEditException,
-        NotEvaluableNetworkException,
-        NonProjectablePotentialException
-    {
-        ArrayList<Variable> variablesOfInterest = new ArrayList<Variable> (1);
-        variablesOfInterest.add (variableOfInterest);
-        VarEliminationBN elimination = new VarEliminationBN (probNet);
-        return DiscretePotentialOperations.normalize (elimination.getJointProbability (variablesOfInterest,
-                                                                                       null));
-    }
-
     /**
      * @param queryVariables <code>ArrayList</code> of <code>Variable</code>s.
      * @return One potential with the <code>variablesOfInterest</code>
@@ -178,6 +81,7 @@ public class VarEliminationBN extends VarEliminationAlgorithm
      * @throws ConstraintViolationException
      * @throws DoEditException
      * @throws NonProjectablePotentialException
+     * @throws IncompatibleEvidenceException 
      */
     public Potential getJointProbability (ArrayList<Variable> queryVariables,
                                           InferenceOptions inferenceOptions)
@@ -186,12 +90,12 @@ public class VarEliminationBN extends VarEliminationAlgorithm
         ConstraintViolationException,
         CanNotDoEditException,
         NotEvaluableNetworkException,
-        NonProjectablePotentialException
+        NonProjectablePotentialException,
+        IncompatibleEvidenceException
     {
         // Run a new elimination of variables on a pruned network
         ProbNet prunedProbNet = ProbNetOperations.getPruned (probNet, queryVariables, evidence);
-        VarEliminationBN eliminationOnPrunedNet = new VarEliminationBN (prunedProbNet);
-        return eliminationOnPrunedNet.joinProbability2 (queryVariables);
+        return jointProbabilityWithoutGlobalPruning (prunedProbNet, queryVariables);
     }
 
     /**
@@ -210,73 +114,81 @@ public class VarEliminationBN extends VarEliminationAlgorithm
      * @throws PotentialOperationException
      * @throws DoEditException
      * @throws NonProjectablePotentialException
+     * @throws IncompatibleEvidenceException 
      * @throws NoFindingException
      */
-    protected Potential joinProbability2 (ArrayList<Variable> queryVariables)
+    protected Potential jointProbabilityWithoutGlobalPruning (ProbNet prunedNet, ArrayList<Variable> queryVariables)
         throws NotEnoughMemoryException,
         DoEditException,
         ConstraintViolationException,
         CanNotDoEditException,
-        NonProjectablePotentialException
+        NonProjectablePotentialException,
+        IncompatibleEvidenceException
     {
-        Potential joinPotential = null;
+        Potential jointProbability = null;
         // builds a MarkovNet with the TablePotentials obtained when projecting
         // the potentials of the ProbNet according to the evidence
-        // potentials has been projected while pruning
+        // potentials have been projected while pruning
         ArrayList<TablePotential> projectedTablePotentials;
         try
         {
-            projectedTablePotentials = probNet.tableProjectPotentials (evidence);
+            projectedTablePotentials = prunedNet.tableProjectPotentials (evidence);
+            // TODO Review for Influence Diagrams
             removeConstantPotentials (projectedTablePotentials);
             ProbNet markovNet = UtilMarkovNet.buildMarkovNet (projectedTablePotentials);
             ArrayList<Variable> variablesToEliminate = markovNet.getVariables ();
             variablesToEliminate.removeAll (queryVariables);
             // create an instance of an elimination heuristic
+            //TODO Obtain heuristic using annotations
+            //TODO Heuristics must be applicable to influence diagrams
             EliminationHeuristic heuristic = new CanoMoralElimination (markovNet,
                                                                        variablesToEliminate);
-            pNESupport = markovNet.getPNESupport ();
             // register the created heuristic as listener
-            pNESupport.addUndoableEditListener (heuristic);
-            // swaps probNet and markovNet
-            // ProbNet oldProbNet = pNESupport.swapNetwork(markovNet);
+            markovNet.getPNESupport ().addUndoableEditListener (heuristic);
+
             // eliminate variables
             Variable variableToDelete = heuristic.getVariableToDelete ();
             while (variableToDelete != null)
             {
-                variableToDelete = removeVariable (variableToDelete, heuristic, markovNet);
+                removeNode (variableToDelete, markovNet); 
+                variableToDelete = heuristic.getVariableToDelete ();
             }
             // removes the heuristic from pNESupport
-            pNESupport.removeUndoableEditListener (heuristic);
-            // Restore probNet in pNESupport
-            pNESupport = probNet.getPNESupport ();
+            markovNet.getPNESupport ().removeUndoableEditListener (heuristic);
+
             // Remaining potential in markovNet can be a projected potential, so
-            // we
-            // calculate the join potential using the method
-            // multiplyAndEliminate
+            // we calculate the join potential using the method multiplyAndEliminate
             // that produces a normal potential with a new table
             ArrayList<Potential> remainingPotentials = markovNet.getPotentials ();
             ArrayList<Variable> emptyList = new ArrayList<Variable> ();
-            joinPotential = DiscretePotentialOperations.multiplyAndEliminate (remainingPotentials,
+            jointProbability = DiscretePotentialOperations.multiplyAndEliminate (remainingPotentials,
                                                                               emptyList);
         }
         catch (WrongCriterionException e)
         {
             // Unreachable code because Bayesian networks do not have utilities
         }
-        return joinPotential;
+        return jointProbability;
     }
 
     /**
      * Removes constant potentials (only have one value in attribute values)
      * @param projectedTablePotentials
+     * @throws IncompatibleEvidenceException 
      */
+    // TODO Review for Influence Diagrams
     private void removeConstantPotentials (Collection<TablePotential> projectedTablePotentials)
+        throws IncompatibleEvidenceException
     {
         ArrayList<TablePotential> toRemovePotentials = new ArrayList<TablePotential> ();
         for (TablePotential potential : projectedTablePotentials)
         {
             if (potential.values.length == 1)
             {
+//                if (potential.values[0] == 0)
+//                {
+//                    throw new IncompatibleEvidenceException();
+//                }
                 toRemovePotentials.add (potential);
             }
         }
@@ -287,7 +199,7 @@ public class VarEliminationBN extends VarEliminationAlgorithm
     }
 
     /**
-     * It is invoked from individualProbabilities when a prune, common to all
+     * It is invoked from getIndividualProbabilities when a prune, common to all
      * the variables of interest, has been perform. This method performs, for
      * each variable of interest, a second pruning. The probabilities of the
      * variables with evidence are also returned by the method. These
@@ -306,27 +218,26 @@ public class VarEliminationBN extends VarEliminationAlgorithm
      * @throws DoEditException
      * @throws NotEvaluableNetworkException
      * @throws NonProjectablePotentialException
+     * @throws IncompatibleEvidenceException 
      */
-    protected HashMap<Variable, Potential> individualProbabilities2 (ArrayList<Variable> variablesOfInterest)
+    protected HashMap<Variable, Potential> getIndividualProbabilitiesWithoutGlobalPruning (ProbNet prunedNet, ArrayList<Variable> variablesOfInterest)
         throws NormalizeNullVectorException,
         NotEnoughMemoryException,
         DoEditException,
         ConstraintViolationException,
         CanNotDoEditException,
         NotEvaluableNetworkException,
-        NonProjectablePotentialException
+        NonProjectablePotentialException,
+        IncompatibleEvidenceException
     {
         HashMap<Variable, Potential> individualProbabilities = new HashMap<Variable, Potential> ();
-        // compute the posterior probability of each interest variable
+        // compute the posterior probability of each variable of interest
         for (Variable variable : variablesOfInterest)
         {
             ArrayList<Variable> queryVariable = new ArrayList<Variable> (1);
             queryVariable.add (variable);
-            ProbNet rePrunedNet = ProbNetOperations.getPruned (probNet, queryVariable, evidence);
-            ProbNetOperations.projectEvidence (rePrunedNet, evidence);
-            VarEliminationBN specificElimination = new VarEliminationBN (rePrunedNet);
-            individualProbabilities.put (variable,
-                                         specificElimination.joinProbability2 (queryVariable));
+            ProbNet rePrunedNet = ProbNetOperations.getPruned (prunedNet, queryVariable, evidence);
+            individualProbabilities.put (variable, jointProbabilityWithoutGlobalPruning (rePrunedNet, queryVariable));
         }
         // The probabilities of the variables with evidence are also returned by
         // the method
@@ -367,8 +278,7 @@ public class VarEliminationBN extends VarEliminationAlgorithm
      * @throws WrongCriterionException
      * @throws NonProjectablePotentialException
      */
-    private Variable removeVariable (Variable variable,
-                                     EliminationHeuristic heuristic,
+    private void removeNode (Variable variable,
                                      ProbNet markovNet)
         throws DoEditException,
         ConstraintViolationException,
@@ -377,13 +287,8 @@ public class VarEliminationBN extends VarEliminationAlgorithm
         NonProjectablePotentialException,
         WrongCriterionException
     {
-        // Inform listeners that a node will be deleted
         CRemoveNodeEdit edit = new CRemoveNodeEdit (markovNet, variable);
-        pNESupport.announceEdit (edit);
-        pNESupport.doEdit (edit);
-        // Obtains next variable
-        variable = heuristic.getVariableToDelete ();
-        return variable;
+        markovNet.doEdit (edit);
     }
 
     /** @return The algorithm name <code>String</code>. */
@@ -401,9 +306,17 @@ public class VarEliminationBN extends VarEliminationAlgorithm
         CanNotDoEditException,
         NotEvaluableNetworkException,
         NonProjectablePotentialException,
-        WrongCriterionException
+        WrongCriterionException, IncompatibleEvidenceException
     {
-        return individualProbabilities ();
+        // Variables of interest not observed
+        //TODO implement it by adding unobserved variables to list
+        ArrayList<Variable> unobservedVariablesOfInterest = new ArrayList<Variable>(variablesOfInterest);
+        unobservedVariablesOfInterest.removeAll (evidence.getVariables ());
+        // Prune the nodes that are barren for all the queries
+        ProbNet prunedNet = ProbNetOperations.getPruned (probNet, unobservedVariablesOfInterest, evidence);
+        
+        return getIndividualProbabilitiesWithoutGlobalPruning (prunedNet, unobservedVariablesOfInterest);
+        
     }
 
     @Override

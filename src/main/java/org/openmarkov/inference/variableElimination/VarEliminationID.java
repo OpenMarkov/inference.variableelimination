@@ -22,6 +22,7 @@ import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.ProbNodeNotFoundException;
 import org.openmarkov.core.exception.WrongCriterionException;
 import org.openmarkov.core.exception.WrongGraphStructureException;
+import org.openmarkov.core.inference.IncompatibleEvidenceException;
 import org.openmarkov.core.inference.Strategy;
 import org.openmarkov.core.inference.StrategyUtilities;
 import org.openmarkov.core.inference.heuristic.EliminationHeuristic;
@@ -365,7 +366,8 @@ public class VarEliminationID extends VarEliminationAlgorithm
         NonProjectablePotentialException,
         WrongCriterionException,
         WrongGraphStructureException,
-        ProbNodeNotFoundException
+        ProbNodeNotFoundException,
+        IncompatibleEvidenceException
     {
         if (!isEvaluated ())
         {
@@ -425,7 +427,8 @@ public class VarEliminationID extends VarEliminationAlgorithm
         NonProjectablePotentialException,
         WrongCriterionException,
         NotEvaluableNetworkException,
-        ProbNodeNotFoundException
+        ProbNodeNotFoundException,
+        IncompatibleEvidenceException
     {
         if (!isEvaluated ())
         {
