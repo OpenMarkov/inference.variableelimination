@@ -72,34 +72,21 @@ public class VarEliminationBN extends VarEliminationAlgorithm
         // varEliminationBNState = VarEliminationBNStateType.INITIALIZED;
     }
 
-    /**
-     * @param queryVariables <code>ArrayList</code> of <code>Variable</code>s.
-     * @return One potential with the <code>variablesOfInterest</code>
-     *         probability table.
-     * @throws NotEnoughMemoryException
-     * @throws CanNotDoEditException
-     * @throws ConstraintViolationException
-     * @throws DoEditException
-     * @throws NonProjectablePotentialException
-     * @throws IncompatibleEvidenceException 
-     */
-    public Potential getJointProbability (ArrayList<Variable> queryVariables,
-                                          InferenceOptions inferenceOptions)
-        throws NotEnoughMemoryException,
-        DoEditException,
-        ConstraintViolationException,
-        CanNotDoEditException,
-        NotEvaluableNetworkException,
-        NonProjectablePotentialException,
-        IncompatibleEvidenceException
-    {
-        // Run a new elimination of variables on a pruned network
-        ProbNet prunedProbNet = ProbNetOperations.getPruned (probNet, queryVariables, evidence);
-        return jointProbabilityWithoutGlobalPruning (prunedProbNet, queryVariables);
-    }
+    public Potential getJointProbability(ArrayList<Variable> queryVariables)
+            throws NotEnoughMemoryException,
+            DoEditException,
+            ConstraintViolationException,
+            CanNotDoEditException,
+            NonProjectablePotentialException,
+            IncompatibleEvidenceException
+        {
+    		return getJointProbability(probNet,queryVariables);
+        }
 
     /**
-     * Projects the evidence in the received <code>prunedNet</code> and
+     * Prunes the <code>net</code> (which would probably has been pruned before in
+     * the case of computation of marginal probabilities). After that, 
+     * it projects the evidence in the pruned net and
      * eliminates the variables that does not belong to
      * <code>queryVariables</code> or to the <code>evidence</code> variables.
      * When this finishes the method multiplies the remaining potentials and
@@ -117,7 +104,7 @@ public class VarEliminationBN extends VarEliminationAlgorithm
      * @throws IncompatibleEvidenceException 
      * @throws NoFindingException
      */
-    protected Potential jointProbabilityWithoutGlobalPruning (ProbNet prunedNet, ArrayList<Variable> queryVariables)
+    protected Potential getJointProbability(ProbNet net, ArrayList<Variable> queryVariables)
         throws NotEnoughMemoryException,
         DoEditException,
         ConstraintViolationException,
@@ -126,13 +113,16 @@ public class VarEliminationBN extends VarEliminationAlgorithm
         IncompatibleEvidenceException
     {
         Potential jointProbability = null;
+        
+     // Run a new elimination of variables on a pruned network
+        ProbNet prunedProbNet = ProbNetOperations.getPruned (net, queryVariables, evidence);
         // builds a MarkovNet with the TablePotentials obtained when projecting
         // the potentials of the ProbNet according to the evidence
         // potentials have been projected while pruning
         ArrayList<TablePotential> projectedTablePotentials;
         try
         {
-            projectedTablePotentials = prunedNet.tableProjectPotentials (evidence);
+            projectedTablePotentials = prunedProbNet.tableProjectPotentials (evidence);
             // TODO Review for Influence Diagrams
             removeConstantPotentials (projectedTablePotentials);
             ProbNet markovNet = UtilMarkovNet.buildMarkovNet (projectedTablePotentials);
@@ -198,6 +188,7 @@ public class VarEliminationBN extends VarEliminationAlgorithm
         }
     }
 
+    
     /**
      * It is invoked from getIndividualProbabilities when a prune, common to all
      * the variables of interest, has been perform. This method performs, for
@@ -220,7 +211,7 @@ public class VarEliminationBN extends VarEliminationAlgorithm
      * @throws NonProjectablePotentialException
      * @throws IncompatibleEvidenceException 
      */
-    protected HashMap<Variable, Potential> getIndividualProbabilitiesWithoutGlobalPruning (ProbNet prunedNet, ArrayList<Variable> variablesOfInterest)
+    protected Potential getIndividualProbability (ProbNet net, Variable variable)
         throws NormalizeNullVectorException,
         NotEnoughMemoryException,
         DoEditException,
@@ -230,40 +221,26 @@ public class VarEliminationBN extends VarEliminationAlgorithm
         NonProjectablePotentialException,
         IncompatibleEvidenceException
     {
-        HashMap<Variable, Potential> individualProbabilities = new HashMap<Variable, Potential> ();
-        // compute the posterior probability of each variable of interest
-        for (Variable variable : variablesOfInterest)
-        {
-            ArrayList<Variable> queryVariable = new ArrayList<Variable> (1);
-            queryVariable.add (variable);
-            ProbNet rePrunedNet = ProbNetOperations.getPruned (prunedNet, queryVariable, evidence);
-            individualProbabilities.put (variable, jointProbabilityWithoutGlobalPruning (rePrunedNet, queryVariable));
-        }
-        // The probabilities of the variables with evidence are also returned by
-        // the method
-        // These probabilities can be set from the beginning with value 1.0 for
-        // the state
-        // of the evidence and 0.0 for the other states
-        for (Variable variable : this.evidence.getVariables ())
-        {
-            ArrayList<Variable> auxPotentialVariables = new ArrayList<Variable> ();
+    	Potential individualProbability;
+    	if (evidence.contains(variable)){
+    		ArrayList<Variable> auxPotentialVariables = new ArrayList<Variable> ();
             auxPotentialVariables.add (variable);
-            TablePotential auxPot = new TablePotential (auxPotentialVariables,
+            individualProbability = new TablePotential (auxPotentialVariables,
                                                         PotentialRole.CONDITIONAL_PROBABILITY);
             double[] auxValues = new double[variable.getNumStates ()];
             auxValues[evidence.getState (variable)] = 1.0;
-            auxPot.setValues (auxValues);
-            individualProbabilities.put (variable, auxPot);
-        }
-        ArrayList<Potential> potentials = new ArrayList<Potential> (
-                                                                    individualProbabilities.values ());
-        for (Potential potential : potentials)
-        {
-            potential = (Potential) DiscretePotentialOperations.normalize ((TablePotential) potential);
-        }
-        return individualProbabilities;
+            ((TablePotential)individualProbability).setValues (auxValues);
+    	}
+    	else{
+	    	ArrayList<Variable> queryVariable = new ArrayList<Variable> (1);
+	        queryVariable.add (variable);
+	    	individualProbability = getJointProbability (net, queryVariable);
+	    	//individualProbability = (Potential) DiscretePotentialOperations.normalize ((TablePotential) individualProbability);
+    	}
+        
+    	return individualProbability;
     }
-
+    
     /**
      * Gets all the <code>Potential</code>s that contains the variable
      * associated to the <code>nodeToDelete</code>, multiplies them and
@@ -297,6 +274,9 @@ public class VarEliminationBN extends VarEliminationAlgorithm
         return this.getClass ().getSimpleName ();
     }
 
+    /* (non-Javadoc)
+     * @see org.openmarkov.core.inference.InferenceAlgorithm#getIndividualProbabilities(java.util.ArrayList)
+     */
     @Override
     public HashMap<Variable, Potential> getIndividualProbabilities (ArrayList<Variable> variablesOfInterest)
         throws NotEnoughMemoryException,
@@ -315,10 +295,54 @@ public class VarEliminationBN extends VarEliminationAlgorithm
         // Prune the nodes that are barren for all the queries
         ProbNet prunedNet = ProbNetOperations.getPruned (probNet, unobservedVariablesOfInterest, evidence);
         
-        return getIndividualProbabilitiesWithoutGlobalPruning (prunedNet, unobservedVariablesOfInterest);
+        return getIndividualProbabilitiesAfterFirstPrune (prunedNet, variablesOfInterest);
         
     }
-
+    
+    /**
+     * @param net
+     * @param interestVariables
+     * @return The individual probabilities for each interest variable. It assumes that the network
+     * has been pruned if the interest variables are not all the variables in the network
+     * @throws IncompatibleEvidenceException 
+     * @throws NonProjectablePotentialException 
+     * @throws NotEvaluableNetworkException 
+     * @throws CanNotDoEditException 
+     * @throws ConstraintViolationException 
+     * @throws DoEditException 
+     * @throws NormalizeNullVectorException 
+     * @throws NotEnoughMemoryException 
+     */
+    private HashMap<Variable,Potential> getIndividualProbabilitiesAfterFirstPrune(ProbNet net,ArrayList<Variable> interestVariables) throws NotEnoughMemoryException, NormalizeNullVectorException, DoEditException, ConstraintViolationException, CanNotDoEditException, NotEvaluableNetworkException, NonProjectablePotentialException, IncompatibleEvidenceException{
+    	
+    	HashMap<Variable,Potential> individualProbabilities;
+    	
+    	individualProbabilities = new HashMap<Variable,Potential>();
+    	for (Variable variable:interestVariables){
+    		individualProbabilities.put(variable,getIndividualProbability(net,variable));
+    	}
+    	return individualProbabilities;
+    }
+    
+    /* (non-Javadoc)
+     * @see org.openmarkov.core.inference.InferenceAlgorithm#getIndividualProbabilities()
+     */
+    @Override
+    public HashMap<Variable, Potential> getIndividualProbabilities ()
+        throws NotEnoughMemoryException,
+        NormalizeNullVectorException,
+        DoEditException,
+        ConstraintViolationException,
+        CanNotDoEditException,
+        NotEvaluableNetworkException,
+        NonProjectablePotentialException,
+        WrongCriterionException, IncompatibleEvidenceException
+    {
+    	ArrayList<Variable> variablesOfInterest = probNet.getChanceAndDecisionVariables ();
+            return getIndividualProbabilitiesAfterFirstPrune(probNet,variablesOfInterest);
+    
+    }
+    
     @Override
     public StrategyUtilities getUtilityTables ()
     {

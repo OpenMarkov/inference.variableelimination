@@ -449,8 +449,7 @@ public class VarEliminationID extends VarEliminationAlgorithm
             ArrayList<Potential> potentials = new ArrayList<Potential> ();
             // Calculate the joint probability of the parents of the utility
             // node
-            Potential joint = auxVarElimination.getJointProbability (variablesParentsUtilityNode,
-                                                                     null);
+            Potential joint = auxVarElimination.getJointProbability (variablesParentsUtilityNode);
             // Multiply the joint probability and the utility function to
             // calculate the expected utility by eliminating all the variables
             // from the product
@@ -515,4 +514,16 @@ public class VarEliminationID extends VarEliminationAlgorithm
     {
         utilityTables.assignUtilityTable (variable, utilityTable);
     }
+
+	@Override
+	public HashMap<Variable, Potential> getIndividualProbabilities()
+			throws NotEnoughMemoryException, NormalizeNullVectorException,
+			DoEditException, ConstraintViolationException,
+			CanNotDoEditException, NotEvaluableNetworkException,
+			NonProjectablePotentialException, WrongCriterionException,
+			WrongGraphStructureException, ProbNodeNotFoundException,
+			IncompatibleEvidenceException {
+		// TODO Auto-generated method stub
+		return null;
+	}
 }

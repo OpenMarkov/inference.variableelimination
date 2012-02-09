@@ -14,6 +14,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.fail;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 
 import org.junit.Before;
@@ -221,6 +222,33 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 				assertEquals(0.1, B.values[1], maxError);
 				TablePotential C = 
 					(TablePotential)aPresentProbabilities.get(variableC);
+				assertEquals(0.854, C.values[0], maxError);
+				assertEquals(0.146, C.values[1], maxError);
+			} catch (Exception e) {
+				fail("testIndividualProbabilitiesEvidenceCase: variable A = present"
+						+ ". probabilities with peque.elv");
+			}
+			
+			// A = present
+			//Test when only we are interested in a subset of marginals
+			EvidenceCase evidence3 = new EvidenceCase();
+			evidence3.addFinding(peque, "A", "presente");
+			HashMap<Variable, Potential> aPresentProbabilitiesSubset;
+			VarEliminationBN elimination4 = new VarEliminationBN(peque);
+			elimination4.setEvidence(evidence3);
+			ArrayList<Variable> interestVariables;
+			interestVariables = new ArrayList<Variable>(2);
+			interestVariables.add(variableA);
+			interestVariables.add(variableC);
+			try {
+				aPresentProbabilitiesSubset = 
+						elimination4.getIndividualProbabilities(interestVariables);
+				TablePotential A = 
+						(TablePotential)aPresentProbabilitiesSubset.get(variableA);
+					assertEquals(0.0, A.values[0], maxError);
+					assertEquals(1.0, A.values[1], maxError);
+				TablePotential C = 
+					(TablePotential)aPresentProbabilitiesSubset.get(variableC);
 				assertEquals(0.854, C.values[0], maxError);
 				assertEquals(0.146, C.values[1], maxError);
 			} catch (Exception e) {
