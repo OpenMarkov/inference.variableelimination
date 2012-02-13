@@ -22,7 +22,6 @@ import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.PotentialOperationException;
 import org.openmarkov.core.exception.WrongCriterionException;
 import org.openmarkov.core.inference.IncompatibleEvidenceException;
-import org.openmarkov.core.inference.InferenceOptions;
 import org.openmarkov.core.inference.StrategyUtilities;
 import org.openmarkov.core.inference.annotation.InferenceAnnotation;
 import org.openmarkov.core.inference.heuristic.EliminationHeuristic;
@@ -235,7 +234,7 @@ public class VarEliminationBN extends VarEliminationAlgorithm
 	    	ArrayList<Variable> queryVariable = new ArrayList<Variable> (1);
 	        queryVariable.add (variable);
 	    	individualProbability = getJointProbability (net, queryVariable);
-	    	//individualProbability = (Potential) DiscretePotentialOperations.normalize ((TablePotential) individualProbability);
+	    	individualProbability = DiscretePotentialOperations.normalize ((TablePotential) individualProbability);
     	}
         
     	return individualProbability;
