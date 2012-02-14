@@ -72,12 +72,13 @@ public class VarEliminationBN extends VarEliminationAlgorithm
     }
 
     public Potential getJointProbability(ArrayList<Variable> queryVariables)
-            throws NotEnoughMemoryException,
-            DoEditException,
-            ConstraintViolationException,
-            CanNotDoEditException,
-            NonProjectablePotentialException,
-            IncompatibleEvidenceException
+        throws NotEnoughMemoryException,
+        DoEditException,
+        ConstraintViolationException,
+        CanNotDoEditException,
+        NonProjectablePotentialException,
+        IncompatibleEvidenceException,
+        NormalizeNullVectorException
         {
     		return getJointProbability(probNet,queryVariables);
         }
@@ -101,6 +102,7 @@ public class VarEliminationBN extends VarEliminationAlgorithm
      * @throws DoEditException
      * @throws NonProjectablePotentialException
      * @throws IncompatibleEvidenceException 
+     * @throws NormalizeNullVectorException 
      * @throws NoFindingException
      */
     protected Potential getJointProbability(ProbNet net, ArrayList<Variable> queryVariables)
@@ -109,7 +111,8 @@ public class VarEliminationBN extends VarEliminationAlgorithm
         ConstraintViolationException,
         CanNotDoEditException,
         NonProjectablePotentialException,
-        IncompatibleEvidenceException
+        IncompatibleEvidenceException,
+        NormalizeNullVectorException
     {
         Potential jointProbability = null;
         
@@ -150,8 +153,8 @@ public class VarEliminationBN extends VarEliminationAlgorithm
             // that produces a normal potential with a new table
             ArrayList<Potential> remainingPotentials = markovNet.getPotentials ();
             ArrayList<Variable> emptyList = new ArrayList<Variable> ();
-            jointProbability = DiscretePotentialOperations.multiplyAndEliminate (remainingPotentials,
-                                                                              emptyList);
+            jointProbability = DiscretePotentialOperations.normalize ((TablePotential) DiscretePotentialOperations.multiplyAndEliminate (remainingPotentials,
+                                                                                                                                         emptyList));
         }
         catch (WrongCriterionException e)
         {
@@ -234,7 +237,7 @@ public class VarEliminationBN extends VarEliminationAlgorithm
 	    	ArrayList<Variable> queryVariable = new ArrayList<Variable> (1);
 	        queryVariable.add (variable);
 	    	individualProbability = getJointProbability (net, queryVariable);
-	    	individualProbability = DiscretePotentialOperations.normalize ((TablePotential) individualProbability);
+//	    	individualProbability = 
     	}
         
     	return individualProbability;

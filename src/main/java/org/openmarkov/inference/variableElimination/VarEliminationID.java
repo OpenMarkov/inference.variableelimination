@@ -428,7 +428,8 @@ public class VarEliminationID extends VarEliminationAlgorithm
         WrongCriterionException,
         NotEvaluableNetworkException,
         ProbNodeNotFoundException,
-        IncompatibleEvidenceException
+        IncompatibleEvidenceException,
+        NormalizeNullVectorException
     {
         if (!isEvaluated ())
         {
