@@ -71,16 +71,24 @@ public class VarEliminationBN extends VarEliminationAlgorithm
         // varEliminationBNState = VarEliminationBNStateType.INITIALIZED;
     }
 
-    public Potential getJointProbability(ArrayList<Variable> queryVariables)
+    public TablePotential getJointProbability(ArrayList<Variable> queryVariables)
         throws NotEnoughMemoryException,
-        DoEditException,
-        ConstraintViolationException,
-        CanNotDoEditException,
-        NonProjectablePotentialException,
         IncompatibleEvidenceException,
         NormalizeNullVectorException
         {
-    		return getJointProbability(probNet,queryVariables);
+    		TablePotential probs = null;
+			try {
+				probs = getJointProbability(probNet,queryVariables);
+			} catch (DoEditException e) {
+				e.printStackTrace();
+			} catch (ConstraintViolationException e) {
+				e.printStackTrace();
+			} catch (CanNotDoEditException e) {
+				e.printStackTrace();
+			} catch (NonProjectablePotentialException e) {
+				e.printStackTrace();
+			}
+    		return probs;
         }
 
     /**
@@ -105,7 +113,7 @@ public class VarEliminationBN extends VarEliminationAlgorithm
      * @throws NormalizeNullVectorException 
      * @throws NoFindingException
      */
-    protected Potential getJointProbability(ProbNet net, ArrayList<Variable> queryVariables)
+    protected TablePotential getJointProbability(ProbNet net, ArrayList<Variable> queryVariables)
         throws NotEnoughMemoryException,
         DoEditException,
         ConstraintViolationException,
@@ -114,7 +122,7 @@ public class VarEliminationBN extends VarEliminationAlgorithm
         IncompatibleEvidenceException,
         NormalizeNullVectorException
     {
-        Potential jointProbability = null;
+        TablePotential jointProbability = null;
         
      // Run a new elimination of variables on a pruned network
         ProbNet prunedProbNet = ProbNetOperations.getPruned (net, queryVariables, evidence);
@@ -213,7 +221,7 @@ public class VarEliminationBN extends VarEliminationAlgorithm
      * @throws NonProjectablePotentialException
      * @throws IncompatibleEvidenceException 
      */
-    protected Potential getIndividualProbability (ProbNet net, Variable variable)
+    protected TablePotential getIndividualProbability (ProbNet net, Variable variable)
         throws NormalizeNullVectorException,
         NotEnoughMemoryException,
         DoEditException,
@@ -223,7 +231,7 @@ public class VarEliminationBN extends VarEliminationAlgorithm
         NonProjectablePotentialException,
         IncompatibleEvidenceException
     {
-    	Potential individualProbability;
+    	TablePotential individualProbability;
     	if (evidence.contains(variable)){
     		ArrayList<Variable> auxPotentialVariables = new ArrayList<Variable> ();
             auxPotentialVariables.add (variable);
@@ -279,17 +287,12 @@ public class VarEliminationBN extends VarEliminationAlgorithm
     /* (non-Javadoc)
      * @see org.openmarkov.core.inference.InferenceAlgorithm#getIndividualProbabilities(java.util.ArrayList)
      */
-    @Override
-    public HashMap<Variable, Potential> getIndividualProbabilities (ArrayList<Variable> variablesOfInterest)
+    public HashMap<Variable, TablePotential> getProbsAndUtilities(ArrayList<Variable> variablesOfInterest)
         throws NotEnoughMemoryException,
         NormalizeNullVectorException,
-        DoEditException,
-        ConstraintViolationException,
-        CanNotDoEditException,
-        NotEvaluableNetworkException,
-        NonProjectablePotentialException,
-        WrongCriterionException, IncompatibleEvidenceException
+        IncompatibleEvidenceException
     {
+    	HashMap<Variable, TablePotential> probs = null;
         // Variables of interest not observed
         //TODO implement it by adding unobserved variables to list
         ArrayList<Variable> unobservedVariablesOfInterest = new ArrayList<Variable>(variablesOfInterest);
@@ -297,7 +300,25 @@ public class VarEliminationBN extends VarEliminationAlgorithm
         // Prune the nodes that are barren for all the queries
         ProbNet prunedNet = ProbNetOperations.getPruned (probNet, unobservedVariablesOfInterest, evidence);
         
-        return getIndividualProbabilitiesAfterFirstPrune (prunedNet, variablesOfInterest);
+        try {
+			probs = getIndividualProbabilitiesAfterFirstPrune (prunedNet, variablesOfInterest);
+		} catch (DoEditException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		} catch (ConstraintViolationException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		} catch (CanNotDoEditException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		} catch (NotEvaluableNetworkException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		} catch (NonProjectablePotentialException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		}
+        return probs;
         
     }
     
@@ -315,11 +336,11 @@ public class VarEliminationBN extends VarEliminationAlgorithm
      * @throws NormalizeNullVectorException 
      * @throws NotEnoughMemoryException 
      */
-    private HashMap<Variable,Potential> getIndividualProbabilitiesAfterFirstPrune(ProbNet net,ArrayList<Variable> interestVariables) throws NotEnoughMemoryException, NormalizeNullVectorException, DoEditException, ConstraintViolationException, CanNotDoEditException, NotEvaluableNetworkException, NonProjectablePotentialException, IncompatibleEvidenceException{
+    private HashMap<Variable, TablePotential> getIndividualProbabilitiesAfterFirstPrune(ProbNet net,ArrayList<Variable> interestVariables) throws NotEnoughMemoryException, NormalizeNullVectorException, DoEditException, ConstraintViolationException, CanNotDoEditException, NotEvaluableNetworkException, NonProjectablePotentialException, IncompatibleEvidenceException{
     	
-    	HashMap<Variable,Potential> individualProbabilities;
+    	HashMap<Variable,TablePotential> individualProbabilities;
     	
-    	individualProbabilities = new HashMap<Variable,Potential>();
+    	individualProbabilities = new HashMap<Variable,TablePotential>();
     	for (Variable variable:interestVariables){
     		individualProbabilities.put(variable,getIndividualProbability(net,variable));
     	}
@@ -330,27 +351,36 @@ public class VarEliminationBN extends VarEliminationAlgorithm
      * @see org.openmarkov.core.inference.InferenceAlgorithm#getIndividualProbabilities()
      */
     @Override
-    public HashMap<Variable, Potential> getIndividualProbabilities ()
+    public HashMap<Variable, TablePotential> getProbsAndUtilities ()
         throws NotEnoughMemoryException,
         NormalizeNullVectorException,
-        DoEditException,
-        ConstraintViolationException,
-        CanNotDoEditException,
-        NotEvaluableNetworkException,
-        NonProjectablePotentialException,
-        WrongCriterionException, IncompatibleEvidenceException
+        IncompatibleEvidenceException
     {
     	ArrayList<Variable> variablesOfInterest = probNet.getChanceAndDecisionVariables ();
-            return getIndividualProbabilitiesAfterFirstPrune(probNet,variablesOfInterest);
+            HashMap<Variable, TablePotential> probs = null;
+			try {
+				probs = getIndividualProbabilitiesAfterFirstPrune(probNet,variablesOfInterest);
+			} catch (DoEditException e) {
+				// TODO Auto-generated catch block
+				e.printStackTrace();
+			} catch (ConstraintViolationException e) {
+				// TODO Auto-generated catch block
+				e.printStackTrace();
+			} catch (CanNotDoEditException e) {
+				// TODO Auto-generated catch block
+				e.printStackTrace();
+			} catch (NotEvaluableNetworkException e) {
+				// TODO Auto-generated catch block
+				e.printStackTrace();
+			} catch (NonProjectablePotentialException e) {
+				// TODO Auto-generated catch block
+				e.printStackTrace();
+			}
+            return probs;
     
     }
     
-    @Override
-    public StrategyUtilities getUtilityTables ()
-    {
-        return null;
-    }
-
+ 
     @Override
     protected ArrayList<PNConstraint> initializeAdditionalConstraints ()
     {
@@ -365,4 +395,19 @@ public class VarEliminationBN extends VarEliminationAlgorithm
         networkTypes.add (BayesianNetworkType.getUniqueInstance ());
         return networkTypes;
     }
+
+	@Override
+	public HashMap<Variable, TablePotential> getStrategy()
+			throws NotEnoughMemoryException, IncompatibleEvidenceException,
+			NormalizeNullVectorException {
+		// TODO Auto-generated method stub
+		return null;
+	}
+
+	@Override
+	public TablePotential getGlobalUtility() throws NotEnoughMemoryException,
+			IncompatibleEvidenceException, NormalizeNullVectorException {
+		// TODO Auto-generated method stub
+		return null;
+	}
 }

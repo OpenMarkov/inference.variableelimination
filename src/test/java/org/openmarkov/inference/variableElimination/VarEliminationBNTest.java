@@ -90,8 +90,8 @@ public class VarEliminationBNTest {
 			
 			// A priori probabilities
 			try {
-				HashMap<Variable, Potential> aPrioriProbabilities;
-				aPrioriProbabilities = elimination1.getIndividualProbabilities();
+				HashMap<Variable, TablePotential> aPrioriProbabilities;
+				aPrioriProbabilities = elimination1.getProbsAndUtilities();
 				// test potential probabilities
 				TablePotential A = 
 					(TablePotential)aPrioriProbabilities.get(variableA);
@@ -134,8 +134,8 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 
 	// A priori probabilities
 	try {
-		HashMap<Variable, Potential> aPrioriProbabilities;
-		aPrioriProbabilities = elimination1.getIndividualProbabilities();
+		HashMap<Variable, TablePotential> aPrioriProbabilities;
+		aPrioriProbabilities = elimination1.getProbsAndUtilities();
 		//Read the variables
 		Variable variableX = probNetXY.getVariable("X");
 		assertNotNull(variableX);
@@ -180,11 +180,11 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 			// A = absent
 			EvidenceCase evidence1 = new EvidenceCase();
 			evidence1.addFinding(peque, "A", "ausente");
-			HashMap<Variable, Potential> aAbsentProbabilities;
+			HashMap<Variable, TablePotential> aAbsentProbabilities;
 			elimination.setEvidence(evidence1);
 			try {
 				aAbsentProbabilities = 
-					elimination.getIndividualProbabilities();
+					elimination.getProbsAndUtilities();
 				TablePotential A = 
 						(TablePotential)aAbsentProbabilities.get(variableA);
 					assertEquals(1.0, A.values[0], maxError);
@@ -206,12 +206,12 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 			// A = present
 			EvidenceCase evidence2 = new EvidenceCase();
 			evidence2.addFinding(peque, "A", "presente");
-			HashMap<Variable, Potential> aPresentProbabilities;
+			HashMap<Variable, TablePotential> aPresentProbabilities;
 			VarEliminationBN elimination3 = new VarEliminationBN(peque);
 			elimination3.setEvidence(evidence2);
 			try {
 				aPresentProbabilities = 
-					elimination3.getIndividualProbabilities();
+					elimination3.getProbsAndUtilities();
 				TablePotential A = 
 						(TablePotential)aPresentProbabilities.get(variableA);
 					assertEquals(0.0, A.values[0], maxError);
@@ -233,7 +233,7 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 			//Test when only we are interested in a subset of marginals
 			EvidenceCase evidence3 = new EvidenceCase();
 			evidence3.addFinding(peque, "A", "presente");
-			HashMap<Variable, Potential> aPresentProbabilitiesSubset;
+			HashMap<Variable, TablePotential> aPresentProbabilitiesSubset;
 			VarEliminationBN elimination4 = new VarEliminationBN(peque);
 			elimination4.setEvidence(evidence3);
 			ArrayList<Variable> interestVariables;
@@ -242,7 +242,7 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 			interestVariables.add(variableC);
 			try {
 				aPresentProbabilitiesSubset = 
-						elimination4.getIndividualProbabilities(interestVariables);
+						elimination4.getProbsAndUtilities(interestVariables);
 				TablePotential A = 
 						(TablePotential)aPresentProbabilitiesSubset.get(variableA);
 					assertEquals(0.0, A.values[0], maxError);
