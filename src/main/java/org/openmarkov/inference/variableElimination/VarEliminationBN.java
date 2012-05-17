@@ -141,8 +141,10 @@ public class VarEliminationBN extends VarEliminationAlgorithm
             // create an instance of an elimination heuristic
             //TODO Obtain heuristic using annotations
             //TODO Heuristics must be applicable to influence diagrams
+            ArrayList<ArrayList<Variable>> varsForHeuristic = new ArrayList<ArrayList<Variable>>();
+            varsForHeuristic.add(variablesToEliminate);
             EliminationHeuristic heuristic = new CanoMoralElimination (markovNet,
-                                                                       variablesToEliminate);
+            		varsForHeuristic);
             // register the created heuristic as listener
             markovNet.getPNESupport ().addUndoableEditListener (heuristic);
 
