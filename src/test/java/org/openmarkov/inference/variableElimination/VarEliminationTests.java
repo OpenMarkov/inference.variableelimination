@@ -9,37 +9,257 @@
 
 package org.openmarkov.inference.variableElimination;
 
+/** @author mluque */
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.fail;
 
-import org.junit.runner.RunWith;
-import org.junit.runners.Suite;
+import java.util.ArrayList;
+import java.util.HashMap;
 
-import junit.framework.JUnit4TestAdapter;
-import junit.framework.Test;
+import org.junit.Before;
+import org.junit.Test;
+import org.openmarkov.core.exception.NotEvaluableNetworkException;
+import org.openmarkov.core.exception.ProbNodeNotFoundException;
+import org.openmarkov.core.model.network.EvidenceCase;
+import org.openmarkov.core.model.network.NetsFactory;
+import org.openmarkov.core.model.network.ProbNet;
+import org.openmarkov.core.model.network.Variable;
+import org.openmarkov.core.model.network.potential.TablePotential;
 
 
+public class VarEliminationTests {
+
+	private final double maxError = 1E-6;
+	
+	static double prevalence = 0.9;
+	
+	static double sensitivity = 0.95;
+	static double specificity = 0.8;
 
 	
-	@RunWith(Suite.class)
-	@Suite.SuiteClasses({
-		VarEliminationBNTest.class
-	})
-
-	/** @author mluque */
-	public class VarEliminationTests {
+	//Bayesian network with two nodes (X and Y) and a link X -> Y
+	ProbNet probNetXY;
+	//Bayesian network with three nodes (A, B and C) and two links A -> B and A -> C
+	ProbNet probNetABC;
+	
+	
+	// Initialization
+			@Before
+			public void setUp() throws Exception {
+				
+				ProbNet prob;
+				
+				prob = new ProbNet();
+				probNetXY = NetsFactory.createBayesianNetworkXY(prevalence, sensitivity, specificity);
+				probNetABC = NetsFactory.createBayesianNetworkABC();
+			}
+	
+	
+	
 		
-		/** Max error allowed in floating point operations.
-		 *  Public scope for use in all tests. */
-		public static final double maxError = 0.0001;
-
-	    /** Runs the test suite using the textual runner. */
-	    public static void main(String[] args) {
-	        junit.textui.TestRunner.run(suite());
-	    }
-
-		public static Test suite() {
-			return new JUnit4TestAdapter(VarEliminationTests.class);
+		//@Test
+		public void testsVarEliminationBN() throws Exception{
+		
+			
+			
+			//testsProbNetXY();
+			testsProbNetABC();
+		}
+		
+		//@Test
+		public void testsProbNetABC() throws NotEvaluableNetworkException, ProbNodeNotFoundException {
+			
+			testAPrioriProbabilitiesProbNetABC();
+			
+		}
+		
+		//@Test
+		public void testAPrioriProbabilitiesProbNetABC() throws NotEvaluableNetworkException, ProbNodeNotFoundException {
+			// load a simple bayes net
+			ProbNet peque;
+			peque = probNetABC;
+						
+			VarElimination elimination1 = 
+				new VarElimination(peque);
+			Variable variableA = peque.getVariable("A");
+			assertNotNull(variableA);
+			Variable variableB = peque.getVariable("B");
+			assertNotNull(variableB);
+			Variable variableC = peque.getVariable("C");
+			assertNotNull(variableC);
+			
+			// A priori probabilities
+			try {
+				HashMap<Variable, TablePotential> aPrioriProbabilities;
+				aPrioriProbabilities = elimination1.getProbsAndUtilities();
+				// test potential probabilities
+				TablePotential A = 
+					(TablePotential)aPrioriProbabilities.get(variableA);
+				double[] valuesA = A.values;
+				assertEquals(0.2, valuesA[0], maxError);
+				assertEquals(0.8, valuesA[1], maxError);
+				TablePotential B = 
+					(TablePotential)aPrioriProbabilities.get(variableB);
+				double[] valuesB = B.values;
+				assertEquals(0.86, valuesB[0], maxError);
+				assertEquals(0.14, valuesB[1], maxError);
+				TablePotential C = 
+					(TablePotential)aPrioriProbabilities.get(variableC);
+				double[] valuesC = C.values;
+				assertEquals(0.7216, valuesC[0], maxError);
+				assertEquals(0.2784, valuesC[1], maxError);
+			} catch (Exception e) {
+				System.err.println(e.getMessage());
+				e.printStackTrace();
+				fail("testIndividualProbabilitiesEvidenceCase: a priori " 
+						+ "probabilities with probNetABC");
+			}
 		}
 
-	}
+		
+		public void testsProbNetXY() throws Exception{
+			
+			testAPrioriProbabilitiesProbNetXY();
+			testAPosterioriProbabilitiesProbNetABC();
+			
+		}
 
+
+		@Test
+public void testAPrioriProbabilitiesProbNetXY() throws Exception {
+
+	VarElimination elimination1 = new VarElimination(probNetXY);
+	double probPositiveY;
+	double probNegativeY;
+
+	// A priori probabilities
+	try {
+		HashMap<Variable, TablePotential> aPrioriProbabilities;
+		aPrioriProbabilities = elimination1.getProbsAndUtilities();
+		//Read the variables
+		Variable variableX = probNetXY.getVariable("X");
+		assertNotNull(variableX);
+		Variable variableY = probNetXY.getVariable("Y");
+		assertNotNull(variableY);
+	
+		// test potential probabilities
+		TablePotential X = 
+			(TablePotential)aPrioriProbabilities.get(variableX);
+		assertEquals(1.0-prevalence, X.values[0], maxError);
+		assertEquals(prevalence, X.values[1], maxError);
+		TablePotential Y = 
+			(TablePotential)aPrioriProbabilities.get(variableY);
+		probNegativeY = prevalence*(1.0-sensitivity)+(1.0-prevalence)*specificity;
+		assertEquals(probNegativeY, Y.values[0], maxError);
+		probPositiveY = prevalence*sensitivity+(1.0-prevalence)*(1.0-specificity);
+		assertEquals(probPositiveY, Y.values[1], maxError);
+	} catch (Exception e) {
+		System.err.println(e.getMessage());
+		e.printStackTrace();
+		fail("testIndividualProbabilitiesEvidenceCase: a priori " 
+				+ "a simple Bayesian network with nodes X and Y, and the link X -> Y");
+	}
+}
+		
+		//@Test
+		public void testAPosterioriProbabilitiesProbNetABC() throws Exception {
+			// load a simple bayes net
+			ProbNet peque;
+			peque = probNetABC;
+						
+			VarElimination elimination = 
+				new VarElimination(peque);
+			Variable variableA = peque.getVariable("A");
+			assertNotNull(variableA);
+			Variable variableB = peque.getVariable("B");
+			assertNotNull(variableB);
+			Variable variableC = peque.getVariable("C");
+			assertNotNull(variableC);
+			
+			
+			// A = absent
+			EvidenceCase evidence1 = new EvidenceCase();
+			evidence1.addFinding(peque, "A", "ausente");
+			HashMap<Variable, TablePotential> aAbsentProbabilities;
+			elimination.setEvidence(evidence1);
+			try {
+				aAbsentProbabilities = 
+					elimination.getProbsAndUtilities();
+				TablePotential A = 
+						(TablePotential)aAbsentProbabilities.get(variableA);
+					assertEquals(1.0, A.values[0], maxError);
+					assertEquals(0.0, A.values[1], maxError);
+				TablePotential B = 
+					(TablePotential)aAbsentProbabilities.get(variableB);
+				assertEquals(0.7, B.values[0], maxError);
+				assertEquals(0.3, B.values[1], maxError);
+				TablePotential C = 
+					(TablePotential)aAbsentProbabilities.get(variableC);
+				assertEquals(0.192, C.values[0], maxError);
+				assertEquals(0.808, C.values[1], maxError);
+			} catch (Exception e) {
+				fail("testIndividualProbabilitiesEvidenceCase: variable A = absent."
+						+ " probabilities with peque.elv.\nException: " + 
+						e.getMessage());
+			}
+
+			// A = present
+			EvidenceCase evidence2 = new EvidenceCase();
+			evidence2.addFinding(peque, "A", "presente");
+			HashMap<Variable, TablePotential> aPresentProbabilities;
+			VarElimination elimination3 = new VarElimination(peque);
+			elimination3.setEvidence(evidence2);
+			try {
+				aPresentProbabilities = 
+					elimination3.getProbsAndUtilities();
+				TablePotential A = 
+						(TablePotential)aPresentProbabilities.get(variableA);
+					assertEquals(0.0, A.values[0], maxError);
+					assertEquals(1.0, A.values[1], maxError);
+				TablePotential B = 
+					(TablePotential)aPresentProbabilities.get(variableB);
+				assertEquals(0.9, B.values[0], maxError);
+				assertEquals(0.1, B.values[1], maxError);
+				TablePotential C = 
+					(TablePotential)aPresentProbabilities.get(variableC);
+				assertEquals(0.854, C.values[0], maxError);
+				assertEquals(0.146, C.values[1], maxError);
+			} catch (Exception e) {
+				fail("testIndividualProbabilitiesEvidenceCase: variable A = present"
+						+ ". probabilities with peque.elv");
+			}
+			
+			// A = present
+			//Test when only we are interested in a subset of marginals
+			EvidenceCase evidence3 = new EvidenceCase();
+			evidence3.addFinding(peque, "A", "presente");
+			HashMap<Variable, TablePotential> aPresentProbabilitiesSubset;
+			VarElimination elimination4 = new VarElimination(peque);
+			elimination4.setEvidence(evidence3);
+			ArrayList<Variable> interestVariables;
+			interestVariables = new ArrayList<Variable>(2);
+			interestVariables.add(variableA);
+			interestVariables.add(variableC);
+			try {
+				aPresentProbabilitiesSubset = 
+						elimination4.getProbsAndUtilities(interestVariables);
+				TablePotential A = 
+						(TablePotential)aPresentProbabilitiesSubset.get(variableA);
+					assertEquals(0.0, A.values[0], maxError);
+					assertEquals(1.0, A.values[1], maxError);
+				TablePotential C = 
+					(TablePotential)aPresentProbabilitiesSubset.get(variableC);
+				assertEquals(0.854, C.values[0], maxError);
+				assertEquals(0.146, C.values[1], maxError);
+			} catch (Exception e) {
+				fail("testIndividualProbabilitiesEvidenceCase: variable A = present"
+						+ ". probabilities with peque.elv");
+			}
+		}
+		
+		
+		
+
+}
 
