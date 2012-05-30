@@ -9,15 +9,20 @@ import org.openmarkov.core.exception.CanNotDoEditException;
 import org.openmarkov.core.exception.ConstraintViolationException;
 import org.openmarkov.core.exception.DoEditException;
 import org.openmarkov.core.exception.NoFindingException;
+import org.openmarkov.core.exception.NodeNotFoundException;
 import org.openmarkov.core.exception.NonProjectablePotentialException;
 import org.openmarkov.core.exception.NormalizeNullVectorException;
 import org.openmarkov.core.exception.NotEnoughMemoryException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.PotentialOperationException;
+import org.openmarkov.core.exception.ProbNodeNotFoundException;
 import org.openmarkov.core.exception.WrongCriterionException;
+import org.openmarkov.core.exception.WrongGraphStructureException;
 import org.openmarkov.core.inference.IncompatibleEvidenceException;
 import org.openmarkov.core.inference.InferenceAlgorithm;
 import org.openmarkov.core.inference.heuristic.EliminationHeuristic;
+import org.openmarkov.core.model.network.MarkovDecisionNetwork;
+import org.openmarkov.core.model.network.NodeType;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.ProbNetOperations;
 import org.openmarkov.core.model.network.UtilMarkovNet;
@@ -27,7 +32,9 @@ import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
 import org.openmarkov.inference.heuristic.canoAndMoral.CanoMoralElimination;
+import org.openmarkov.inference.heuristic.simpleElimination.SimpleElimination;
 import org.openmarkov.inference.variableElimination.action.CRemoveChanceNodeVEEdit;
+import org.openmarkov.inference.variableElimination.action.CRemoveDecisionNodeVEEdit;
 
 public class VarElimination extends InferenceAlgorithm {
 	
@@ -48,8 +55,19 @@ public class VarElimination extends InferenceAlgorithm {
 	
 	InferenceState inferenceState;
 	private HashMap<Variable, TablePotential> strategy;
-	private ProbNet auxiliaryNetwork;
+	private ProbNet auxiliaryNetworkForResolvedState;
 	private TablePotential globalUtility;
+	
+	  /**
+     * ProbNet whose structure of super value nodes have been modified to have
+     * only ordinary utility nodes. Its utility function is equivalent to
+     * 'probNet'
+     */
+    private ProbNet reducedProbNet;
+    
+    /** <code>MarkovDecisionNetwork</code> computed for manage efficiently the potentials
+    */
+    private MarkovDecisionNetwork  markovDecisionNetwork;
 	
 	
 
@@ -85,22 +103,179 @@ public class VarElimination extends InferenceAlgorithm {
 		switch (inferenceState) {
 		case INITIALIZED:
 			resolveNetwork();
-			constructAuxiliaryNetworkForPropagation();
+			constructAuxiliaryNetworkForResolvedState();
 			inferenceState = InferenceState.RESOLVED;
+			break;
+		case RESOLVED:
 			break;
 	}
 	}
 
-	private void constructAuxiliaryNetworkForPropagation() {
+	private void constructAuxiliaryNetworkForResolvedState() {
 		// TODO This method is in debug phase. We are only considering
 		// Bayesian networks
-		auxiliaryNetwork = this.probNet.copy();
+		auxiliaryNetworkForResolvedState = this.probNet.copy();
 	}
+	
+	   /**
+     * Creates an heuristic associated to <code>network</code>
+     * @param network <code>MarkovDecisionNetwork</code>
+     * @return <code>EliminationHeuristic</code>
+     */
+    private EliminationHeuristic factoryHeuristic (MarkovDecisionNetwork network)
+    {
+	    ArrayList<ArrayList<Variable>> partialOrder = network.getPartialOrder ();
+	    EliminationHeuristic heuristic = new SimpleElimination (network,partialOrder);
+	    return heuristic;
+    }
+	
 
 	private void resolveNetwork() {
-		// TODO Auto-generated method stub
+	      
+	            try {
+					reducedProbNet = BasicOperations.removeSuperValueNodes (probNet, false);
+				} catch (NotEnoughMemoryException e) {
+					// TODO Auto-generated catch block
+					e.printStackTrace();
+				} catch (NodeNotFoundException e) {
+					// TODO Auto-generated catch block
+					e.printStackTrace();
+				} catch (ProbNodeNotFoundException e) {
+					// TODO Auto-generated catch block
+					e.printStackTrace();
+				}
+	            try {
+					markovDecisionNetwork = new MarkovDecisionNetwork (reducedProbNet);
+				} catch (WrongGraphStructureException e) {
+					// TODO Auto-generated catch block
+					e.printStackTrace();
+				}
+	            // addUtilities();
+	            EliminationHeuristic heuristic = factoryHeuristic (markovDecisionNetwork);
+	            ArrayList<Variable> eliminationOrder = new ArrayList<Variable> ();
+	            // register the created heuristic as listener
+	            pNESupport.addUndoableEditListener (heuristic);
+	            Variable variableToDelete = heuristic.getVariableToDelete ();
+	            int numVariablesToEliminate = probNet.getChanceAndDecisionVariables ().size ();
+	            int numVariablesEliminated = 0;
+	            while (variableToDelete != null)
+	            {
+	                NodeType nodeType = reducedProbNet.getProbNode (variableToDelete).getNodeType ();
+	                boolean isLastVariable = (numVariablesEliminated + 1 == numVariablesToEliminate);
+	                if (nodeType == NodeType.CHANCE)
+	                {
+	                    try {
+							eliminateChanceVariable (variableToDelete, isLastVariable);
+						} catch (NotEnoughMemoryException e) {
+							// TODO Auto-generated catch block
+							e.printStackTrace();
+						} catch (ConstraintViolationException e) {
+							// TODO Auto-generated catch block
+							e.printStackTrace();
+						} catch (CanNotDoEditException e) {
+							// TODO Auto-generated catch block
+							e.printStackTrace();
+						} catch (DoEditException e) {
+							// TODO Auto-generated catch block
+							e.printStackTrace();
+						} catch (NonProjectablePotentialException e) {
+							// TODO Auto-generated catch block
+							e.printStackTrace();
+						} catch (WrongCriterionException e) {
+							// TODO Auto-generated catch block
+							e.printStackTrace();
+						}
+	                }
+	                else
+	                {
+	                    try {
+							eliminateDecisionVariable (variableToDelete, isLastVariable);
+						} catch (NotEnoughMemoryException e) {
+							// TODO Auto-generated catch block
+							e.printStackTrace();
+						} catch (ConstraintViolationException e) {
+							// TODO Auto-generated catch block
+							e.printStackTrace();
+						} catch (CanNotDoEditException e) {
+							// TODO Auto-generated catch block
+							e.printStackTrace();
+						} catch (DoEditException e) {
+							// TODO Auto-generated catch block
+							e.printStackTrace();
+						} catch (NonProjectablePotentialException e) {
+							// TODO Auto-generated catch block
+							e.printStackTrace();
+						} catch (WrongCriterionException e) {
+							// TODO Auto-generated catch block
+							e.printStackTrace();
+						}
+	                }
+	                numVariablesEliminated = numVariablesEliminated + 1;
+	                eliminationOrder.add (variableToDelete);
+	                variableToDelete = heuristic.getVariableToDelete ();
+	            }
+	            
+	            //** Code under development **/
+	            /*calculateStrategyFromUtilitiesTable ();
+	            //policyNetwork = BasicOperations.constructPolicyNetwork (probNet, getOptimalStrategy (),
+	                                                                    false);
+	            varEliminationIDState = VarEliminationIDStates.EVALUATED;*/
+	          //** End of code under development **/
+	            // removes the heuristic from pNESupport
+	            pNESupport.removeUndoableEditListener (heuristic);
 		
 	}
+	
+    /**
+     * @param variableToDelete <code>Variable</code>
+     * @param isLastVariable
+     * @throws CanNotDoEditException
+     * @throws ConstraintViolationException
+     * @throws DoEditException
+     * @throws NotEnoughMemoryException
+     * @throws WrongCriterionException
+     * @throws NonProjectablePotentialException
+     */
+    private void eliminateChanceVariable (Variable variableToDelete, boolean isLastVariable)
+        throws ConstraintViolationException,
+        CanNotDoEditException,
+        DoEditException,
+        NotEnoughMemoryException,
+        NonProjectablePotentialException,
+        WrongCriterionException
+    {
+        CRemoveChanceNodeVEEdit edit = new CRemoveChanceNodeVEEdit (markovDecisionNetwork,
+                                                                    variableToDelete, this,
+                                                                    isLastVariable);
+        pNESupport.announceEdit (edit);
+        pNESupport.doEdit (edit);
+    }
+
+    /**
+     * @param variableToDelete <code>Variable</code>
+     * @param isLastVariable
+     * @throws CanNotDoEditException
+     * @throws ConstraintViolationException
+     * @throws DoEditException
+     * @throws NotEnoughMemoryException
+     * @throws WrongCriterionException
+     * @throws NonProjectablePotentialException
+     */
+    private void eliminateDecisionVariable (Variable variableToDelete, boolean isLastVariable)
+        throws ConstraintViolationException,
+        CanNotDoEditException,
+        DoEditException,
+        NotEnoughMemoryException,
+        NonProjectablePotentialException,
+        WrongCriterionException
+    {
+        CRemoveDecisionNodeVEEdit edit = new CRemoveDecisionNodeVEEdit (markovDecisionNetwork,
+                                                                        variableToDelete, this,
+                                                                        isLastVariable);
+        pNESupport.announceEdit (edit);
+        pNESupport.doEdit (edit);
+    }
+
 
 	@Override
 	public TablePotential getGlobalUtility() throws NotEnoughMemoryException,
