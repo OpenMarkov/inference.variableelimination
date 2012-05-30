@@ -85,7 +85,7 @@ public class VarElimination extends InferenceAlgorithm {
 	@Override
 	public boolean isEvaluable(ProbNet probNet) {
 		// TODO Auto-generated method stub
-		return false;
+		return true;
 	}
 
 	@Override
