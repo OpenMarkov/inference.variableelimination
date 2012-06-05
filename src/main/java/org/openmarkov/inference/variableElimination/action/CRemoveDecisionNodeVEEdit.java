@@ -6,8 +6,10 @@ import org.openmarkov.core.exception.NotEnoughMemoryException;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.Potential;
+import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
-import org.openmarkov.inference.variableElimination.VarElimination;
+import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
+import org.openmarkov.inference.variableElimination.VariableElimination;
 
 
 @SuppressWarnings("serial")
@@ -17,33 +19,43 @@ import org.openmarkov.inference.variableElimination.VarElimination;
 public class CRemoveDecisionNodeVEEdit extends CRemoveNodeVEEdit {
 
 	public CRemoveDecisionNodeVEEdit(ProbNet probNet, 
-			Variable variableToDelete, VarElimination varElimination,boolean isLastVariable) {
+			Variable variableToDelete, VariableElimination varElimination,boolean isLastVariable) {
 		super(probNet,variableToDelete,varElimination,CRemoveDecisionNodeVEEdit.class,isLastVariable);
 	
 	}
 
 	
 	public CRemoveDecisionNodeVEEdit(ProbNet probNet, 
-			Variable variableToDelete, VarElimination varElimination) {
+			Variable variableToDelete, VariableElimination varElimination) {
 		this(probNet,variableToDelete,varElimination,false);
 	
 	}
 
-	@Override
-	protected void updateUtilityTablesIfNecessary(
-			TablePotential normalizedProbPotential,
-			ArrayList<Potential> utilityPotentials,
-			boolean isNullNewMarginalizedProbPotential) {
-		// TODO Auto-generated method stub
-		
-	}
 
 	@Override
-	protected TablePotential auxMarginalizePotentials(
-			Variable variableToDelete2, ArrayList<Potential> arrayListPotentials)
-			throws NotEnoughMemoryException {
-		// TODO Auto-generated method stub
-		return null;
+	protected TablePotential auxMarginalizePotentials(ArrayList<Potential> arrayListPotentials) throws NotEnoughMemoryException {	
+		
+		TablePotential[] newPotentials = DiscretePotentialOperations
+			    .multiplyAndMaximizeUniformly(arrayListPotentials, variable);
+			TablePotential newPotential = 
+				newPotentials[0];
+		if (DiscretePotentialOperations.isThereAUtilityPotential(arrayListPotentials)){
+			//Save the policy
+			policy = newPotentials[1];
+		}
+		return newPotential;
+	
 	}
+	
+	/*private boolean isThereAUtilityPotential(
+			ArrayList<Potential> arrayListPotentials) {
+		boolean isThere = false;
+		for (int i=0;(i<arrayListPotentials.size())&&!isThere;i++){
+			isThere = arrayListPotentials.get(i).getPotentialRole()==PotentialRole.UTILITY;
+		}
+		return isThere;
+	}
+*/
+
 
 }

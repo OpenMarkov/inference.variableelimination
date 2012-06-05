@@ -59,14 +59,14 @@ public class VarEliminationBNTest {
 	
 	
 		
-		@Test
+		/*@Test
 		public void testsVarEliminationBN() throws Exception{
 		
 			
 			
-			//testsProbNetXY();
-			testsProbNetABC();
-		}
+			testsProbNetXY();
+			//testsProbNetABC();
+		}*/
 		
 		private void testsProbNetABC() throws NotEvaluableNetworkException, ProbNodeNotFoundException {
 			

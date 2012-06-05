@@ -37,6 +37,7 @@ import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOp
 import org.openmarkov.core.model.network.type.BayesianNetworkType;
 import org.openmarkov.core.model.network.type.NetworkType;
 import org.openmarkov.inference.heuristic.canoAndMoral.CanoMoralElimination;
+import org.openmarkov.inference.heuristic.simpleElimination.SimpleElimination;
 
 /**
  * Variable elimination algorithm for bayesian networks.
@@ -145,6 +146,8 @@ public class VarEliminationBN extends VarEliminationAlgorithm
             varsForHeuristic.add(variablesToEliminate);
             EliminationHeuristic heuristic = new CanoMoralElimination (markovNet,
             		varsForHeuristic);
+            /*EliminationHeuristic heuristic = new SimpleElimination(markovNet,
+            		varsForHeuristic);*/
             // register the created heuristic as listener
             markovNet.getPNESupport ().addUndoableEditListener (heuristic);
 

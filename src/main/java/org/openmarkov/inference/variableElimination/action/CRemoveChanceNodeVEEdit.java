@@ -3,12 +3,14 @@ package org.openmarkov.inference.variableElimination.action;
 import java.util.ArrayList;
 
 import org.openmarkov.core.exception.NotEnoughMemoryException;
+import org.openmarkov.core.exception.PotentialOperationException;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
-import org.openmarkov.inference.variableElimination.VarElimination;
+import org.openmarkov.core.model.network.potential.operation.PotentialOperations;
+import org.openmarkov.inference.variableElimination.VariableElimination;
 
 
 
@@ -20,47 +22,29 @@ public class CRemoveChanceNodeVEEdit extends CRemoveNodeVEEdit {
 	
 	
 	public CRemoveChanceNodeVEEdit(ProbNet probNet, 
-			Variable variableToDelete, VarElimination varElimination,boolean isLastVariable) {
+			Variable variableToDelete, VariableElimination varElimination,boolean isLastVariable) {
 		super(probNet,variableToDelete,varElimination,CRemoveChanceNodeVEEdit.class,isLastVariable);
 	
 	}
 
 	
 	public CRemoveChanceNodeVEEdit(ProbNet probNet, 
-			Variable variableToDelete, VarElimination varElimination) {
+			Variable variableToDelete, VariableElimination varElimination) {
 		this(probNet,variableToDelete,varElimination,false);
 	
 	}
 
 
-	
-	@Override
-	protected Potential calculateUtilityPotential(
-			ArrayList<Potential> utilityPotentials)
-			throws NotEnoughMemoryException {
-		// TODO Auto-generated method stub
-		return super.calculateUtilityPotential(utilityPotentials);
-	}
-
 	/** @return <code>String</code> */
 	public String toString() {
-		return new String("CRemoveChanceNodeVEEdit: " +	variableToDelete);
+		return new String("CRemoveChanceNodeVEEdit: " +	variable);
 	}
 
 
 
-	@Override
-	protected void updateUtilityTablesIfNecessary(
-			TablePotential normalizedProbPotential,
-			ArrayList<Potential> utilityPotentials,
-			boolean isNullNewMarginalizedProbPotential) {
-		// TODO Auto-generated method stub
-		
-	}
 
-	@Override
-	protected TablePotential auxMarginalizePotentials(
-			Variable variableToDelete2, ArrayList<Potential> arrayListPotentials)
+	/*@Override
+	protected TablePotential auxMarginalizePotentials(ArrayList<Potential> arrayListPotentials)
 			throws NotEnoughMemoryException {
 		ArrayList<Variable> variablesToKeep = new ArrayList<Variable>();
 		for (Potential auxPot:arrayListPotentials){
@@ -72,9 +56,9 @@ public class CRemoveChanceNodeVEEdit extends CRemoveNodeVEEdit {
 			}
 		}
 		
-		variablesToKeep.remove(variableToDelete);
+		variablesToKeep.remove(variable);
 		ArrayList<Variable> variablesToEliminate =new ArrayList<Variable>();
-		variablesToEliminate.add(variableToDelete);
+		variablesToEliminate.add(variable);
 				
 
 				TablePotential marginalizedPotential = 
@@ -83,7 +67,21 @@ public class CRemoveChanceNodeVEEdit extends CRemoveNodeVEEdit {
 							arrayListPotentials, variablesToKeep, variablesToEliminate);
 				
 				return marginalizedPotential;
+	}*/
+
+	@Override
+	protected TablePotential auxMarginalizePotentials(ArrayList<Potential> arrayListPotentials)
+			throws NotEnoughMemoryException {
+
+				TablePotential marginalizedPotential = 
+					(TablePotential) DiscretePotentialOperations
+					.multiplyAndMarginalize(
+							arrayListPotentials, variable);
+				
+				return marginalizedPotential;
 	}
 
+
+	
 
 }

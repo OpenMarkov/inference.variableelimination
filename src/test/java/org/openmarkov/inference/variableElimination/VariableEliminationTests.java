@@ -10,16 +10,22 @@
 package org.openmarkov.inference.variableElimination;
 
 /** @author mluque */
+import static org.junit.Assert.*;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.fail;
 
+import java.io.FileNotFoundException;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 
 import org.junit.Before;
 import org.junit.Test;
+import org.openmarkov.core.exception.ConstraintViolationException;
+import org.openmarkov.core.exception.NotEnoughMemoryException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
+import org.openmarkov.core.exception.ParserException;
 import org.openmarkov.core.exception.ProbNodeNotFoundException;
 import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.NetsFactory;
@@ -28,7 +34,7 @@ import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.TablePotential;
 
 
-public class VarEliminationTests {
+public class VariableEliminationTests {
 
 	private final double maxError = 1E-6;
 	
@@ -43,6 +49,9 @@ public class VarEliminationTests {
 	//Bayesian network with three nodes (A, B and C) and two links A -> B and A -> C
 	ProbNet probNetABC;
 	
+	private ProbNet iDDiagnosisProblem;
+	private ProbNet iDUniformDiagnosisProblem;
+	
 	
 	// Initialization
 			@Before
@@ -53,6 +62,8 @@ public class VarEliminationTests {
 				prob = new ProbNet();
 				probNetXY = NetsFactory.createBayesianNetworkXY(prevalence, sensitivity, specificity);
 				probNetABC = NetsFactory.createBayesianNetworkABC();
+				iDDiagnosisProblem = NetsFactory.createInfluenceDiagramDiagnosisProblem();
+				iDUniformDiagnosisProblem = NetsFactory.createUniformInfluenceDiagramDiagnosisProblem();
 			}
 	
 	
@@ -80,8 +91,8 @@ public class VarEliminationTests {
 			ProbNet peque;
 			peque = probNetABC;
 						
-			VarElimination elimination1 = 
-				new VarElimination(peque);
+			VariableElimination elimination1 = 
+				new VariableElimination(peque);
 			Variable variableA = peque.getVariable("A");
 			assertNotNull(variableA);
 			Variable variableB = peque.getVariable("B");
@@ -118,18 +129,18 @@ public class VarEliminationTests {
 		}
 
 		
-		public void testsProbNetXY() throws Exception{
+		/*public void testsProbNetXY() throws Exception{
 			
 			testAPrioriProbabilitiesProbNetXY();
 			testAPosterioriProbabilitiesProbNetABC();
 			
-		}
+		}*/
 
 
-		@Test
+		//@Test
 public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 
-	VarElimination elimination1 = new VarElimination(probNetXY);
+	VariableElimination elimination1 = new VariableElimination(probNetXY);
 	double probPositiveY;
 	double probNegativeY;
 
@@ -168,8 +179,8 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 			ProbNet peque;
 			peque = probNetABC;
 						
-			VarElimination elimination = 
-				new VarElimination(peque);
+			VariableElimination elimination = 
+				new VariableElimination(peque);
 			Variable variableA = peque.getVariable("A");
 			assertNotNull(variableA);
 			Variable variableB = peque.getVariable("B");
@@ -208,7 +219,7 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 			EvidenceCase evidence2 = new EvidenceCase();
 			evidence2.addFinding(peque, "A", "presente");
 			HashMap<Variable, TablePotential> aPresentProbabilities;
-			VarElimination elimination3 = new VarElimination(peque);
+			VariableElimination elimination3 = new VariableElimination(peque);
 			elimination3.setEvidence(evidence2);
 			try {
 				aPresentProbabilities = 
@@ -235,7 +246,7 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 			EvidenceCase evidence3 = new EvidenceCase();
 			evidence3.addFinding(peque, "A", "presente");
 			HashMap<Variable, TablePotential> aPresentProbabilitiesSubset;
-			VarElimination elimination4 = new VarElimination(peque);
+			VariableElimination elimination4 = new VariableElimination(peque);
 			elimination4.setEvidence(evidence3);
 			ArrayList<Variable> interestVariables;
 			interestVariables = new ArrayList<Variable>(2);
@@ -258,8 +269,130 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 			}
 		}
 		
-		
-		
+
+	
+		        /** Test for diagnosis problem
+		         * @throws ParserException
+		         * @throws IOException
+		         * @throws FileNotFoundException
+		         * @throws NotEnoughMemoryException
+		         * @throws ProbNodeNotFoundException 
+		         * @throws ConstraintViolationException 
+		         * @throws NotEvaluableNetworkException */
+		       @Test
+		        public void testEvaluationIDDiagnosisProblem() throws NotEnoughMemoryException,
+		        FileNotFoundException, IOException, ParserException, 
+		        ProbNodeNotFoundException, ConstraintViolationException,
+		        NotEvaluableNetworkException {
+		    	   ProbNet diagram;
+		    	   
+		    	   diagram = iDDiagnosisProblem;
+
+		    	       VariableElimination variableElimination = new VariableElimination(diagram);
+		                try {
+		                        // test max expected utility
+		                        Double meuEvaluation = variableElimination.getGlobalUtility().values[0];
+		                        assertEquals(96.006,meuEvaluation,maxError);
+
+		                        // Test optimal policy
+		                        Variable D = diagram.getVariable("D");
+		                        HashMap<Variable, TablePotential> optimalStrategy = variableElimination.getStrategy();
+		                        TablePotential policy = optimalStrategy.get(D);
+		                        assertNotNull(policy);
+		                        
+		                        //Test the size of the domain of the policy
+		                        ArrayList<Variable> domainPolicy = policy.getVariables();
+		                        domainPolicy.remove(D);
+		                        assertEquals(1, domainPolicy.size());
+		                        
+		                        //Test the expected utilities of the policy
+		                       // StrategyUtilities strategyUtilities = variableElimination.getUtilityTables();
+		                       // TablePotential policyUtilities = strategyUtilities.getUtilities(D);
+		                        
+		                        //Test the optimal choice of the policy
+		                        double[] truePolicy = {1.0, 0.0, 0.0, 1.0};
+       
+		                        
+		                        assertTrue(areEquals(policy.getValues(),truePolicy));
+		                        } catch (Exception e) {
+		                        System.err.println(e.getMessage());
+		                        e.printStackTrace();
+		                        fail("Exception in testTrivial1");
+		                }
+		        }
+
+		       
+		        /** Test for diagnosis problem
+		         * @throws ParserException
+		         * @throws IOException
+		         * @throws FileNotFoundException
+		         * @throws NotEnoughMemoryException
+		         * @throws ProbNodeNotFoundException 
+		         * @throws ConstraintViolationException 
+		         * @throws NotEvaluableNetworkException */
+		       @Test
+		        public void testEvaluationIDUniformDiagnosisProblem() throws NotEnoughMemoryException,
+		        FileNotFoundException, IOException, ParserException, 
+		        ProbNodeNotFoundException, ConstraintViolationException,
+		        NotEvaluableNetworkException {
+		    	   ProbNet diagram;
+		    	   
+		    	   diagram = iDUniformDiagnosisProblem;
+
+		           VariableElimination variableElimination = new VariableElimination(diagram);
+		                try {
+		                	// test max expected utility
+	                        Double meuEvaluation = variableElimination.getGlobalUtility().values[0];
+	                        assertEquals(10.0,meuEvaluation,maxError);
+
+		                        // Test optimal policy
+		                        Variable D = diagram.getVariable("D");
+		                        HashMap<Variable, TablePotential> optimalStrategy = variableElimination.getStrategy();
+		                        TablePotential policy = optimalStrategy.get(D);
+		                        assertNotNull(policy);
+		                        
+		                        //Test the size of the domain of the policy
+		                        ArrayList<Variable> domainPolicy = policy.getVariables();
+		                        domainPolicy.remove(D);
+		                        assertEquals(1, domainPolicy.size());
+		                        
+		                        //Test the expected utilities of the policy
+		                       // StrategyUtilities strategyUtilities = variableElimination.getUtilityTables();
+		                       // TablePotential policyUtilities = strategyUtilities.getUtilities(D);
+		                        
+		                        
+		                        //Test the optimal choice of the policy
+		                        //double[] truePolicy = {1.0, 0.0, 0.0, 1.0};
+		                        double[] truePolicy = {0.5, 0.5, 0.5, 0.5};
+		                        
+		                        assertTrue(areEquals(policy.getValues(),truePolicy));
+		                        } catch (Exception e) {
+		                        System.err.println(e.getMessage());
+		                        e.printStackTrace();
+		                        fail("Exception in testTrivial1");
+		                }
+		        }
+
+		       
+		       private boolean areEquals(double[] v1,double[] v2){
+		    	   boolean areEquals = true;
+		    	   int v1length;
+		    	   int i;
+		    	   
+		    	   v1length = v1.length;
+		    	   
+		    	   areEquals = (v1length == v2.length);
+	    		   i=0;
+		    	   while (areEquals&&i<v1length){
+		    		   areEquals = Math.abs(v1[i]-v2[i])<maxError;
+		    		   i = i+1;
+		    	   }
+		    	   return areEquals;
+		    	   
+		       }
+		       
+		       
+			
 
 }
 

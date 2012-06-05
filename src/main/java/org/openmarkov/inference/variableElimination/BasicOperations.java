@@ -60,15 +60,48 @@ public class BasicOperations {
 		return newPotential;
 	}
 	
+	
+	
+	private static boolean isSumSuperValueNode(ProbNet network,Variable utilityVariable){
+		ProbNode probNode = network.getProbNode(utilityVariable);
+		return (probNode.getPotentials().get(0).getPotentialType() == PotentialType.SUM);
+	}
+	
+	
+	/**
+	 * @param network
+	 * @return A list of utility nodes that have no children
+	 */
+	private static ArrayList<Variable> getTerminalUtilityNodes(ProbNet network){
+		
+		ArrayList<Variable> utilityVariables = network.getVariables(
+				NodeType.UTILITY);
+	
+		ArrayList<Variable> terminalUtilityNodes = new ArrayList<Variable>();
+		
+		for (Variable utilityVariable:utilityVariables){
+				Node utilityNode = network.getProbNode(utilityVariable).getNode();
+				if (utilityNode.getChildren().size()==0){
+					terminalUtilityNodes.add(utilityVariable);
+				}
+		}
+		return terminalUtilityNodes;
+	}
+	
 	/**
 	 * @param sourceProbNet
 	 * @param keepComponents
-	 * @return A copy of the probNet by removing super-value nodes
+	 * @param keepAddends
+	 * @return A copy of the probNet by removing super-value nodes. When keepComponents is false the output network is equivalent
+	 * 'sourceProbNet'. However, when keepComponents is true the output network has a utility node without children corresponding to each
+	 * utility node in 'sourceProbNet', and the utility function is given explicity in terms of the ancestors chance and decision nodes.
+	 * When 'leaveImplicitSum' is true then the output is in the form of influence diagrams with an implicit sum like those procesed by Jensen's
+	 * variable elimination algorithm; otherwise the structure the super-value nodes is reduced into an only utility node.
 	 * @throws NotEnoughMemoryException
 	 * @throws NodeNotFoundException
 	 * @throws ProbNodeNotFoundException
 	 */
-	public static ProbNet removeSuperValueNodes(ProbNet sourceProbNet, boolean keepComponents) throws 
+	public static ProbNet removeSuperValueNodes(ProbNet sourceProbNet, boolean keepComponents, boolean leaveImplicitSum) throws 
 		NotEnoughMemoryException, NodeNotFoundException, ProbNodeNotFoundException {
 		ProbNet network = sourceProbNet.copy();
 		
@@ -101,20 +134,90 @@ public class BasicOperations {
 			index++;
 		}
 		if (!keepComponents){
+			ArrayList<Variable> nodesToKeep;
+			
+			if (leaveImplicitSum){
+				//Get the probNodes such as there is an implicit sum between them
+				nodesToKeep = getUtilityNodesToKeepImplicitSum(sourceProbNet);
+			}
+			else{
+				nodesToKeep = getTerminalUtilityNodes(sourceProbNet);
+			}
 			for (Variable utilityVariable:utilityVariables){
-				ProbNode probNode = network.getProbNode(utilityVariable);
-				//removes all utility nodes that have children
-				if ( sourceProbNet.getProbNode( 
-						sourceProbNet.getVariable(
-								utilityVariable.getName()) ).
-								getNode().getChildren().size() > 0 ){
+				if (!nodesToKeep.contains(utilityVariable)){
+					ProbNode probNode = network.getProbNode(utilityVariable);
 					network.removeProbNode(probNode);
 				}
 			}
 		}
 		return network;
 	}
+	
+	
+	/**
+	 * Assumes the structure of super value verifies that there are no more than one path between two utility nodes.
+	 * @param sourceProbNet
+	 * @return A list of utility nodes that must be kept when we want to have a set of utility nodes with an implicit sum
+	 */
+	private static ArrayList<Variable> getUtilityNodesToKeepImplicitSum(
+			ProbNet sourceProbNet) {
+		
+		ArrayList<Variable> nodesToKeep = getTerminalUtilityNodes(sourceProbNet);
+		
+		while (thereAreSumNodesInTheList(sourceProbNet,nodesToKeep)){
+			auxRemoveASumNode(sourceProbNet,nodesToKeep);
+		}
+		return nodesToKeep;
+	}
 
+
+
+	/**
+	 * @param sourceProbNet
+	 * @param nodesToKeep
+	 * @return truee iff there are some sum node in the list 'nodesToKeep'
+	 */
+	private static boolean thereAreSumNodesInTheList(ProbNet sourceProbNet,
+			ArrayList<Variable> nodesToKeep) {
+		boolean thereAre=false;
+		for (int i=0;(i<nodesToKeep.size())&&!thereAre;i++){
+			Variable auxVar = nodesToKeep.get(i);
+			thereAre = (isSumSuperValueNode(sourceProbNet,auxVar));
+		}
+		return thereAre;
+	}
+	
+	/**
+	 * @param sourceProbNet
+	 * @param nodesToKeep
+	 * Removes a sum node of the list and add its parents to the list
+	 */
+	private static void auxRemoveASumNode(ProbNet sourceProbNet,
+	ArrayList<Variable> nodesToKeep) {
+		boolean removed=false;
+		for (int i=0;(i<nodesToKeep.size())&&!removed;i++){
+			Variable auxVar = nodesToKeep.get(i);
+			removed = (isSumSuperValueNode(sourceProbNet,auxVar));
+			nodesToKeep.remove(auxVar);
+			ArrayList<Node> auxParentNodes = null;
+			try {
+				auxParentNodes = sourceProbNet.getProbNode( 
+						sourceProbNet.getVariable(
+								auxVar.getName()) ).
+								getNode().getParents();
+			} catch (ProbNodeNotFoundException e) {
+				// TODO Auto-generated catch block
+				e.printStackTrace();
+			}
+			nodesToKeep.addAll(ProbNet.getVariables(auxParentNodes));
+			
+		}
+		
+	}
+
+
+
+	
 	/**
 	 * Gets if the variable parameter is a supervalue node  
 	 * @param utilityVariable the variable to test
@@ -131,6 +234,7 @@ public class BasicOperations {
 				  return true;
 				}
 			}
+			
 		}
 		return false;
 	}
@@ -216,7 +320,7 @@ public class BasicOperations {
 	}
 		if (keepUtilityNodes){
 			try {
-				policyNetwork = removeSuperValueNodes(policyNetwork,true);
+				policyNetwork = removeSuperValueNodes(policyNetwork,true,false);
 			} catch (ProbNodeNotFoundException e) {
 				e.printStackTrace();
 			}
