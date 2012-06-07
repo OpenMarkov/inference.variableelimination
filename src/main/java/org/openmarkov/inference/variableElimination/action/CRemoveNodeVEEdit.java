@@ -22,6 +22,7 @@ import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
 import org.openmarkov.core.model.network.potential.operation.PotentialOperations;
 import org.openmarkov.inference.variableElimination.VariableElimination;
+import org.openmarkov.inference.variableElimination.VariableElimination.InferenceState;
 import org.apache.log4j.Logger;
 
 
@@ -38,6 +39,9 @@ implements UsesVariable {
 	protected ArrayList<Node> children;
 
 	protected ArrayList<Node> siblings;
+	
+	
+	protected InferenceState inferenceState;
 	
     //protected VariableElimination varElimination;
     
@@ -110,13 +114,14 @@ implements UsesVariable {
 
 	
 
-	public CRemoveNodeVEEdit(ProbNet probNet, Variable variableToDelete, VariableElimination varElimination, Class class1,boolean isLastVariable) {
+	public CRemoveNodeVEEdit(ProbNet probNet, Variable variableToDelete, VariableElimination varElimination, Class class1,boolean isLastVariable,InferenceState inferenceState) {
 		super(probNet);
 		this.variable = variableToDelete;
 		this.nodeType = probNet.getProbNode(variable).getNodeType();
 		//this.varElimination = varElimination;
 		this.logger= Logger.getLogger(class1);
 		this.isLastVariable = isLastVariable;
+		this.inferenceState = inferenceState;
 		// TODO Auto-generated constructor stub
 	}
 	
@@ -250,40 +255,57 @@ implements UsesVariable {
 		boolean thereAreUtilities;
 		boolean isUnityNewMarginalizedProbPotential;
 		Potential newMarginalizedProbPotential;
-		
+		TablePotential joinProb;
+			
 		newPotentials = new PotentialsAfterElimination();
 		
 		//computes the sum of the utility potentials
 		Potential utilityPotential = 
 			calculateUtilityPotential(utilityPotentialsVariable);
 		
-		// computes the new probability potentials
-		TablePotential joinProb = 
-			DiscretePotentialOperations.multiply(probPotentialsVariable);
-		
-		isNullNewMarginalizedProbPotential = (joinProb == null);
-		
 		thereAreUtilities = utilityPotential!=null;
+		newMarginalizedProbPotential = null;
 		
+		joinProb = null;
 		isUnityNewMarginalizedProbPotential = true;
 		
-		newMarginalizedProbPotential = null;
-		if(!isNullNewMarginalizedProbPotential){
-			ArrayList<Potential> arrayJoinProb = new ArrayList<Potential>();
-			arrayJoinProb.add(joinProb);
-			newMarginalizedProbPotential = marginalizePotentials(arrayJoinProb);
-			isUnityNewMarginalizedProbPotential = newMarginalizedProbPotential.getVariables().size()==0;
-			if (!isUnityNewMarginalizedProbPotential){
-				//Add the new probability potential
-				newPotentials.setProbabilityPotential((TablePotential) newMarginalizedProbPotential);
+		if (!thereAreUtilities){
+			//Optimize for the case of Bayesian networks
+			// ... multiply and eliminate the variable in one step
+			try {
+				newMarginalizedProbPotential = PotentialOperations.multiplyAndEliminate(
+						probPotentialsVariable,variable);
+	        } catch (NotEnoughMemoryException e) {
+	            throw e;
+	        } catch (PotentialOperationException e) {
+				e.printStackTrace();
+			}
+			isNullNewMarginalizedProbPotential = false;
+		}
+		else{
+			// computes the new probability potential in two steps
+			joinProb = DiscretePotentialOperations
+					.multiply(probPotentialsVariable);
+			
+			isNullNewMarginalizedProbPotential = (joinProb == null);
+			
+			if (!isNullNewMarginalizedProbPotential) {
+				newMarginalizedProbPotential = marginalizePotential(joinProb);
 			}
 		}
 		
-		//Add the new utility potential
+		//Add the new probability potential
+		if (!isNullNewMarginalizedProbPotential){
+			isUnityNewMarginalizedProbPotential = isUnityProbabilityPotential((TablePotential) newMarginalizedProbPotential);
+			if (!isUnityNewMarginalizedProbPotential){
+				newPotentials.setProbabilityPotential((TablePotential) newMarginalizedProbPotential);
+			}
+		}
+			
 		if (thereAreUtilities){
+		
 			TablePotential newUtilityPotential;
-			ArrayList<Potential> potentialsToMarginalize;
-			potentialsToMarginalize = new ArrayList<Potential>();
+			ArrayList<Potential> potentialsToMarginalize = new ArrayList<Potential>();
 			potentialsToMarginalize.add(utilityPotential);
 			if (!isNullNewMarginalizedProbPotential){
 				//Normalize the potential for the computation with utility potential
@@ -296,13 +318,15 @@ implements UsesVariable {
 			newUtilityPotential = marginalizePotentials(potentialsToMarginalize);
 			newUtilityPotential.setUtilityVariable(utilityPotential.getUtilityVariable());
 			newPotentials.setUtilityPotential(newUtilityPotential);
-			
-		}
 		
+		}				
 		
 		return newPotentials;
 		
-		
+	}
+	
+	private static boolean isUnityProbabilityPotential(TablePotential pot){
+		return ((pot==null)||(pot.getVariables().size()==0));
 	}
 	
 	
@@ -314,6 +338,15 @@ implements UsesVariable {
 			arrayListPotentials.add(auxPot);
 		}
 		return auxMarginalizePotentials(arrayListPotentials);
+		
+	}
+	
+	private TablePotential marginalizePotential(Potential potential) throws NotEnoughMemoryException{
+		
+		ArrayList<Potential> arrayListPotentials;
+		arrayListPotentials = new ArrayList<Potential>();
+		arrayListPotentials.add(potential);
+		return marginalizePotentials(arrayListPotentials);
 		
 	}
 	

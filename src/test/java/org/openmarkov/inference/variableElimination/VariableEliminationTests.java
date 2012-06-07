@@ -38,7 +38,7 @@ public class VariableEliminationTests {
 
 	private final double maxError = 1E-6;
 	
-	static double prevalence = 0.9;
+	static double prevalence = 0.91;
 	
 	static double sensitivity = 0.95;
 	static double specificity = 0.8;
@@ -51,6 +51,8 @@ public class VariableEliminationTests {
 	
 	private ProbNet iDDiagnosisProblem;
 	private ProbNet iDUniformDiagnosisProblem;
+	private ProbNet iDDecisionTestProblemWithoutSV;
+	private ProbNet iDDecisionTestProblem;
 	
 	
 	// Initialization
@@ -64,6 +66,8 @@ public class VariableEliminationTests {
 				probNetABC = NetsFactory.createBayesianNetworkABC();
 				iDDiagnosisProblem = NetsFactory.createInfluenceDiagramDiagnosisProblem();
 				iDUniformDiagnosisProblem = NetsFactory.createUniformInfluenceDiagramDiagnosisProblem();
+				iDDecisionTestProblemWithoutSV = NetsFactory.createInfluenceDiagramDecisionTestProblemWithoutSV(0.07,0.91,0.97);
+				iDDecisionTestProblem = NetsFactory.createInfluenceDiagramDecisionTestProblem(0.07,0.91,0.97);
 			}
 	
 	
@@ -310,8 +314,7 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 		                       // TablePotential policyUtilities = strategyUtilities.getUtilities(D);
 		                        
 		                        //Test the optimal choice of the policy
-		                        double[] truePolicy = {1.0, 0.0, 0.0, 1.0};
-       
+		                        double[] truePolicy = {1.0, 0.0, 0.0, 1.0};       
 		                        
 		                        assertTrue(areEquals(policy.getValues(),truePolicy));
 		                        } catch (Exception e) {
@@ -322,7 +325,127 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 		        }
 
 		       
-		        /** Test for diagnosis problem
+		       
+		       /** Test for diagnosis problem
+		         * @throws ParserException
+		         * @throws IOException
+		         * @throws FileNotFoundException
+		         * @throws NotEnoughMemoryException
+		         * @throws ProbNodeNotFoundException 
+		         * @throws ConstraintViolationException 
+		         * @throws NotEvaluableNetworkException */
+		       @Test
+		        public void testEvaluationIDDecisionTestProblemWithoutSV() throws NotEnoughMemoryException,
+		        FileNotFoundException, IOException, ParserException, 
+		        ProbNodeNotFoundException, ConstraintViolationException,
+		        NotEvaluableNetworkException {
+		    	   ProbNet diagram;
+		    	   
+		    	   diagram = iDDecisionTestProblemWithoutSV;
+
+		    	       VariableElimination variableElimination = new VariableElimination(diagram);
+		                try {
+		                        // test max expected utility
+		                        Double meuEvaluation = variableElimination.getGlobalUtility().values[0];
+		                        assertEquals(96.006,meuEvaluation,maxError);
+
+		                        // Test optimal policy
+		                        Variable T = diagram.getVariable("T");
+		                        Variable D = diagram.getVariable("D");
+		                        HashMap<Variable, TablePotential> optimalStrategy = variableElimination.getStrategy();
+		                        TablePotential policyT = optimalStrategy.get(T);
+		                        TablePotential policyD = optimalStrategy.get(D);
+		                        assertNotNull(policyT);
+		                        assertNotNull(policyD);
+		                        
+		                        //Test the size of the domain of the policy of T
+		                        assertTrue(checkPolicy(policyT,T,0));
+		                        
+		                        //Test the size of the domain of the policy of D
+		                        assertTrue(checkPolicy(policyD,D,2));
+		                       		                        
+		                        //Test the expected utilities of the policy
+		                       // StrategyUtilities strategyUtilities = variableElimination.getUtilityTables();
+		                       // TablePotential policyUtilities = strategyUtilities.getUtilities(D);
+		                        
+		                        //Test the optimal choice of the policy
+		                       // double[] truePolicy = {1.0, 0.0, 0.0, 1.0};       
+		                        
+		                       // assertTrue(areEquals(policy.getValues(),truePolicy));
+		                        } catch (Exception e) {
+		                        System.err.println(e.getMessage());
+		                        e.printStackTrace();
+		                        fail("Exception in testTrivial1");
+		                }
+		        }
+
+		       	        
+			       
+			       
+			       /** Test for diagnosis problem
+			         * @throws ParserException
+			         * @throws IOException
+			         * @throws FileNotFoundException
+			         * @throws NotEnoughMemoryException
+			         * @throws ProbNodeNotFoundException 
+			         * @throws ConstraintViolationException 
+			         * @throws NotEvaluableNetworkException */
+			       @Test
+			        public void testEvaluationIDDecisionTestProblem() throws NotEnoughMemoryException,
+			        FileNotFoundException, IOException, ParserException, 
+			        ProbNodeNotFoundException, ConstraintViolationException,
+			        NotEvaluableNetworkException {
+			    	   ProbNet diagram;
+			    	   
+			    	   diagram = iDDecisionTestProblem;
+
+			    	       VariableElimination variableElimination = new VariableElimination(diagram);
+			                try {
+			                        // test max expected utility
+			                        Double meuEvaluation = variableElimination.getGlobalUtility().values[0];
+			                        assertEquals(96.006,meuEvaluation,maxError);
+
+			                        // Test optimal policy
+			                        Variable T = diagram.getVariable("T");
+			                        Variable D = diagram.getVariable("D");
+			                        HashMap<Variable, TablePotential> optimalStrategy = variableElimination.getStrategy();
+			                        TablePotential policyT = optimalStrategy.get(T);
+			                        TablePotential policyD = optimalStrategy.get(D);
+			                        assertNotNull(policyT);
+			                        assertNotNull(policyD);
+			                        
+			                        //Test the size of the domain of the policy of T
+			                        assertTrue(checkPolicy(policyT,T,0));
+			                        
+			                        //Test the size of the domain of the policy of D
+			                        assertTrue(checkPolicy(policyD,D,2));
+			                       		                        
+			                        //Test the expected utilities of the policy
+			                       // StrategyUtilities strategyUtilities = variableElimination.getUtilityTables();
+			                       // TablePotential policyUtilities = strategyUtilities.getUtilities(D);
+			                        
+			                        //Test the optimal choice of the policy
+			                       // double[] truePolicy = {1.0, 0.0, 0.0, 1.0};       
+			                        
+			                       // assertTrue(areEquals(policy.getValues(),truePolicy));
+			                        } catch (Exception e) {
+			                        System.err.println(e.getMessage());
+			                        e.printStackTrace();
+			                        fail("Exception in testTrivial1");
+			                }
+			        }
+
+			       
+			       
+			        private boolean checkPolicy(TablePotential policy, Variable d, int numVar) {
+			        	 ArrayList<Variable> domainPolicy = policy.getVariables();
+	                     domainPolicy.remove(d);
+	                     return (numVar == domainPolicy.size());
+				}
+
+
+
+				/** Test for diagnosis problem
 		         * @throws ParserException
 		         * @throws IOException
 		         * @throws FileNotFoundException

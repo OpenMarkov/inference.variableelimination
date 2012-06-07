@@ -10,6 +10,7 @@ import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
 import org.openmarkov.inference.variableElimination.VariableElimination;
+import org.openmarkov.inference.variableElimination.VariableElimination.InferenceState;
 
 
 @SuppressWarnings("serial")
@@ -19,15 +20,15 @@ import org.openmarkov.inference.variableElimination.VariableElimination;
 public class CRemoveDecisionNodeVEEdit extends CRemoveNodeVEEdit {
 
 	public CRemoveDecisionNodeVEEdit(ProbNet probNet, 
-			Variable variableToDelete, VariableElimination varElimination,boolean isLastVariable) {
-		super(probNet,variableToDelete,varElimination,CRemoveDecisionNodeVEEdit.class,isLastVariable);
+			Variable variableToDelete, VariableElimination varElimination,boolean isLastVariable,InferenceState inferenceState) {
+		super(probNet,variableToDelete,varElimination,CRemoveDecisionNodeVEEdit.class,isLastVariable,inferenceState);
 	
 	}
 
 	
 	public CRemoveDecisionNodeVEEdit(ProbNet probNet, 
-			Variable variableToDelete, VariableElimination varElimination) {
-		this(probNet,variableToDelete,varElimination,false);
+			Variable variableToDelete, VariableElimination varElimination,InferenceState inferenceState) {
+		this(probNet,variableToDelete,varElimination,false,inferenceState);
 	
 	}
 

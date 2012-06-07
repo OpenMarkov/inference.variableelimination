@@ -92,11 +92,11 @@ public class BasicOperations {
 	 * @param sourceProbNet
 	 * @param keepComponents
 	 * @param keepAddends
-	 * @return A copy of the probNet by removing super-value nodes. When keepComponents is false the output network is equivalent
+	 * @return A copy of the probNet by removing super-value nodes. When keepComponents is false the output network is equivalent to
 	 * 'sourceProbNet'. However, when keepComponents is true the output network has a utility node without children corresponding to each
-	 * utility node in 'sourceProbNet', and the utility function is given explicity in terms of the ancestors chance and decision nodes.
-	 * When 'leaveImplicitSum' is true then the output is in the form of influence diagrams with an implicit sum like those procesed by Jensen's
-	 * variable elimination algorithm; otherwise the structure the super-value nodes is reduced into an only utility node.
+	 * utility node in 'sourceProbNet', and the utility function is given explicitly in terms of the ancestors chance and decision nodes.
+	 * Parameter 'leaveImplicitSum' only applies when 'keepComponents' is false. When 'leaveImplicitSum' is true then the output is in the form of influence diagrams with an implicit sum like those processed by Jensen's
+	 * variable elimination algorithm; otherwise the structure of super-value nodes is reduced into an only utility node.
 	 * @throws NotEnoughMemoryException
 	 * @throws NodeNotFoundException
 	 * @throws ProbNodeNotFoundException
