@@ -4,11 +4,10 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 
-import org.openmarkov.core.action.CRemoveNodeEdit;
+import org.openmarkov.core.inference.annotation.InferenceAnnotation;
 import org.openmarkov.core.exception.CanNotDoEditException;
 import org.openmarkov.core.exception.ConstraintViolationException;
 import org.openmarkov.core.exception.DoEditException;
-import org.openmarkov.core.exception.InvalidStateException;
 import org.openmarkov.core.exception.NoFindingException;
 import org.openmarkov.core.exception.NodeNotFoundException;
 import org.openmarkov.core.exception.NonProjectablePotentialException;
@@ -48,7 +47,7 @@ import org.openmarkov.inference.variableElimination.action.CRemoveNodeVEEdit;
 
 import org.openmarkov.core.model.network.ProbNode;
 
-
+@InferenceAnnotation(name="VariableElimination")
 public class VariableElimination extends InferenceAlgorithm {
 	
 	/**
