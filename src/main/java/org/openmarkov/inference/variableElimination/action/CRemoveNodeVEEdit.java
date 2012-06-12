@@ -226,16 +226,28 @@ implements UsesVariable {
 		// add edit to remove the variable
 		addEdit(new RemoveNodeEdit(probNet, variable));
 		
-		if (!isLastVariable){
+		boolean addNewPotentials;
+		addNewPotentials = false;
+		if (inferenceState==InferenceState.PRERESOLUTION){
+			if (!isLastVariable){
+				// add edit to add the new potentials
+				addNewPotentials = true;
+			}
+			else{
+				globalUtility = newPotentials.utilityPotential;
+			}
+		}
+		else{//POSTRESOLUTION
+			addNewPotentials = true;
+		}
+		
+		if (addNewPotentials){
 			// add edit to add the new potentials
 			for (Potential newPotential:newPotentials.getListOfProbAndUtilityPotentials()){
 				edits.add(new AddPotentialEdit(probNet, newPotential));
 			}
-		}
-		else{
-			globalUtility = newPotentials.utilityPotential;
-		}
 		
+		}
 		//addEditsUtilityPotentials();
 				
 		

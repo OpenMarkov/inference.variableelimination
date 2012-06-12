@@ -8,6 +8,7 @@ import org.openmarkov.core.action.CRemoveNodeEdit;
 import org.openmarkov.core.exception.CanNotDoEditException;
 import org.openmarkov.core.exception.ConstraintViolationException;
 import org.openmarkov.core.exception.DoEditException;
+import org.openmarkov.core.exception.InvalidStateException;
 import org.openmarkov.core.exception.NoFindingException;
 import org.openmarkov.core.exception.NodeNotFoundException;
 import org.openmarkov.core.exception.NonProjectablePotentialException;
@@ -20,8 +21,11 @@ import org.openmarkov.core.exception.WrongCriterionException;
 import org.openmarkov.core.exception.WrongGraphStructureException;
 import org.openmarkov.core.inference.IncompatibleEvidenceException;
 import org.openmarkov.core.inference.InferenceAlgorithm;
+import org.openmarkov.core.inference.PartialOrder;
 import org.openmarkov.core.inference.heuristic.EliminationHeuristic;
 import org.openmarkov.core.model.graph.Node;
+import org.openmarkov.core.model.network.EvidenceCase;
+import org.openmarkov.core.model.network.Finding;
 import org.openmarkov.core.model.network.MarkovDecisionNetwork;
 import org.openmarkov.core.model.network.NodeType;
 import org.openmarkov.core.model.network.ProbNet;
@@ -34,6 +38,7 @@ import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
 import org.openmarkov.core.model.network.type.BayesianNetworkType;
+import org.openmarkov.core.model.network.type.InfluenceDiagramType;
 import org.openmarkov.core.model.network.type.NetworkType;
 import org.openmarkov.inference.heuristic.canoAndMoral.CanoMoralElimination;
 import org.openmarkov.inference.heuristic.simpleElimination.SimpleElimination;
@@ -49,22 +54,35 @@ public class VariableElimination extends InferenceAlgorithm {
 	/**
 	 * @author manolo
 	 * Indicates the state of the InferenceAlgorithm object.
-	 * INITIALIZED indicates that the network has been edited and is prepared for any
+	 * PRERESOLUTION indicates that the network has been edited and is prepared for any
 	 * query.
-	 * RESOLVED indicates that the policy of every decision in network has
-	 * been calculated, and therefore queries about posterior probabilities ande utilities
-	 * can be accepted.
+	 * POSTRESOLUTION indicates that the policy of every decision in network has
+	 * been calculated, and therefore queries about posterior probabilities and utilities
+	 * are accepted.
 	 *
 	 */
 	public enum InferenceState {
-		INITIALIZED,
-		RESOLVED
+		PRERESOLUTION,
+		POSTRESOLUTION
 	}
 	
 	InferenceState inferenceState;
+	
+	
+	
+	//** OUTPUTS OF THE RESOLUTION PHASE **//
 	private HashMap<Variable, TablePotential> strategy;
-	private ProbNet auxiliaryNetworkForResolvedState;
 	private TablePotential globalUtility;
+	
+	//** OUTPUTS OF THE PROPAGATION PHASE **//
+	//private HashMap<Variable,Potential> probsAndUtilities;
+	//private TablePotential auxJointProbability;
+	//private Potential expectedUtilities;
+	
+	
+	
+	
+	
 	
 	  /**
      * ProbNet whose structure of super value nodes have been modified to have
@@ -86,12 +104,84 @@ public class VariableElimination extends InferenceAlgorithm {
 	 * the method getRequiredConstraints of its child classes detect when this
 	 * property has not been initialized */
 	private ArrayList<PNConstraint> additionalConstraints;
+
+
+
+	/**
+	 *  A copy of the probNet by removing super-value nodes.
+	 */
+	private ProbNet preResolutionProbNet;
+	
+	/**
+	 *  A network for postResolution phase
+	 */
+	private ProbNet postResolutionProbNet;
 	
 	
 	//private MarkovDecisionNetwork networkForResolution;
 
+
+    protected ArrayList<PNConstraint> initializeAdditionalConstraints ()
+    {
+        return new ArrayList<PNConstraint> ();
+    }
+
+
+    protected ArrayList<NetworkType> initializeNetworkTypesApplicable ()
+    {
+        ArrayList<NetworkType> networkTypes;
+        networkTypes = new ArrayList<NetworkType> ();
+        networkTypes.add (BayesianNetworkType.getUniqueInstance ());
+        networkTypes.add (InfluenceDiagramType.getUniqueInstance ());
+        return networkTypes;
+    }
+	
+	protected final ArrayList<NetworkType> getNetworkTypesApplicable() {
+		
+		if (networkTypesApplicable==null){
+			networkTypesApplicable = initializeNetworkTypesApplicable();
+		}
+		
+		return networkTypesApplicable;
+	}
+	
+	/** This method must be overriden in the child classes */
+	protected final Collection<PNConstraint> getAdditionalConstraints(){
+			
+			if (additionalConstraints==null){
+				additionalConstraints = initializeAdditionalConstraints();
+			}
+			
+			return additionalConstraints;
+		}
+
 	
 	
+
+	@Override
+	public boolean isEvaluable(ProbNet probNet) {
+		boolean isApplicable;
+		
+		ArrayList<NetworkType> networkTypes = initializeNetworkTypesApplicable();
+		
+		isApplicable = false;
+		//Check that there is a network type applicable equal to type of probNet
+		for (int i=0;(i<networkTypes.size())&&!isApplicable;i++){
+			NetworkType auxType = networkTypes.get(i);
+			isApplicable = (auxType == probNet.getNetworkType());
+		}
+		
+		//Check that the probNet satisfies the specific constraints of the algorithm
+		if (isApplicable){
+			ArrayList<PNConstraint> additionalConstraints;
+			additionalConstraints = initializeAdditionalConstraints();
+			for (int i=0;(i<additionalConstraints.size())&&isApplicable;i++){
+				isApplicable = additionalConstraints.get(i).checkProbNet(probNet);
+			}
+		}
+		
+		return isApplicable;
+	}
 
 	public void setGlobalUtility(TablePotential globalUtility) {
 		this.globalUtility = globalUtility;
@@ -101,46 +191,58 @@ public class VariableElimination extends InferenceAlgorithm {
 		super(probNet);
 		this.probNet = probNet.copy ();
         this.pNESupport = this.probNet.getPNESupport ();
-		inferenceState = InferenceState.INITIALIZED;
+        try {
+			preResolutionProbNet = BasicOperations.removeSuperValueNodes (probNet, false, true);
+		} catch (NotEnoughMemoryException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		} catch (NodeNotFoundException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		} catch (ProbNodeNotFoundException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		}
+        initializeEvidences();
+        setInferenceStateAndInitializeStructures(InferenceState.PRERESOLUTION);
+        
 	}
 
-	@Override
-	public boolean isEvaluable(ProbNet probNet) {
+	private void initializeEvidences() {
 		// TODO Auto-generated method stub
-		return true;
+		setPreResolutionEvidence(new ArrayList<Finding>());
+		setPostResolutionEvidence(new ArrayList<Finding>());
 	}
+
+	private void setInferenceStateAndInitializeStructures(
+			InferenceState state) {
+		// TODO Auto-generated method stub
+		inferenceState = state;
+		switch(state){
+		case PRERESOLUTION:
+			strategy = new HashMap<Variable,TablePotential>();
+			globalUtility = null;
+			break;
+		case POSTRESOLUTION:
+			//probsAndUtilities = new HashMap<Variable,Potential>();
+			//jointProbability = null;
+			//expectedUtilities = null;
+			break;
+		}
+	}
+
+	
 
 	@Override
 	public HashMap<Variable, TablePotential> getStrategy()
 			throws NotEnoughMemoryException, IncompatibleEvidenceException,
 			NormalizeNullVectorException {
-		auxEvaluate();
+		resolveNetwork();
 		return strategy;
 	}
 	
-	/**
-	 * Evaluates the network if it is necessary
-	 */
-	private void auxEvaluate(){
-		switch (inferenceState) {
-		case INITIALIZED:
-			resolveNetwork();
-			constructAuxiliaryNetworkForResolvedState();
-			inferenceState = InferenceState.RESOLVED;
-			break;
-		case RESOLVED:
-			propagateNetwork();
-			break;
-	}
-	}
 	
-
-	private void propagateNetwork() {
-		// TODO Auto-generated method stub
-		
-	}
-
-	private void constructAuxiliaryNetworkForResolvedState() {
+	private ProbNet constructAuxiliaryNetworkForPostResolution() {
 		
 		ProbNet auxNet=null;
 	
@@ -202,7 +304,7 @@ public class VariableElimination extends InferenceAlgorithm {
 				auxNet.addPotential(policy);
 			}
 		}
-		auxiliaryNetworkForResolvedState = auxNet;
+		return auxNet;
 	}
 		
 	   /**
@@ -225,15 +327,40 @@ public class VariableElimination extends InferenceAlgorithm {
 
 	/**
      * Creates an heuristic associated to <code>network</code>
-     * @param network <code>MarkovDecisionNetwork</code>
+     * @param markovNetworkInference <code>MarkovDecisionNetwork</code>
+	 * @param queryVariables 
+	 * @param partialOrder2 
+	 * @param evidenceVariables 
      * @return <code>EliminationHeuristic</code>
      */
-    private EliminationHeuristic factoryHeuristic (MarkovDecisionNetwork network)
+    private EliminationHeuristic factoryHeuristic (ProbNet markovNetworkInference, ArrayList<Variable> queryVariables, ArrayList<Variable> evidenceVariables, PartialOrder partialOrder2)
     {
-	    ArrayList<ArrayList<Variable>> partialOrder = network.getPartialOrder ();
-	    EliminationHeuristic heuristic = new SimpleElimination (network,partialOrder);
+	    PartialOrder partialOrder = null;
+		try {
+			partialOrder = new PartialOrder(markovNetworkInference);
+		} catch (WrongGraphStructureException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		}
+	    ArrayList<ArrayList<Variable>> projectedOrderVariables = partialOrder.projectPartialOrder(queryVariables,evidenceVariables);
+	    
+	    EliminationHeuristic heuristic = new SimpleElimination (markovNetworkInference,projectedOrderVariables);
 	    return heuristic;
     }
+    
+    /**
+     * Creates an heuristic associated to <code>network</code>
+     * @param markovNetworkInference <code>MarkovDecisionNetwork</code>
+	 * @param queryVariables 
+     * @return <code>EliminationHeuristic</code>
+     */
+   /* private EliminationHeuristic factoryHeuristic (ProbNet markovNetworkInference, ArrayList<Variable> queryVariables, ArrayList<Variable> evidenceVariables,PartialOrder partialOrder)
+    {
+	    ArrayList<ArrayList<Variable>> projectedOrderVariables = partialOrder.projectPartialOrder(queryVariables,evidenceVariables);
+	    
+	    EliminationHeuristic heuristic = new SimpleElimination (markovNetworkInference,projectedOrderVariables);
+	    return heuristic;
+    }*/
 	
 
 	private void resolveNetwork() {
@@ -252,7 +379,32 @@ public class VariableElimination extends InferenceAlgorithm {
 					e.printStackTrace();
 				}
 	            
-	            performInference(reducedProbNet);
+	            try {
+					//performInference(reducedProbNet,reducedProbNet.getChanceAndDecisionVariables());
+	            	performInference(reducedProbNet,new ArrayList<Variable>());
+				} catch (NotEnoughMemoryException e) {
+					// TODO Auto-generated catch block
+					e.printStackTrace();
+				} catch (DoEditException e) {
+					// TODO Auto-generated catch block
+					e.printStackTrace();
+				} catch (ConstraintViolationException e) {
+					// TODO Auto-generated catch block
+					e.printStackTrace();
+				} catch (CanNotDoEditException e) {
+					// TODO Auto-generated catch block
+					e.printStackTrace();
+				} catch (NonProjectablePotentialException e) {
+					// TODO Auto-generated catch block
+					e.printStackTrace();
+				} catch (IncompatibleEvidenceException e) {
+					// TODO Auto-generated catch block
+					e.printStackTrace();
+				} catch (NormalizeNullVectorException e) {
+					// TODO Auto-generated catch block
+					e.printStackTrace();
+				}
+	            inferenceState = InferenceState.POSTRESOLUTION;
 		
 	}
 	
@@ -263,97 +415,189 @@ public class VariableElimination extends InferenceAlgorithm {
 	 * 
 	 * @param network
 	 */
-	private void performInference(ProbNet network) {
+	private TablePotential performInference(ProbNet network, ArrayList<Variable> queryVariables)
+			throws NotEnoughMemoryException,
+		    DoEditException,
+		    ConstraintViolationException,
+		    CanNotDoEditException,
+		    NonProjectablePotentialException,
+		    IncompatibleEvidenceException,
+		    NormalizeNullVectorException
+	{
 	      
-	     MarkovDecisionNetwork networkForResolution = null;
-					try {
-						networkForResolution = new MarkovDecisionNetwork (network);
-					} catch (WrongGraphStructureException e) {
-						// TODO Auto-generated catch block
-						e.printStackTrace();
-					}
-		            // addUtilities();
-		            EliminationHeuristic heuristic = factoryHeuristic (networkForResolution);
-		            ArrayList<Variable> eliminationOrder = new ArrayList<Variable> ();
-		            // register the created heuristic as listener
-		            pNESupport.addUndoableEditListener (heuristic);
-		            Variable variableToDelete = heuristic.getVariableToDelete ();
-		            int numVariablesToEliminate = probNet.getChanceAndDecisionVariables ().size ();
-		            int numVariablesEliminated = 0;
-		            if (inferenceState == InferenceState.INITIALIZED){
-		            	strategy = new HashMap<Variable,TablePotential>();
-		            }
-		            while (variableToDelete != null)
-		            {
-		                NodeType nodeType = network.getProbNode (variableToDelete).getNodeType ();
-		                boolean isLastVariable = (numVariablesEliminated + 1 == numVariablesToEliminate);
-		                if (nodeType == NodeType.CHANCE)
-		                {
-		                    try {
-								eliminateChanceVariable (variableToDelete, isLastVariable,networkForResolution,inferenceState);
-							} catch (NotEnoughMemoryException e) {
-								// TODO Auto-generated catch block
-								e.printStackTrace();
-							} catch (ConstraintViolationException e) {
-								// TODO Auto-generated catch block
-								e.printStackTrace();
-							} catch (CanNotDoEditException e) {
-								// TODO Auto-generated catch block
-								e.printStackTrace();
-							} catch (DoEditException e) {
-								// TODO Auto-generated catch block
-								e.printStackTrace();
-							} catch (NonProjectablePotentialException e) {
-								// TODO Auto-generated catch block
-								e.printStackTrace();
-							} catch (WrongCriterionException e) {
-								// TODO Auto-generated catch block
-								e.printStackTrace();
-							}
-		                }
-		                else
-		                {
-		                    try {
-								eliminateDecisionVariable (variableToDelete, isLastVariable,networkForResolution,inferenceState);
-							} catch (NotEnoughMemoryException e) {
-								// TODO Auto-generated catch block
-								e.printStackTrace();
-							} catch (ConstraintViolationException e) {
-								// TODO Auto-generated catch block
-								e.printStackTrace();
-							} catch (CanNotDoEditException e) {
-								// TODO Auto-generated catch block
-								e.printStackTrace();
-							} catch (DoEditException e) {
-								// TODO Auto-generated catch block
-								e.printStackTrace();
-							} catch (NonProjectablePotentialException e) {
-								// TODO Auto-generated catch block
-								e.printStackTrace();
-							} catch (WrongCriterionException e) {
-								// TODO Auto-generated catch block
-								e.printStackTrace();
-							}
-		                }
-		                numVariablesEliminated = numVariablesEliminated + 1;
-		                eliminationOrder.add (variableToDelete);
-		                variableToDelete = heuristic.getVariableToDelete ();
-		            }
-		            
-		            
-		            //** Code under development **/
-		           // calculateStrategyFromUtilitiesTable ();
-		            //policyNetwork = BasicOperations.constructPolicyNetwork (probNet, getOptimalStrategy (),
-		                                                                //    false);
-		            //varEliminationIDState = VarEliminationIDStates.EVALUATED;
-		          //** End of code under development **/
-		            // removes the heuristic from pNESupport
-		            //pNESupport.removeUndoableEditListener (heuristic);
+	     ProbNet markovNetworkInference = null;
+	     ProbNet prunedProbNet = null;
+	     EvidenceCase evidence;
+	     PartialOrder partialOrder;
+	     
+	     evidence = getEvidence();
+	     
+	     switch (inferenceState){
+	     case PRERESOLUTION:
+	    	 //In this case we have an influence diagram, whose prune
+	    	 //is not still implemented
+	    	 prunedProbNet = network;
+	    	 break;
+	     case POSTRESOLUTION:
+	    	  // Run a new elimination of variables on a pruned network
+	    	 prunedProbNet = ProbNetOperations.getPruned (network, queryVariables, evidence);
+	    	 break;
+	     }
+	       
+	     // builds a MarkovNet with the TablePotentials obtained when projecting
+	     // the potentials of the ProbNet according to the evidence
+	     // potentials have been projected while pruning
+	     ArrayList<TablePotential> projectedTablePotentials;
+	     
+	    	 TablePotential auxJointProbability = null;
+			try {
+				projectedTablePotentials = prunedProbNet.tableProjectPotentials (evidence);
+			
+			 removeConstantPotentials (projectedTablePotentials);
+		     markovNetworkInference = UtilMarkovNet.buildMarkovDecisionNetwork(prunedProbNet,projectedTablePotentials);
+			 /*try {
+				markovNetworkInference = new MarkovDecisionNetwork(prunedProbNet);
+			} catch (WrongGraphStructureException e1) {
+				// TODO Auto-generated catch block
+				e1.printStackTrace();
+			}*/
+			 
+		     ArrayList<Variable> variablesToEliminate = prunedProbNet.getChanceAndDecisionVariables();
+		     variablesToEliminate.removeAll (queryVariables);
+		     variablesToEliminate.removeAll(evidence.getVariables());
+		     
+		     partialOrder = null;
+			try {
+				partialOrder = new PartialOrder(prunedProbNet);
+			} catch (WrongGraphStructureException e) {
+				// TODO Auto-generated catch block
+				e.printStackTrace();
+			}
+		     EliminationHeuristic heuristic = factoryHeuristic (markovNetworkInference,queryVariables,evidence.getVariables(),partialOrder);
+		     ArrayList<Variable> eliminationOrder = new ArrayList<Variable> ();
+			
+		     // register the created heuristic as listener
+		     pNESupport.addUndoableEditListener (heuristic);
+		     Variable variableToDelete = heuristic.getVariableToDelete ();
+		     int numVariablesToEliminate = probNet.getChanceAndDecisionVariables ().size ()-queryVariables.size();
+		     int numVariablesEliminated = 0;
+			
+		     if (inferenceState == InferenceState.PRERESOLUTION){
+					strategy = new HashMap<Variable,TablePotential>();
+			 }
+		     
+	        while (variableToDelete != null)
+	        {
+	            boolean isLastVariable = (numVariablesEliminated + 1 == numVariablesToEliminate);
+	            eliminateVariable(variableToDelete,isLastVariable,markovNetworkInference);
+	            numVariablesEliminated = numVariablesEliminated + 1;
+	            eliminationOrder.add (variableToDelete);
+	            variableToDelete = heuristic.getVariableToDelete ();
+	        }
+	        
+	        // removes the heuristic from pNESupport
+	        markovNetworkInference.getPNESupport ().removeUndoableEditListener (heuristic);
 
+	        if (inferenceState == InferenceState.POSTRESOLUTION)
+	        {
+	            // Remaining potential in markovNet can be a projected potential, so
+	            // we calculate the join potential using the method multiplyAndEliminate
+	            // that produces a normal potential with a new table
+	            ArrayList<Potential> remainingPotentials = markovNetworkInference.getPotentials ();
+	            ArrayList<Variable> emptyList = new ArrayList<Variable> ();
+	            TablePotential multiplyAndEliminate = (TablePotential) DiscretePotentialOperations.multiplyAndEliminate (remainingPotentials,	    
+                                                                                                                                         emptyList);
+				auxJointProbability = DiscretePotentialOperations.normalize (multiplyAndEliminate);
+	        }
+	    	 } catch (WrongCriterionException e1) {
+					// TODO Auto-generated catch block
+					e1.printStackTrace();
+				}
+	    return auxJointProbability;
+	     
 }
+		           
 
 	
-    /**
+    private void eliminateVariable(Variable variableToDelete, boolean isLastVariable,
+			ProbNet markovNetworkInference) {
+        
+    	NodeType nodeType;
+        
+        CRemoveNodeVEEdit edit = null;
+        
+        nodeType = markovNetworkInference.getProbNode (variableToDelete).getNodeType ();
+        
+        switch (nodeType){
+        case CHANCE:
+        	 edit = new CRemoveChanceNodeVEEdit (markovNetworkInference,
+                     variableToDelete, this,
+                     isLastVariable,inferenceState);
+    		break;
+        case DECISION:
+        	 edit = new CRemoveDecisionNodeVEEdit (markovNetworkInference,
+                     variableToDelete, this,
+                     isLastVariable,inferenceState);
+        	 break;
+        }
+       	
+		//pNESupport.announceEdit (edit);
+		try {
+			pNESupport.doEdit (edit);
+		} catch (NotEnoughMemoryException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		} catch (DoEditException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		} catch (NonProjectablePotentialException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		} catch (WrongCriterionException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		}
+		if (nodeType==NodeType.DECISION){
+			TablePotential policy = edit.getPolicy();
+			if (policy!=null){
+			strategy.put(variableToDelete,policy);
+			}
+		}
+		storeGlobalUtilityIfNecessary(isLastVariable,edit);
+        
+    }
+        
+	private EvidenceCase getEvidence() {
+    	ArrayList<Finding> auxFindings;
+    	
+    	auxFindings = (inferenceState==InferenceState.PRERESOLUTION)?
+    			getPreResolutionEvidence():getPostResolutionEvidence();
+    	
+    	return new EvidenceCase(auxFindings);
+    }
+
+	/*public static EvidenceCase constructEvidenceCaseFromListOfFindings(
+			ArrayList<Finding> auxFindings) {
+		EvidenceCase evidence;
+		evidence = new EvidenceCase();
+		for (Finding auxFinding: auxFindings){
+			try {
+				evidence.addFinding(auxFinding);
+			} catch (InvalidStateException e) {
+				// TODO Auto-generated catch block
+				e.printStackTrace();
+			} catch (org.openmarkov.core.exception.IncompatibleEvidenceException e) {
+				// TODO Auto-generated catch block
+				e.printStackTrace();
+			}
+		}
+		return evidence;
+	}*/
+	
+	
+	
+
+	/**
      * @param variableToDelete <code>Variable</code>
      * @param isLastVariable
      * @param inferenceState2 
@@ -420,7 +664,7 @@ public class VariableElimination extends InferenceAlgorithm {
      * @throws WrongCriterionException
      * @throws NonProjectablePotentialException
      */
-    private void eliminateDecisionVariable (Variable variableToDelete, boolean isLastVariable,ProbNet markovNet, InferenceState inferenceState2)
+  /*  private void eliminateDecisionVariable (Variable variableToDelete, boolean isLastVariable,ProbNet markovNet, InferenceState inferenceState2)
         throws ConstraintViolationException,
         CanNotDoEditException,
         DoEditException,
@@ -438,13 +682,13 @@ public class VariableElimination extends InferenceAlgorithm {
         	strategy.put(variableToDelete,policy);
         }
         storeGlobalUtilityIfNecessary(isLastVariable,edit);
-    }
+    }*/
 
 
 	@Override
 	public TablePotential getGlobalUtility() throws NotEnoughMemoryException,
 			IncompatibleEvidenceException, NormalizeNullVectorException {
-		auxEvaluate();
+		resolveNetwork();
 		return globalUtility;
 	}
 
@@ -454,7 +698,6 @@ public class VariableElimination extends InferenceAlgorithm {
 			NormalizeNullVectorException {
 		
 		
-		auxPrepareForPropagation();
 		ArrayList<Variable> variablesOfInterest = probNet.getChanceAndDecisionVariables ();
         HashMap<Variable, TablePotential> probs = null;
 		try {
@@ -484,15 +727,17 @@ public class VariableElimination extends InferenceAlgorithm {
 			throws NotEnoughMemoryException, IncompatibleEvidenceException,
 			NormalizeNullVectorException {
 		
-		auxPrepareForPropagation();
+		EvidenceCase evidence;
+    	
+    	evidence = new EvidenceCase(getPostResolutionEvidence());
 		
 	 	HashMap<Variable, TablePotential> probs = null;
         // Variables of interest not observed
         //TODO implement it by adding unobserved variables to list
         ArrayList<Variable> unobservedVariablesOfInterest = new ArrayList<Variable>(variablesOfInterest);
-        unobservedVariablesOfInterest.removeAll (evidence.getVariables ());
+        unobservedVariablesOfInterest.removeAll (getVariables(getPostResolutionEvidence()));
         // Prune the nodes that are barren for all the queries
-        ProbNet prunedNet = ProbNetOperations.getPruned (probNet, unobservedVariablesOfInterest, evidence);
+        ProbNet prunedNet = ProbNetOperations.getPruned (postResolutionProbNet, unobservedVariablesOfInterest, evidence);
         
         try {
 			probs = getIndividualProbabilitiesAfterFirstPrune (prunedNet, variablesOfInterest);
@@ -515,20 +760,15 @@ public class VariableElimination extends InferenceAlgorithm {
         return probs;
 	}
 
-	/**
-	 * Prepares the data structures for performing a propagation
-	 */
-	private void auxPrepareForPropagation() {
-		switch (inferenceState) {
-		case INITIALIZED:
-			resolveNetworkIfThereAreDecisionsWithoutPolicy();
-			constructAuxiliaryNetworkForResolvedState();
-			inferenceState = InferenceState.RESOLVED;
-			break;
-		case RESOLVED:
-			break;
+	
+	private ArrayList<Variable> getVariables(ArrayList<Finding> evidence) {
+		ArrayList<Variable> variables;
 		
-	}
+		variables = new ArrayList<Variable>();
+		for (Finding auxFinding:evidence){
+			variables.add(auxFinding.getVariable());
+		}
+		return variables;
 	}
 
 	/**
@@ -628,7 +868,11 @@ public class VariableElimination extends InferenceAlgorithm {
         NotEvaluableNetworkException,
         NonProjectablePotentialException,
         IncompatibleEvidenceException
-    {
+    {	
+    	EvidenceCase evidence;
+    	
+    	evidence = new EvidenceCase(getPostResolutionEvidence());
+    	
     	TablePotential individualProbability;
     	if (evidence.contains(variable)){
     		ArrayList<Variable> auxPotentialVariables = new ArrayList<Variable> ();
@@ -648,6 +892,90 @@ public class VariableElimination extends InferenceAlgorithm {
         
     	return individualProbability;
     }
+    
+  /*  *//**
+     * Prunes the <code>net</code> (which would probably has been pruned before in
+     * the case of computation of marginal probabilities). After that, 
+     * it projects the evidence in the pruned net and
+     * eliminates the variables that does not belong to
+     * <code>queryVariables</code> or to the <code>evidence</code> variables.
+     * When this finishes the method multiplies the remaining potentials and
+     * returns them.
+     * @param queryVariables <code>ArrayList</code> of <code>Variable</code>.
+     * @param evidence <code>EvidenceCase</code>.
+     * @return One potential with the <code>variablesOfInterest</code>
+     *         probability table.
+     * @throws NotEnoughMemoryException
+     * @throws CanNotDoEditException
+     * @throws ConstraintViolationException
+     * @throws PotentialOperationException
+     * @throws DoEditException
+     * @throws NonProjectablePotentialException
+     * @throws IncompatibleEvidenceException 
+     * @throws NormalizeNullVectorException 
+     * @throws NoFindingException
+     *//*
+    protected TablePotential getJointProbability(ProbNet net, ArrayList<Variable> queryVariables)
+        throws NotEnoughMemoryException,
+        DoEditException,
+        ConstraintViolationException,
+        CanNotDoEditException,
+        NonProjectablePotentialException,
+        IncompatibleEvidenceException,
+        NormalizeNullVectorException
+    {
+        TablePotential jointProbability = null;
+        
+     // Run a new elimination of variables on a pruned network
+        ProbNet prunedProbNet = ProbNetOperations.getPruned (net, queryVariables, evidence);
+        // builds a MarkovNet with the TablePotentials obtained when projecting
+        // the potentials of the ProbNet according to the evidence
+        // potentials have been projected while pruning
+        ArrayList<TablePotential> projectedTablePotentials;
+        try
+        {
+            projectedTablePotentials = prunedProbNet.tableProjectPotentials (evidence);
+            // TODO Review for Influence Diagrams
+            removeConstantPotentials (projectedTablePotentials);
+            ProbNet markovNet = UtilMarkovNet.buildMarkovNet (projectedTablePotentials);
+            ArrayList<Variable> variablesToEliminate = markovNet.getVariables ();
+            variablesToEliminate.removeAll (queryVariables);
+            // create an instance of an elimination heuristic
+            //TODO Obtain heuristic using annotations
+            //TODO Heuristics must be applicable to influence diagrams
+            ArrayList<ArrayList<Variable>> varsForHeuristic = new ArrayList<ArrayList<Variable>>();
+            varsForHeuristic.add(variablesToEliminate);
+            EliminationHeuristic heuristic = new SimpleElimination (markovNet,
+            		varsForHeuristic);
+            EliminationHeuristic heuristic = new CanoMoralElimination (markovNet,
+            		varsForHeuristic);
+            // register the created heuristic as listener
+            markovNet.getPNESupport ().addUndoableEditListener (heuristic);
+
+            // eliminate variables
+            Variable variableToDelete = heuristic.getVariableToDelete ();
+            while (variableToDelete != null)
+            {
+                eliminateChanceVariable(variableToDelete,markovNet,inferenceState); 
+                variableToDelete = heuristic.getVariableToDelete ();
+            }
+            // removes the heuristic from pNESupport
+            markovNet.getPNESupport ().removeUndoableEditListener (heuristic);
+
+            // Remaining potential in markovNet can be a projected potential, so
+            // we calculate the join potential using the method multiplyAndEliminate
+            // that produces a normal potential with a new table
+            ArrayList<Potential> remainingPotentials = markovNet.getPotentials ();
+            ArrayList<Variable> emptyList = new ArrayList<Variable> ();
+            jointProbability = DiscretePotentialOperations.normalize ((TablePotential) DiscretePotentialOperations.multiplyAndEliminate (remainingPotentials,
+                                                                                                                                         emptyList));
+        }
+        catch (WrongCriterionException e)
+        {
+            // Unreachable code because Bayesian networks do not have utilities
+        }
+        return jointProbability;
+    }*/
     
     /**
      * Prunes the <code>net</code> (which would probably has been pruned before in
@@ -680,57 +1008,14 @@ public class VariableElimination extends InferenceAlgorithm {
         IncompatibleEvidenceException,
         NormalizeNullVectorException
     {
-        TablePotential jointProbability = null;
-        
-     // Run a new elimination of variables on a pruned network
-        ProbNet prunedProbNet = ProbNetOperations.getPruned (net, queryVariables, evidence);
-        // builds a MarkovNet with the TablePotentials obtained when projecting
-        // the potentials of the ProbNet according to the evidence
-        // potentials have been projected while pruning
-        ArrayList<TablePotential> projectedTablePotentials;
-        try
-        {
-            projectedTablePotentials = prunedProbNet.tableProjectPotentials (evidence);
-            // TODO Review for Influence Diagrams
-            removeConstantPotentials (projectedTablePotentials);
-            ProbNet markovNet = UtilMarkovNet.buildMarkovNet (projectedTablePotentials);
-            ArrayList<Variable> variablesToEliminate = markovNet.getVariables ();
-            variablesToEliminate.removeAll (queryVariables);
-            // create an instance of an elimination heuristic
-            //TODO Obtain heuristic using annotations
-            //TODO Heuristics must be applicable to influence diagrams
-            ArrayList<ArrayList<Variable>> varsForHeuristic = new ArrayList<ArrayList<Variable>>();
-            varsForHeuristic.add(variablesToEliminate);
-            /*EliminationHeuristic heuristic = new SimpleElimination (markovNet,
-            		varsForHeuristic);*/
-            EliminationHeuristic heuristic = new CanoMoralElimination (markovNet,
-            		varsForHeuristic);
-            // register the created heuristic as listener
-            markovNet.getPNESupport ().addUndoableEditListener (heuristic);
-
-            // eliminate variables
-            Variable variableToDelete = heuristic.getVariableToDelete ();
-            while (variableToDelete != null)
-            {
-                eliminateChanceVariable(variableToDelete,markovNet,inferenceState); 
-                variableToDelete = heuristic.getVariableToDelete ();
-            }
-            // removes the heuristic from pNESupport
-            markovNet.getPNESupport ().removeUndoableEditListener (heuristic);
-
-            // Remaining potential in markovNet can be a projected potential, so
-            // we calculate the join potential using the method multiplyAndEliminate
-            // that produces a normal potential with a new table
-            ArrayList<Potential> remainingPotentials = markovNet.getPotentials ();
-            ArrayList<Variable> emptyList = new ArrayList<Variable> ();
-            jointProbability = DiscretePotentialOperations.normalize ((TablePotential) DiscretePotentialOperations.multiplyAndEliminate (remainingPotentials,
-                                                                                                                                         emptyList));
-        }
-        catch (WrongCriterionException e)
-        {
-            // Unreachable code because Bayesian networks do not have utilities
-        }
-        return jointProbability;
+    	
+    	if (inferenceState==InferenceState.PRERESOLUTION){
+    		resolveNetworkIfThereAreDecisionsWithoutPolicy();
+    		setInferenceStateAndInitializeStructures(InferenceState.POSTRESOLUTION);
+    		
+    	}
+       TablePotential jointProbability = performInference(net,queryVariables);
+       return jointProbability;
     }
     
   /*  *//**
@@ -787,13 +1072,6 @@ public class VariableElimination extends InferenceAlgorithm {
         }
     }
     
-    protected ArrayList<NetworkType> initializeNetworkTypesApplicable ()
-    {
-        ArrayList<NetworkType> networkTypes;
-        networkTypes = new ArrayList<NetworkType> ();
-        networkTypes.add (BayesianNetworkType.getUniqueInstance ());
-        return networkTypes;
-    }
 
 
 

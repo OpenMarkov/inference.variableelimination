@@ -73,23 +73,9 @@ public class VariableEliminationTests {
 	
 	
 		
-		//@Test
-		public void testsVarEliminationBN() throws Exception{
 		
-			
-			
-			//testsProbNetXY();
-			testsProbNetABC();
-		}
 		
-		//@Test
-		public void testsProbNetABC() throws NotEvaluableNetworkException, ProbNodeNotFoundException {
-			
-			testAPrioriProbabilitiesProbNetABC();
-			
-		}
-		
-		//@Test
+		@Test
 		public void testAPrioriProbabilitiesProbNetABC() throws NotEvaluableNetworkException, ProbNodeNotFoundException {
 			// load a simple bayes net
 			ProbNet peque;
@@ -112,18 +98,18 @@ public class VariableEliminationTests {
 				TablePotential A = 
 					(TablePotential)aPrioriProbabilities.get(variableA);
 				double[] valuesA = A.values;
-				assertEquals(0.2, valuesA[0], maxError);
-				assertEquals(0.8, valuesA[1], maxError);
+				assertEquals(0.8, valuesA[0], maxError);
+				assertEquals(0.2, valuesA[1], maxError);
 				TablePotential B = 
 					(TablePotential)aPrioriProbabilities.get(variableB);
 				double[] valuesB = B.values;
-				assertEquals(0.86, valuesB[0], maxError);
-				assertEquals(0.14, valuesB[1], maxError);
+				assertEquals(0.14, valuesB[0], maxError);
+				assertEquals(0.86, valuesB[1], maxError);
 				TablePotential C = 
 					(TablePotential)aPrioriProbabilities.get(variableC);
 				double[] valuesC = C.values;
-				assertEquals(0.7216, valuesC[0], maxError);
-				assertEquals(0.2784, valuesC[1], maxError);
+				assertEquals(0.2784, valuesC[0], maxError);
+				assertEquals(0.7216, valuesC[1], maxError);
 			} catch (Exception e) {
 				System.err.println(e.getMessage());
 				e.printStackTrace();
@@ -161,14 +147,14 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 		// test potential probabilities
 		TablePotential X = 
 			(TablePotential)aPrioriProbabilities.get(variableX);
-		assertEquals(1.0-prevalence, X.values[0], maxError);
-		assertEquals(prevalence, X.values[1], maxError);
+		assertEquals(prevalence, X.values[0], maxError);
+		assertEquals(1.0-prevalence, X.values[1], maxError);
 		TablePotential Y = 
 			(TablePotential)aPrioriProbabilities.get(variableY);
-		probNegativeY = prevalence*(1.0-sensitivity)+(1.0-prevalence)*specificity;
-		assertEquals(probNegativeY, Y.values[0], maxError);
 		probPositiveY = prevalence*sensitivity+(1.0-prevalence)*(1.0-specificity);
-		assertEquals(probPositiveY, Y.values[1], maxError);
+		assertEquals(probPositiveY, Y.values[0], maxError);
+		probNegativeY = prevalence*(1.0-sensitivity)+(1.0-prevalence)*specificity;
+		assertEquals(probNegativeY, Y.values[1], maxError);
 	} catch (Exception e) {
 		System.err.println(e.getMessage());
 		e.printStackTrace();
@@ -177,7 +163,7 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 	}
 }
 		
-		//@Test
+		@Test
 		public void testAPosterioriProbabilitiesProbNetABC() throws Exception {
 			// load a simple bayes net
 			ProbNet peque;
@@ -195,24 +181,24 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 			
 			// A = absent
 			EvidenceCase evidence1 = new EvidenceCase();
-			evidence1.addFinding(peque, "A", "ausente");
+			evidence1.addFinding(peque, "A", "absent");
 			HashMap<Variable, TablePotential> aAbsentProbabilities;
-			elimination.setEvidence(evidence1);
+			elimination.setPostResolutionEvidence(evidence1.getFindings());
 			try {
 				aAbsentProbabilities = 
 					elimination.getProbsAndUtilities();
 				TablePotential A = 
 						(TablePotential)aAbsentProbabilities.get(variableA);
-					assertEquals(1.0, A.values[0], maxError);
-					assertEquals(0.0, A.values[1], maxError);
+					assertEquals(0.0, A.values[0], maxError);
+					assertEquals(1.0, A.values[1], maxError);
 				TablePotential B = 
 					(TablePotential)aAbsentProbabilities.get(variableB);
-				assertEquals(0.7, B.values[0], maxError);
-				assertEquals(0.3, B.values[1], maxError);
+				assertEquals(0.3, B.values[0], maxError);
+				assertEquals(0.7, B.values[1], maxError);
 				TablePotential C = 
 					(TablePotential)aAbsentProbabilities.get(variableC);
-				assertEquals(0.192, C.values[0], maxError);
-				assertEquals(0.808, C.values[1], maxError);
+				assertEquals(0.808, C.values[0], maxError);
+				assertEquals(0.192, C.values[1], maxError);
 			} catch (Exception e) {
 				fail("testIndividualProbabilitiesEvidenceCase: variable A = absent."
 						+ " probabilities with peque.elv.\nException: " + 
@@ -221,25 +207,25 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 
 			// A = present
 			EvidenceCase evidence2 = new EvidenceCase();
-			evidence2.addFinding(peque, "A", "presente");
+			evidence2.addFinding(peque, "A", "present");
 			HashMap<Variable, TablePotential> aPresentProbabilities;
 			VariableElimination elimination3 = new VariableElimination(peque);
-			elimination3.setEvidence(evidence2);
+			elimination3.setPostResolutionEvidence(evidence2.getFindings());
 			try {
 				aPresentProbabilities = 
 					elimination3.getProbsAndUtilities();
 				TablePotential A = 
 						(TablePotential)aPresentProbabilities.get(variableA);
-					assertEquals(0.0, A.values[0], maxError);
-					assertEquals(1.0, A.values[1], maxError);
+					assertEquals(1.0, A.values[0], maxError);
+					assertEquals(0.0, A.values[1], maxError);
 				TablePotential B = 
 					(TablePotential)aPresentProbabilities.get(variableB);
-				assertEquals(0.9, B.values[0], maxError);
-				assertEquals(0.1, B.values[1], maxError);
+				assertEquals(0.1, B.values[0], maxError);
+				assertEquals(0.9, B.values[1], maxError);
 				TablePotential C = 
 					(TablePotential)aPresentProbabilities.get(variableC);
-				assertEquals(0.854, C.values[0], maxError);
-				assertEquals(0.146, C.values[1], maxError);
+				assertEquals(0.146, C.values[0], maxError);
+				assertEquals(0.854, C.values[1], maxError);
 			} catch (Exception e) {
 				fail("testIndividualProbabilitiesEvidenceCase: variable A = present"
 						+ ". probabilities with peque.elv");
@@ -247,11 +233,11 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 			
 			// A = present
 			//Test when only we are interested in a subset of marginals
-			EvidenceCase evidence3 = new EvidenceCase();
-			evidence3.addFinding(peque, "A", "presente");
+		/*	EvidenceCase evidence3 = new EvidenceCase();
+			evidence3.addFinding(peque, "A", "present");
 			HashMap<Variable, TablePotential> aPresentProbabilitiesSubset;
 			VariableElimination elimination4 = new VariableElimination(peque);
-			elimination4.setEvidence(evidence3);
+			elimination4.setPostResolutionEvidence(evidence3.getFindings());
 			ArrayList<Variable> interestVariables;
 			interestVariables = new ArrayList<Variable>(2);
 			interestVariables.add(variableA);
@@ -270,7 +256,7 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 			} catch (Exception e) {
 				fail("testIndividualProbabilitiesEvidenceCase: variable A = present"
 						+ ". probabilities with peque.elv");
-			}
+			}*/
 		}
 		
 
@@ -283,7 +269,7 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 		         * @throws ProbNodeNotFoundException 
 		         * @throws ConstraintViolationException 
 		         * @throws NotEvaluableNetworkException */
-		       @Test
+		       //@Test
 		        public void testEvaluationIDDiagnosisProblem() throws NotEnoughMemoryException,
 		        FileNotFoundException, IOException, ParserException, 
 		        ProbNodeNotFoundException, ConstraintViolationException,
@@ -334,7 +320,7 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 		         * @throws ProbNodeNotFoundException 
 		         * @throws ConstraintViolationException 
 		         * @throws NotEvaluableNetworkException */
-		       @Test
+		       //@Test
 		        public void testEvaluationIDDecisionTestProblemWithoutSV() throws NotEnoughMemoryException,
 		        FileNotFoundException, IOException, ParserException, 
 		        ProbNodeNotFoundException, ConstraintViolationException,
@@ -390,7 +376,7 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 			         * @throws ProbNodeNotFoundException 
 			         * @throws ConstraintViolationException 
 			         * @throws NotEvaluableNetworkException */
-			       @Test
+			       //@Test
 			        public void testEvaluationIDDecisionTestProblem() throws NotEnoughMemoryException,
 			        FileNotFoundException, IOException, ParserException, 
 			        ProbNodeNotFoundException, ConstraintViolationException,
@@ -453,7 +439,7 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 		         * @throws ProbNodeNotFoundException 
 		         * @throws ConstraintViolationException 
 		         * @throws NotEvaluableNetworkException */
-		       @Test
+		       //@Test
 		        public void testEvaluationIDUniformDiagnosisProblem() throws NotEnoughMemoryException,
 		        FileNotFoundException, IOException, ParserException, 
 		        ProbNodeNotFoundException, ConstraintViolationException,
