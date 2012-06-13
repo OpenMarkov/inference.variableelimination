@@ -53,6 +53,8 @@ public class VariableEliminationTests {
 	private ProbNet iDUniformDiagnosisProblem;
 	private ProbNet iDDecisionTestProblemWithoutSV;
 	private ProbNet iDDecisionTestProblem;
+
+	private ProbNet probNetXYZ;
 	
 	
 	// Initialization
@@ -64,6 +66,7 @@ public class VariableEliminationTests {
 				prob = new ProbNet();
 				probNetXY = NetsFactory.createBayesianNetworkXY(prevalence, sensitivity, specificity);
 				probNetABC = NetsFactory.createBayesianNetworkABC();
+				probNetXYZ = NetsFactory.createBayesianNetworkXYZ(prevalence, sensitivity, specificity, 0.86, 0.89);
 				iDDiagnosisProblem = NetsFactory.createInfluenceDiagramDiagnosisProblem();
 				iDUniformDiagnosisProblem = NetsFactory.createUniformInfluenceDiagramDiagnosisProblem();
 				iDDecisionTestProblemWithoutSV = NetsFactory.createInfluenceDiagramDecisionTestProblemWithoutSV(0.07,0.91,0.97);
@@ -75,7 +78,7 @@ public class VariableEliminationTests {
 		
 		
 		
-		//@Test
+		@Test
 		public void testAPrioriProbabilitiesProbNetABC() throws NotEvaluableNetworkException, ProbNodeNotFoundException {
 			// load a simple bayes net
 			ProbNet peque;
@@ -127,7 +130,7 @@ public class VariableEliminationTests {
 		}*/
 
 
-		//@Test
+		@Test
 public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 
 	VariableElimination elimination1 = new VariableElimination(probNetXY);
@@ -163,7 +166,7 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 	}
 }
 		
-		//@Test
+		@Test
 		public void testAPosterioriProbabilitiesProbNetABC() throws Exception {
 			// load a simple bayes net
 			ProbNet peque;
@@ -259,9 +262,74 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 			}*/
 		}
 		
+		@Test
+		public void testAPosterioriProbabilitiesProbNetXYZ() throws Exception {
+			ProbNet peque;
+			
+			peque = probNetXYZ;
+						
+			VariableElimination elimination = 
+				new VariableElimination(peque);
+			Variable variableX = peque.getVariable("X");
+			assertNotNull(variableX);
+			Variable variableY = peque.getVariable("Y");
+			assertNotNull(variableY);
+			Variable variableZ = peque.getVariable("Z");
+			assertNotNull(variableZ);
+			
+			
+			// A = absent
+			EvidenceCase evidence1 = new EvidenceCase();
+			evidence1.addFinding(peque, "Y", "positive");
+			HashMap<Variable, TablePotential> yPositiveProbabilities;
+			elimination.setPostResolutionEvidence(evidence1.getFindings());
+			try {
+				yPositiveProbabilities = 
+					elimination.getProbsAndUtilities();
+				TablePotential X = 
+						(TablePotential)yPositiveProbabilities.get(variableX);
+				checkProbabilities(X,0.9796034);
+				TablePotential Y = 
+					(TablePotential)yPositiveProbabilities.get(variableY);
+				checkProbabilities(Y,1.0);
+				TablePotential Z = 
+					(TablePotential)yPositiveProbabilities.get(variableZ);
+				checkProbabilities(Z,0.86);
+			} catch (Exception e) {
+				fail("testIndividualProbabilitiesEvidenceCase: variable Y = positive."
+						+ " probabilities with xyz.pgmx.\nException: " + 
+						e.getMessage());
+			}
+			
+		
+		}
+		
+
 
 	
-		        /** Test for diagnosis problem
+		        private void checkProbabilities(TablePotential x, double ...values) {
+			// TODO Auto-generated method stub
+		        	double[] auxValues = x.values;
+		        	assertEquals(values.length+1,x.getTableSize());
+		        	double sum;
+		        	sum = 0.0;
+		        	int length = auxValues.length;
+					for (int i=0;i < length; i++){
+		        		double expected = auxValues[i];
+						//assertEquals(expected,values[i],maxError);
+		        		sum = sum + expected;
+		        	}
+		        	//assertEquals(1.0-sum,auxValues[length],maxError);
+		        	
+			
+		}
+
+
+
+
+
+
+				/** Test for diagnosis problem
 		         * @throws ParserException
 		         * @throws IOException
 		         * @throws FileNotFoundException

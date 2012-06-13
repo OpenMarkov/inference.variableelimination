@@ -447,6 +447,8 @@ public class VariableElimination extends InferenceAlgorithm {
 	    	 prunedProbNet = ProbNetOperations.getPruned (network, queryVariables, evidence);
 	    	 break;
 	     }
+	     
+	     removePotentialsMissingVariables(prunedProbNet);
 	       
 	     // builds a MarkovNet with the TablePotentials obtained when projecting
 	     // the potentials of the ProbNet according to the evidence
@@ -458,7 +460,8 @@ public class VariableElimination extends InferenceAlgorithm {
 				projectedTablePotentials = prunedProbNet.tableProjectPotentials (evidence);
 			
 			 removeConstantPotentials (projectedTablePotentials);
-		     markovNetworkInference = UtilMarkovNet.buildMarkovDecisionNetwork(prunedProbNet,projectedTablePotentials);
+		     markovNetworkInference = new MarkovDecisionNetwork(network,projectedTablePotentials);
+			 //markovNetworkInference = UtilMarkovNet.buildMarkovNet(prunedProbNet,projectedTablePotentials);
 			 /*try {
 				markovNetworkInference = new MarkovDecisionNetwork(prunedProbNet);
 			} catch (WrongGraphStructureException e1) {
@@ -472,6 +475,7 @@ public class VariableElimination extends InferenceAlgorithm {
 		     
 		     partialOrder = null;
 			try {
+				//partialOrder = new PartialOrder(network);
 				partialOrder = new PartialOrder(prunedProbNet);
 				
 			} catch (WrongGraphStructureException e) {
@@ -524,7 +528,34 @@ public class VariableElimination extends InferenceAlgorithm {
 		           
 
 	
-    private void eliminateVariable(Variable variableToDelete, boolean isLastVariable,
+    private void removePotentialsMissingVariables(ProbNet prunedProbNet) {
+		// TODO Auto-generated method stub
+    	
+    	ArrayList<Variable> variables = prunedProbNet.getVariables();
+    	
+    	ArrayList<Potential> potentials = prunedProbNet.getPotentials();
+    	
+    	for (int i=0;i<potentials.size();i++){
+    		Potential auxPotential;
+    		
+    		auxPotential = potentials.get(i);
+    		ArrayList<Variable> auxVariables = auxPotential.getVariables();
+    		boolean removePotential = false;
+    		for (int j=0;j<auxVariables.size()&&!removePotential;j++){
+    			removePotential = !variables.contains(auxVariables.get(j));
+    		}
+    		if (removePotential){
+    			prunedProbNet.removePotential(auxPotential);
+    		}
+    	}
+    	
+    	
+    	
+		
+	}
+
+
+	private void eliminateVariable(Variable variableToDelete, boolean isLastVariable,
 			ProbNet markovNetworkInference) {
         
     	NodeType nodeType;
