@@ -75,7 +75,7 @@ public class VariableEliminationTests {
 		
 		
 		
-		@Test
+		//@Test
 		public void testAPrioriProbabilitiesProbNetABC() throws NotEvaluableNetworkException, ProbNodeNotFoundException {
 			// load a simple bayes net
 			ProbNet peque;
@@ -163,7 +163,7 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 	}
 }
 		
-		@Test
+		//@Test
 		public void testAPosterioriProbabilitiesProbNetABC() throws Exception {
 			// load a simple bayes net
 			ProbNet peque;
@@ -269,7 +269,7 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 		         * @throws ProbNodeNotFoundException 
 		         * @throws ConstraintViolationException 
 		         * @throws NotEvaluableNetworkException */
-		       //@Test
+		       @Test
 		        public void testEvaluationIDDiagnosisProblem() throws NotEnoughMemoryException,
 		        FileNotFoundException, IOException, ParserException, 
 		        ProbNodeNotFoundException, ConstraintViolationException,
@@ -312,6 +312,62 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 
 		       
 		       
+		        /** Test for diagnosis problem
+		         * @throws ParserException
+		         * @throws IOException
+		         * @throws FileNotFoundException
+		         * @throws NotEnoughMemoryException
+		         * @throws ProbNodeNotFoundException 
+		         * @throws ConstraintViolationException 
+		         * @throws NotEvaluableNetworkException */
+		       @Test
+		        public void testAPrioriProbabilitiesIDDiagnosisProblem() throws NotEnoughMemoryException,
+		        FileNotFoundException, IOException, ParserException, 
+		        ProbNodeNotFoundException, ConstraintViolationException,
+		        NotEvaluableNetworkException {
+		    	   ProbNet diagram;
+		    	   
+		    	   diagram = iDDiagnosisProblem;
+
+		    		VariableElimination elimination1 = 
+		    				new VariableElimination(diagram);
+		    			Variable variableX = diagram.getVariable("X");
+		    			assertNotNull(variableX);
+		    			Variable variableY = diagram.getVariable("Y");
+		    			assertNotNull(variableY);
+		    			Variable variableD = diagram.getVariable("D");
+		    			assertNotNull(variableD);
+		    			
+		    			// A priori probabilities
+		    			try {
+		    				HashMap<Variable, TablePotential> aPrioriProbabilities;
+		    				aPrioriProbabilities = elimination1.getProbsAndUtilities();
+		    				// test potential probabilities
+		    				TablePotential X = 
+		    					(TablePotential)aPrioriProbabilities.get(variableX);
+		    				double[] valuesX = X.values;
+		    				assertEquals(0.07, valuesX[0], maxError);
+		    				assertEquals(0.93, valuesX[1], maxError);
+		    				TablePotential Y = 
+		    					(TablePotential)aPrioriProbabilities.get(variableY);
+		    				double[] valuesY = Y.values;
+		    				assertEquals(0.0916, valuesY[0], maxError);
+		    				assertEquals(0.9084, valuesY[1], maxError);
+		    				TablePotential D = 
+		    					(TablePotential)aPrioriProbabilities.get(variableD);
+		    				double[] valuesD = D.values;
+		    				assertEquals(0.0916, valuesD[0], maxError);
+		    				assertEquals(0.9084, valuesD[1], maxError);
+		    			} catch (Exception e) {
+		    				System.err.println(e.getMessage());
+		    				e.printStackTrace();
+		    				fail("testIndividualProbabilitiesEvidenceCase: a priori " 
+		    						+ "probabilities with probNetABC");
+		    			}
+		        }
+
+		       
+		       
 		       /** Test for diagnosis problem
 		         * @throws ParserException
 		         * @throws IOException
@@ -320,7 +376,7 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 		         * @throws ProbNodeNotFoundException 
 		         * @throws ConstraintViolationException 
 		         * @throws NotEvaluableNetworkException */
-		       //@Test
+		       @Test
 		        public void testEvaluationIDDecisionTestProblemWithoutSV() throws NotEnoughMemoryException,
 		        FileNotFoundException, IOException, ParserException, 
 		        ProbNodeNotFoundException, ConstraintViolationException,
@@ -376,7 +432,7 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 			         * @throws ProbNodeNotFoundException 
 			         * @throws ConstraintViolationException 
 			         * @throws NotEvaluableNetworkException */
-			       //@Test
+			       @Test
 			        public void testEvaluationIDDecisionTestProblem() throws NotEnoughMemoryException,
 			        FileNotFoundException, IOException, ParserException, 
 			        ProbNodeNotFoundException, ConstraintViolationException,
@@ -439,7 +495,7 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 		         * @throws ProbNodeNotFoundException 
 		         * @throws ConstraintViolationException 
 		         * @throws NotEvaluableNetworkException */
-		       //@Test
+		       @Test
 		        public void testEvaluationIDUniformDiagnosisProblem() throws NotEnoughMemoryException,
 		        FileNotFoundException, IOException, ParserException, 
 		        ProbNodeNotFoundException, ConstraintViolationException,
