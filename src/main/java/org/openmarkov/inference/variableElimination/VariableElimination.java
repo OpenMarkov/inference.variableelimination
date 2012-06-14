@@ -105,11 +105,6 @@ public class VariableElimination extends InferenceAlgorithm {
 
 
 	/**
-	 *  A copy of the probNet by removing super-value nodes.
-	 */
-	private ProbNet preResolutionProbNet;
-	
-	/**
 	 *  A network for postResolution phase
 	 */
 	private ProbNet postResolutionProbNet;
@@ -188,18 +183,6 @@ public class VariableElimination extends InferenceAlgorithm {
 		super(probNet);
 		this.probNet = probNet.copy ();
         this.pNESupport = this.probNet.getPNESupport ();
-        try {
-			preResolutionProbNet = BasicOperations.removeSuperValueNodes (probNet, false, true);
-		} catch (NotEnoughMemoryException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		} catch (NodeNotFoundException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		} catch (ProbNodeNotFoundException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
         initializeEvidences();
         setInferenceStateAndInitializeStructures(InferenceState.PRERESOLUTION);
         
@@ -239,17 +222,26 @@ public class VariableElimination extends InferenceAlgorithm {
 	}
 	
 	
-	private ProbNet constructAuxiliaryNetworkForPostResolution(ProbNet network) {
+	/**
+	 * @param network
+	 * @param utilityVariable
+	 * @return An auxiliary Cooper policy network for computing the posterior probabilities and utilities.
+	 * If 'utilityVariable' is null then utility potentials are not included in the output network.
+	 * Otherwise, only the utility function of 'utilityVariable' is included.
+	 */
+	private ProbNet constructAuxiliaryNetworkForPostResolution(ProbNet network, Variable utilityVariable) {
 		
 		ProbNet auxNet=null;
+		boolean includeUtilities;
 	
 		if (hasOnlyChanceNodes(network)){
 			//In Bayesian networks we do nothing: use the original network
 			auxNet = network;
 		}
 		else{
+			includeUtilities = utilityVariable!=null;
 			try {
-				auxNet = BasicOperations.removeSuperValueNodes(network,true,true);
+				auxNet = BasicOperations.removeSuperValueNodes(network,true,true,includeUtilities,utilityVariable);
 			} catch (NotEnoughMemoryException e) {
 				// TODO Auto-generated catch block
 				e.printStackTrace();
@@ -368,7 +360,7 @@ public class VariableElimination extends InferenceAlgorithm {
 	      
 	            ProbNet reducedProbNet = null;
 				try {
-					reducedProbNet = BasicOperations.removeSuperValueNodes (probNet, false, true);
+					reducedProbNet = BasicOperations.removeSuperValueNodes (probNet, false, true,true,null);
 				} catch (NotEnoughMemoryException e) {
 					// TODO Auto-generated catch block
 					e.printStackTrace();
@@ -430,6 +422,8 @@ public class VariableElimination extends InferenceAlgorithm {
 	     ProbNet prunedProbNet = null;
 	    // EvidenceCase evidence;
 	     PartialOrder partialOrder;
+	     boolean isPosteriorUtilityComputation;
+	     Variable utilityVariable;
 	     
 	    // evidence = getEvidence();
 	     
@@ -441,7 +435,9 @@ public class VariableElimination extends InferenceAlgorithm {
 	    	 break;
 	     case POSTRESOLUTION:
 	    	  // Run a new elimination of variables on a pruned network
-	    	 network = constructAuxiliaryNetworkForPostResolution(network);
+	    	 isPosteriorUtilityComputation = isUtilityQueryVariable(network,queryVariables);
+	    	 utilityVariable = isPosteriorUtilityComputation?queryVariables.get(0):null;
+	    	 network = constructAuxiliaryNetworkForPostResolution(network,utilityVariable);
 	    	 prunedProbNet = ProbNetOperations.getPruned (network, queryVariables, evidence);
 	    	 break;
 	     }
@@ -526,7 +522,13 @@ public class VariableElimination extends InferenceAlgorithm {
 		           
 
 	
-    private void removePotentialsMissingVariables(ProbNet prunedProbNet) {
+    private boolean isUtilityQueryVariable(ProbNet network,
+			ArrayList<Variable> queryVariables) {
+		return queryVariables!=null&&queryVariables.size()==1&&network.getProbNode(queryVariables.get(0)).getNodeType()==NodeType.UTILITY;
+	}
+
+
+	private void removePotentialsMissingVariables(ProbNet prunedProbNet) {
 		// TODO Auto-generated method stub
     	
     	ArrayList<Variable> variables = prunedProbNet.getVariables();
@@ -638,10 +640,11 @@ public class VariableElimination extends InferenceAlgorithm {
 			throws NotEnoughMemoryException, IncompatibleEvidenceException {
 		
 		
-		ArrayList<Variable> variablesOfInterest = probNet.getChanceAndDecisionVariables ();
+		//ArrayList<Variable> variablesOfInterest = probNet.getChanceAndDecisionVariables ();
+		ArrayList<Variable> variablesOfInterest = probNet.getVariables();
         HashMap<Variable, TablePotential> probs = null;
 		try {
-			probs = getIndividualProbabilitiesAfterFirstPrune(probNet,variablesOfInterest);
+			probs = getIndividualProbabilitiesAndUtilitiesAfterFirstPrune(probNet,variablesOfInterest);
 		} catch (DoEditException e) {
 			// TODO Auto-generated catch block
 			e.printStackTrace();
@@ -682,7 +685,7 @@ public class VariableElimination extends InferenceAlgorithm {
         ProbNet prunedNet = ProbNetOperations.getPruned (postResolutionProbNet, unobservedVariablesOfInterest, evidence);
         
         try {
-			probs = getIndividualProbabilitiesAfterFirstPrune (prunedNet, variablesOfInterest);
+			probs = getIndividualProbabilitiesAndUtilitiesAfterFirstPrune (prunedNet, variablesOfInterest);
 		} catch (DoEditException e) {
 			// TODO Auto-generated catch block
 			e.printStackTrace();
@@ -740,7 +743,7 @@ public class VariableElimination extends InferenceAlgorithm {
 			throws NotEnoughMemoryException, IncompatibleEvidenceException{
 		TablePotential probs = null;
 		try {
-			probs = getJointProbability(probNet,variables,new EvidenceCase(getPostResolutionEvidence()));
+			probs = getJointProbabilityOrUtility(probNet,variables,new EvidenceCase(getPostResolutionEvidence()));
 		} catch (DoEditException e) {
 			e.printStackTrace();
 		} catch (ConstraintViolationException e) {
@@ -769,7 +772,7 @@ public class VariableElimination extends InferenceAlgorithm {
      * @throws NormalizeNullVectorException 
      * @throws NotEnoughMemoryException 
      */
-    private HashMap<Variable, TablePotential> getIndividualProbabilitiesAfterFirstPrune(ProbNet net,ArrayList<Variable> interestVariables) throws NotEnoughMemoryException, NormalizeNullVectorException, DoEditException, ConstraintViolationException, CanNotDoEditException, NotEvaluableNetworkException, NonProjectablePotentialException, IncompatibleEvidenceException{
+    private HashMap<Variable, TablePotential> getIndividualProbabilitiesAndUtilitiesAfterFirstPrune(ProbNet net,ArrayList<Variable> interestVariables) throws NotEnoughMemoryException, NormalizeNullVectorException, DoEditException, ConstraintViolationException, CanNotDoEditException, NotEvaluableNetworkException, NonProjectablePotentialException, IncompatibleEvidenceException{
     	HashMap<Variable,TablePotential> individualProbabilities;
     	
     	individualProbabilities = new HashMap<Variable,TablePotential>();
@@ -782,7 +785,7 @@ public class VariableElimination extends InferenceAlgorithm {
     		checkIfPostResolutionEvidenceIsCompatible(net,evidence);
     	}
 	    for (Variable variable:interestVariables){
-	    	individualProbabilities.put(variable,getIndividualProbability(net,variable,evidence));
+	    	individualProbabilities.put(variable,getIndividualProbabilityOrUtility(net,variable,evidence));
 	    }
 	    
     	return individualProbabilities;
@@ -790,7 +793,7 @@ public class VariableElimination extends InferenceAlgorithm {
     
     private void checkIfPostResolutionEvidenceIsCompatible(ProbNet net,
 			EvidenceCase evidence) throws NotEnoughMemoryException, DoEditException, ConstraintViolationException, CanNotDoEditException, NonProjectablePotentialException, IncompatibleEvidenceException, NormalizeNullVectorException {
-		TablePotential pot = getJointProbability(net,evidence.getVariables(),new EvidenceCase());// TODO Auto-generated method stub
+		TablePotential pot = getJointProbabilityOrUtility(net,evidence.getVariables(),new EvidenceCase());// TODO Auto-generated method stub
 		if (pot.getValue(evidence)<=0.0){
 			throw new IncompatibleEvidenceException("The probability of the introduced evidence is 0.0");
 		}
@@ -857,7 +860,7 @@ public class VariableElimination extends InferenceAlgorithm {
      * @throws NonProjectablePotentialException
      * @throws IncompatibleEvidenceException 
      */
-    protected TablePotential getIndividualProbability (ProbNet net, Variable variable, EvidenceCase evidence)
+    protected TablePotential getIndividualProbabilityOrUtility (ProbNet net, Variable variable, EvidenceCase evidence)
         throws NormalizeNullVectorException,
         NotEnoughMemoryException,
         DoEditException,
@@ -881,7 +884,7 @@ public class VariableElimination extends InferenceAlgorithm {
     	else{
 	    	ArrayList<Variable> queryVariable = new ArrayList<Variable> (1);
 	        queryVariable.add (variable);
-	       	individualProbability = getJointProbability (net, queryVariable, evidence);
+	       	individualProbability = getJointProbabilityOrUtility (net, queryVariable, evidence);
 //	    	individualProbability = 
     	}
         
@@ -913,7 +916,7 @@ public class VariableElimination extends InferenceAlgorithm {
      * @throws NormalizeNullVectorException 
      * @throws NoFindingException
      */
-    protected TablePotential getJointProbability(ProbNet net, ArrayList<Variable> queryVariables, EvidenceCase evidence)
+    protected TablePotential getJointProbabilityOrUtility(ProbNet net, ArrayList<Variable> queryVariables, EvidenceCase evidence)
         throws NotEnoughMemoryException,
         DoEditException,
         ConstraintViolationException,

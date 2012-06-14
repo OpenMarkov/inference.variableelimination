@@ -307,22 +307,27 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 
 
 	
-		        private void checkProbabilities(TablePotential x, double ...values) {
-			// TODO Auto-generated method stub
-		        	double[] auxValues = x.values;
-		        	assertEquals(values.length+1,x.getTableSize());
+		        private void checkProbabilities(TablePotential pot, double ...values) {
+			
+		        	double[] potValues = pot.values;
+		        	int potValuesLength = potValues.length;
+		        	assertEquals(values.length+1,potValuesLength);
 		        	double sum;
 		        	sum = 0.0;
-		        	int length = auxValues.length;
-					for (int i=0;i < length; i++){
-		        		double expected = auxValues[i];
-						//assertEquals(expected,values[i],maxError);
+		        	for (int i=0;i < potValuesLength-1; i++){
+		        		double expected = values[i];
+		        		assertEquals(potValues[i],expected,maxError);
 		        		sum = sum + expected;
 		        	}
-		        	//assertEquals(1.0-sum,auxValues[length],maxError);
-		        	
+		        	assertEquals(1.0-sum,potValues[potValuesLength-1],maxError);
+		    	}
+		        
+		        private void checkUtility(TablePotential x, double v) {
 			
-		}
+				        	assertEquals(1,x.getTableSize());
+				        	assertEquals(x.values[0],v,maxError);
+							
+				}
 
 
 
@@ -460,20 +465,39 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 		                        assertEquals(96.006,meuEvaluation,maxError);
 
 		                        // Test optimal policy
-		                        Variable T = diagram.getVariable("T");
-		                        Variable D = diagram.getVariable("D");
+		                        Variable variableT = diagram.getVariable("T");
+		                        Variable variableD = diagram.getVariable("D");
 		                        HashMap<Variable, TablePotential> optimalStrategy = variableElimination.getStrategy();
-		                        TablePotential policyT = optimalStrategy.get(T);
-		                        TablePotential policyD = optimalStrategy.get(D);
+		                        TablePotential policyT = optimalStrategy.get(variableT);
+		                        TablePotential policyD = optimalStrategy.get(variableD);
 		                        assertNotNull(policyT);
 		                        assertNotNull(policyD);
 		                        
 		                        //Test the size of the domain of the policy of T
-		                        assertTrue(checkPolicy(policyT,T,0));
+		                        assertTrue(checkPolicy(policyT,variableT,0));
 		                        
 		                        //Test the size of the domain of the policy of D
-		                        assertTrue(checkPolicy(policyD,D,2));
-		                       		                        
+		                        assertTrue(checkPolicy(policyD,variableD,2));
+		                        
+		                      //Test the a priori case
+		                        HashMap<Variable, TablePotential> aPrioriProbabilities = variableElimination.getProbsAndUtilities();
+		                		//Read the variables
+		                		Variable variableX = diagram.getVariable("X");
+		                		assertNotNull(variableX);
+		                		Variable variableY = diagram.getVariable("Y");
+		                		assertNotNull(variableY);
+		                 		Variable variableU1 = diagram.getVariable("U1");
+		                		assertNotNull(variableU1);
+		                		Variable variableU2 = diagram.getVariable("U2");
+		                		assertNotNull(variableU2);
+		                		
+		                		checkProbabilityPotential(aPrioriProbabilities,variableX,0.07);
+		                		checkProbabilityPotential(aPrioriProbabilities,variableY,0.0916,0.9084);
+		                		checkProbabilityPotential(aPrioriProbabilities,variableD,0.0916);
+		                		checkProbabilityPotential(aPrioriProbabilities,variableT,1.0);
+		                		checkUtilityPotential(aPrioriProbabilities,variableU1,98.006);
+		                		checkUtilityPotential(aPrioriProbabilities,variableU2,-2.0);
+		        					                       		                        
 		                        //Test the expected utilities of the policy
 		                       // StrategyUtilities strategyUtilities = variableElimination.getUtilityTables();
 		                       // TablePotential policyUtilities = strategyUtilities.getUtilities(D);
@@ -492,7 +516,33 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 		       	        
 			       
 			       
-			       /** Test for diagnosis problem
+			       private void checkUtilityPotential(
+					HashMap<Variable, TablePotential> aPrioriProbabilities,
+					Variable variableU1, double d) {
+				// TODO Auto-generated method stub
+				
+			}
+
+
+
+
+
+
+				private void checkProbabilityPotential(
+					HashMap<Variable, TablePotential> aPrioriProbabilities,
+					Variable variableX, double... x) {
+			    	   TablePotential X = 
+       						(TablePotential)aPrioriProbabilities.get(variableX);
+       				checkProbabilities(X,x);
+				
+			}
+
+
+
+
+
+
+				/** Test for diagnosis problem
 			         * @throws ParserException
 			         * @throws IOException
 			         * @throws FileNotFoundException
@@ -529,6 +579,8 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 			                        
 			                        //Test the size of the domain of the policy of D
 			                        assertTrue(checkPolicy(policyD,D,2));
+			                        
+			                        
 			                       		                        
 			                        //Test the expected utilities of the policy
 			                       // StrategyUtilities strategyUtilities = variableElimination.getUtilityTables();

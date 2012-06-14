@@ -12,7 +12,10 @@ package org.openmarkov.inference.variableElimination;
 
 import java.util.ArrayList;
 import java.util.Hashtable;
+
+import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.NodeNotFoundException;
+import org.openmarkov.core.exception.NormalizeNullVectorException;
 import org.openmarkov.core.exception.NotEnoughMemoryException;
 import org.openmarkov.core.inference.Strategy;
 import org.openmarkov.core.model.graph.Node;
@@ -91,67 +94,89 @@ public class BasicOperations {
 	/**
 	 * @param sourceProbNet
 	 * @param keepComponents
+	 * @param utilityVariable2 
+	 * @param includeUtilities 
 	 * @param keepAddends
 	 * @return A copy of the probNet by removing super-value nodes. When keepComponents is false the output network is equivalent to
 	 * 'sourceProbNet'. However, when keepComponents is true the output network has a utility node without children corresponding to each
 	 * utility node in 'sourceProbNet', and the utility function is given explicitly in terms of the ancestors chance and decision nodes.
 	 * Parameter 'leaveImplicitSum' only applies when 'keepComponents' is false. When 'leaveImplicitSum' is true then the output is in the form of influence diagrams with an implicit sum like those processed by Jensen's
 	 * variable elimination algorithm; otherwise the structure of super-value nodes is reduced into an only utility node.
+	 * If 'includeUtilities' is false then the all the utility potentials are removed.
+	 * If 'utilityVariableToKeep' is different from null then it is the only potential to kept. Otherwise all the variables are considered.
+	 * 
 	 * @throws NotEnoughMemoryException
 	 * @throws NodeNotFoundException
 	 * @throws ProbNodeNotFoundException
 	 */
-	public static ProbNet removeSuperValueNodes(ProbNet sourceProbNet, boolean keepComponents, boolean leaveImplicitSum) throws 
+	public static ProbNet removeSuperValueNodes(ProbNet sourceProbNet, boolean keepComponents, boolean leaveImplicitSum,
+			boolean includeUtilities, Variable utilityVariableToKeep) throws 
 		NotEnoughMemoryException, NodeNotFoundException, ProbNodeNotFoundException {
 		ProbNet network = sourceProbNet.copy();
-		
+	
 		ArrayList<Variable> utilityVariables = network.getVariables(
 				NodeType.UTILITY);
-
-		ArrayList<Potential> potentials = new ArrayList<Potential>(0);
-		int index = 0;
-		for (Variable utilityVariable:utilityVariables){
-			potentials.add(getUtilityFunction(network.getProbNode(utilityVariable)));
-			if (isSuperValueNode(utilityVariable, network)) {
-				Node utilityNode = network.getProbNode(utilityVariable).getNode();
-				//remove links between supervalue nodes and  their utility parents
-				for (Node parent:utilityNode.getParents()){
-					ProbNode probNode = ((ProbNode) parent.getObject() );
-					if (probNode.getNodeType() == NodeType.UTILITY ){
-						network.removeLink(probNode.getVariable(), utilityVariable, true);
-					}
-				}
-				//add links between of new potential of supervalue nodes 
-				Potential potential = potentials.get(index);
-				for (Variable variable:potential.getVariables()){
-					network.addLink(variable, utilityVariable, true);
-				}
-				//sets the new potential
-				ArrayList <Potential> newPotentials = new ArrayList<Potential> ();
-				newPotentials.add(potential);
-				network.getProbNode(utilityVariable).setPotentials(newPotentials);
-			}
-			index++;
-		}
-		if (!keepComponents){
-			ArrayList<Variable> nodesToKeep;
-			
-			if (leaveImplicitSum){
-				//Get the probNodes such as there is an implicit sum between them
-				nodesToKeep = getUtilityNodesToKeepImplicitSum(sourceProbNet);
-			}
-			else{
-				nodesToKeep = getTerminalUtilityNodes(sourceProbNet);
-			}
+		
+		if (!includeUtilities){//The network is going to be used for computing posterior probabilities
 			for (Variable utilityVariable:utilityVariables){
-				if (!nodesToKeep.contains(utilityVariable)){
 					ProbNode probNode = network.getProbNode(utilityVariable);
 					network.removeProbNode(probNode);
+			}
+		}
+		else{//Network used for computing posterior utilities
+			ArrayList<Potential> potentials = new ArrayList<Potential>(0);
+			int index = 0;
+			for (Variable utilityVariable:utilityVariables){
+				potentials.add(getUtilityFunction(network.getProbNode(utilityVariable)));
+				if (((isSuperValueNode(utilityVariable, network)&&utilityVariableToKeep==null))
+				||(utilityVariable==utilityVariableToKeep)){
+					Node utilityNode = network.getProbNode(utilityVariable).getNode();
+					//remove links between supervalue nodes and  their utility parents
+					for (Node parent:utilityNode.getParents()){
+						ProbNode probNode = ((ProbNode) parent.getObject() );
+						if (probNode.getNodeType() == NodeType.UTILITY ){
+							network.removeLink(probNode.getVariable(), utilityVariable, true);
+						}
+					}
+					//add links between of new potential of supervalue nodes 
+					Potential potential = potentials.get(index);
+					for (Variable variable:potential.getVariables()){
+						network.addLink(variable, utilityVariable, true);
+					}
+					//sets the new potential
+					ArrayList <Potential> newPotentials = new ArrayList<Potential> ();
+					newPotentials.add(potential);
+					network.getProbNode(utilityVariable).setPotentials(newPotentials);
+				}
+				index++;
+			}
+			if (!keepComponents){
+				ArrayList<Variable> nodesToKeep;
+				if (utilityVariableToKeep==null){
+					if (leaveImplicitSum){
+						//Get the probNodes such as there is an implicit sum between them
+						nodesToKeep = getUtilityNodesToKeepImplicitSum(sourceProbNet);
+					}
+					else{
+						nodesToKeep = getTerminalUtilityNodes(sourceProbNet);
+					}
+				}
+				else{
+					nodesToKeep = new ArrayList<Variable>();
+					nodesToKeep.add(utilityVariableToKeep);
+				}
+				for (Variable utilityVariable:utilityVariables){
+					if (!nodesToKeep.contains(utilityVariable)){
+						ProbNode probNode = network.getProbNode(utilityVariable);
+						network.removeProbNode(probNode);
+					}
 				}
 			}
 		}
 		return network;
 	}
+	
+	
 	
 	
 	/**
@@ -215,8 +240,6 @@ public class BasicOperations {
 		
 	}
 
-
-
 	
 	/**
 	 * Gets if the variable parameter is a supervalue node  
@@ -251,7 +274,7 @@ public class BasicOperations {
 	 * @throws NodeNotFoundException 
 	 * @throws NotEnoughMemoryException 
 	 */
-	public static ProbNet constructPolicyNetwork(ProbNet network,Strategy strategy,boolean keepUtilityNodes) throws NodeNotFoundException, NotEnoughMemoryException{
+	/*public static ProbNet constructPolicyNetwork(ProbNet network,Strategy strategy,boolean keepUtilityNodes) throws NodeNotFoundException, NotEnoughMemoryException{
 		ProbNet policyNetwork;
 		
 		policyNetwork = network.copy();
@@ -326,7 +349,7 @@ public class BasicOperations {
 			}
 		}
 		return policyNetwork;
-	}
+	}*/
 	
 
 }
