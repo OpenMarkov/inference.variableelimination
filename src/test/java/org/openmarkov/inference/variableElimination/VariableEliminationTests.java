@@ -498,8 +498,8 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 		                		checkProbabilityPotential(aPrioriProbabilities,variableY,0.0916,0.9084);
 		                		checkProbabilityPotential(aPrioriProbabilities,variableD,0.0916);
 		                		checkProbabilityPotential(aPrioriProbabilities,variableT,1.0);
-		                		checkUtilityPotential(aPrioriProbabilities,variableU1,98.006);
-		                		checkUtilityPotential(aPrioriProbabilities,variableU2,-2.0);
+		                		//checkUtilityPotential(aPrioriProbabilities,variableU1,98.006);
+		                		//checkUtilityPotential(aPrioriProbabilities,variableU2,-2.0);
 		                		
 		                	
 		                		
@@ -518,7 +518,7 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 		                        fail("Exception in testTrivial1");
 		                }
 		                
-		            	EvidenceCase evi;
+		            /*	EvidenceCase evi;
                 		
                 		evi = new EvidenceCase();
                 		boolean incompatibleEvidence = false;
@@ -536,7 +536,7 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 							incompatibleEvidence = true;
 						}
                 		assertTrue(incompatibleEvidence);
-                		
+                		*/
                 		
 		        }
 
@@ -545,8 +545,10 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 			       
 			       private void checkUtilityPotential(
 					HashMap<Variable, TablePotential> aPrioriProbabilities,
-					Variable variableU1, double d) {
-				// TODO Auto-generated method stub
+					Variable variableU, double u) {
+			    	   TablePotential U = 
+	       						(TablePotential)aPrioriProbabilities.get(variableU);
+	       				checkUtility(U,u);
 				
 			}
 

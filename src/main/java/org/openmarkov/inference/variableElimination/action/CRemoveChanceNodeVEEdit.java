@@ -11,6 +11,7 @@ import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
 import org.openmarkov.core.model.network.potential.operation.PotentialOperations;
 import org.openmarkov.inference.variableElimination.VariableElimination;
+import org.openmarkov.inference.variableElimination.VariableElimination.InferencePurpose;
 import org.openmarkov.inference.variableElimination.VariableElimination.InferenceState;
 
 
@@ -22,16 +23,16 @@ import org.openmarkov.inference.variableElimination.VariableElimination.Inferenc
 public class CRemoveChanceNodeVEEdit extends CRemoveNodeVEEdit {
 	
 	
-	public CRemoveChanceNodeVEEdit(ProbNet probNet, 
+	public CRemoveChanceNodeVEEdit(ProbNet probNet,InferencePurpose purpose, 
 			Variable variableToDelete, VariableElimination varElimination,boolean isLastVariable,InferenceState inferenceState) {
-		super(probNet,variableToDelete,varElimination,CRemoveChanceNodeVEEdit.class,isLastVariable,inferenceState);
+		super(probNet,purpose,variableToDelete,varElimination,CRemoveChanceNodeVEEdit.class,isLastVariable,inferenceState);
 	
 	}
 
 	
-	public CRemoveChanceNodeVEEdit(ProbNet probNet, 
+	public CRemoveChanceNodeVEEdit(ProbNet probNet,InferencePurpose purpose, 
 			Variable variableToDelete, VariableElimination varElimination,InferenceState inferenceState) {
-		this(probNet,variableToDelete,varElimination,false,inferenceState);
+		this(probNet,purpose,variableToDelete,varElimination,false,inferenceState);
 	
 	}
 

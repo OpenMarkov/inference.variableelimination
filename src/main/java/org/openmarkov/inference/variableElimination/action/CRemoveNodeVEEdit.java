@@ -22,6 +22,7 @@ import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
 import org.openmarkov.core.model.network.potential.operation.PotentialOperations;
 import org.openmarkov.inference.variableElimination.VariableElimination;
+import org.openmarkov.inference.variableElimination.VariableElimination.InferencePurpose;
 import org.openmarkov.inference.variableElimination.VariableElimination.InferenceState;
 import org.apache.log4j.Logger;
 
@@ -42,6 +43,8 @@ implements UsesVariable {
 	
 	
 	protected InferenceState inferenceState;
+	
+	protected InferencePurpose inferencePurpose;
 	
     //protected VariableElimination varElimination;
     
@@ -114,7 +117,7 @@ implements UsesVariable {
 
 	
 
-	public CRemoveNodeVEEdit(ProbNet probNet, Variable variableToDelete, VariableElimination varElimination, Class class1,boolean isLastVariable,InferenceState inferenceState) {
+	public CRemoveNodeVEEdit(ProbNet probNet, InferencePurpose purpose, Variable variableToDelete, VariableElimination varElimination, Class class1,boolean isLastVariable,InferenceState inferenceState) {
 		super(probNet);
 		this.variable = variableToDelete;
 		this.nodeType = probNet.getProbNode(variable).getNodeType();
@@ -122,6 +125,7 @@ implements UsesVariable {
 		this.logger= Logger.getLogger(class1);
 		this.isLastVariable = isLastVariable;
 		this.inferenceState = inferenceState;
+		inferencePurpose = purpose;
 		// TODO Auto-generated constructor stub
 	}
 	
@@ -238,7 +242,9 @@ implements UsesVariable {
 			}
 		}
 		else{//POSTRESOLUTION
-			addNewPotentials = true;
+			//if (inferencePurpose == InferencePurpose.POSTERIOR_PROB){
+				addNewPotentials = true;
+			//}
 		}
 		
 		if (addNewPotentials){
