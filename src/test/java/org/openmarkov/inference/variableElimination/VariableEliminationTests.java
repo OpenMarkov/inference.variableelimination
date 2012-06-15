@@ -23,11 +23,14 @@ import java.util.HashMap;
 import org.junit.Before;
 import org.junit.Test;
 import org.openmarkov.core.exception.ConstraintViolationException;
+import org.openmarkov.core.exception.IncompatibleEvidenceException;
+import org.openmarkov.core.exception.InvalidStateException;
 import org.openmarkov.core.exception.NotEnoughMemoryException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.ParserException;
 import org.openmarkov.core.exception.ProbNodeNotFoundException;
 import org.openmarkov.core.model.network.EvidenceCase;
+import org.openmarkov.core.model.network.Finding;
 import org.openmarkov.core.model.network.NetsFactory;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;
@@ -497,7 +500,10 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 		                		checkProbabilityPotential(aPrioriProbabilities,variableT,1.0);
 		                		checkUtilityPotential(aPrioriProbabilities,variableU1,98.006);
 		                		checkUtilityPotential(aPrioriProbabilities,variableU2,-2.0);
-		        					                       		                        
+		                		
+		                	
+		                		
+		                		        					                       		                        
 		                        //Test the expected utilities of the policy
 		                       // StrategyUtilities strategyUtilities = variableElimination.getUtilityTables();
 		                       // TablePotential policyUtilities = strategyUtilities.getUtilities(D);
@@ -511,6 +517,27 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 		                        e.printStackTrace();
 		                        fail("Exception in testTrivial1");
 		                }
+		                
+		            	EvidenceCase evi;
+                		
+                		evi = new EvidenceCase();
+                		boolean incompatibleEvidence = false;
+                		try {
+							evi.addFinding(diagram,"T","no");
+							variableElimination.setPostResolutionEvidence(evi.getFindings());
+	                		
+	                		HashMap<Variable, TablePotential> aPosterioriProbabilities;
+	                		
+	                		aPosterioriProbabilities = variableElimination.getProbsAndUtilities();
+						} catch (InvalidStateException e) {
+							// TODO Auto-generated catch block
+							e.printStackTrace();
+						} catch (IncompatibleEvidenceException e) {
+							incompatibleEvidence = true;
+						}
+                		assertTrue(incompatibleEvidence);
+                		
+                		
 		        }
 
 		       	        
