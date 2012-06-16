@@ -458,6 +458,12 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 		        ProbNodeNotFoundException, ConstraintViolationException,
 		        NotEvaluableNetworkException {
 		    	   ProbNet diagram;
+		    	   Variable variableX = null;
+		    	   Variable variableY = null;
+		    	   Variable variableT = null;
+		    	   Variable variableD = null;
+		    	   Variable variableU1 = null;
+		    	   Variable variableU2 = null;
 		    	   
 		    	   diagram = iDDecisionTestProblemWithoutSV;
 
@@ -468,8 +474,8 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 		                        assertEquals(96.006,meuEvaluation,maxError);
 
 		                        // Test optimal policy
-		                        Variable variableT = diagram.getVariable("T");
-		                        Variable variableD = diagram.getVariable("D");
+		                        variableT = diagram.getVariable("T");
+		                        variableD = diagram.getVariable("D");
 		                        HashMap<Variable, TablePotential> optimalStrategy = variableElimination.getStrategy();
 		                        TablePotential policyT = optimalStrategy.get(variableT);
 		                        TablePotential policyD = optimalStrategy.get(variableD);
@@ -485,21 +491,23 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 		                      //Test the a priori case
 		                        HashMap<Variable, TablePotential> aPrioriProbabilities = variableElimination.getProbsAndUtilities();
 		                		//Read the variables
-		                		Variable variableX = diagram.getVariable("X");
+		                		variableX = diagram.getVariable("X");
 		                		assertNotNull(variableX);
-		                		Variable variableY = diagram.getVariable("Y");
+		                		variableY = diagram.getVariable("Y");
 		                		assertNotNull(variableY);
-		                 		Variable variableU1 = diagram.getVariable("U1");
+		                 		variableU1 = diagram.getVariable("U1");
 		                		assertNotNull(variableU1);
-		                		Variable variableU2 = diagram.getVariable("U2");
+		                		variableU2 = diagram.getVariable("U2");
 		                		assertNotNull(variableU2);
 		                		
 		                		checkProbabilityPotential(aPrioriProbabilities,variableX,0.07);
 		                		checkProbabilityPotential(aPrioriProbabilities,variableY,0.0916,0.9084);
 		                		checkProbabilityPotential(aPrioriProbabilities,variableD,0.0916);
 		                		checkProbabilityPotential(aPrioriProbabilities,variableT,1.0);
-		                		//checkUtilityPotential(aPrioriProbabilities,variableU1,98.006);
-		                		//checkUtilityPotential(aPrioriProbabilities,variableU2,-2.0);
+		                		checkUtilityPotential(aPrioriProbabilities,variableU1,98.006);
+		                		checkUtilityPotential(aPrioriProbabilities,variableU2,-2.0);
+		                		
+		                		
 		                		
 		                	
 		                		
@@ -530,20 +538,91 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 	                		
 	                		aPosterioriProbabilities = variableElimination.getProbsAndUtilities();
 						} catch (InvalidStateException e) {
-							// TODO Auto-generated catch block
 							e.printStackTrace();
 						} catch (IncompatibleEvidenceException e) {
 							incompatibleEvidence = true;
 						}
                 		assertTrue(incompatibleEvidence);
                 		*/
+		                
+	                	
+		               checkPosteriorProbsAndUtilitiesDecisionTestProblem(variableElimination,diagram,"D","no",1.0,0.0,1.0,0.0,0.0069352708058,99.51453104359314,-2.0);
+		               //TODO Next test requires fixing the problem when constructing the auxiliary policy network of an
+		               //influence diagram when computing the marginal of D given Y, because the link T -> D is not in the network.
+		               //Review method constructAuxiliaryNetworkForPostResolution in VariableElimination class.
+		              // checkPosteriorProbsAndUtilitiesDecisionTestProblem(variableElimination,diagram,"Y","negative",1.0,0.0,1.0,0.0,0.0069352708058,99.51453104359314,-2.0);
+                  		
                 		
 		        }
 
 		       	        
 			       
 			       
-			       private void checkUtilityPotential(
+	private void checkPosteriorProbsAndUtilitiesDecisionTestProblem(
+			VariableElimination variableElimination, ProbNet diagram,
+			String nameVariable, String state, double t, double y1, double y2,
+			double d, double x, double u1, double u2) {
+
+		Variable variableX = null;
+		Variable variableY = null;
+		Variable variableT = null;
+		Variable variableD = null;
+		Variable variableU1 = null;
+		Variable variableU2 = null;
+		EvidenceCase evi;
+		evi = new EvidenceCase();
+
+		try {
+			variableT = diagram.getVariable("T");
+			variableD = diagram.getVariable("D");
+
+			variableX = diagram.getVariable("X");
+
+			variableY = diagram.getVariable("Y");
+
+			variableU1 = diagram.getVariable("U1");
+
+			variableU2 = diagram.getVariable("U2");
+		} catch (Exception e) {
+			System.err.println(e.getMessage());
+			e.printStackTrace();
+			fail("Exception in testTrivial1");
+		}
+
+		try {
+			evi.addFinding(diagram, nameVariable, state);
+			variableElimination.setPostResolutionEvidence(evi.getFindings());
+			HashMap<Variable, TablePotential> aPosterioriProbabilities = null;
+			try {
+				aPosterioriProbabilities = variableElimination
+						.getProbsAndUtilities();
+			} catch (NotEnoughMemoryException e) {
+				// 
+				e.printStackTrace();
+			}
+			checkProbabilityPotential(aPosterioriProbabilities, variableX,
+					x);
+			checkProbabilityPotential(aPosterioriProbabilities, variableY, y1, y2);
+			checkProbabilityPotential(aPosterioriProbabilities, variableD, d);
+			checkProbabilityPotential(aPosterioriProbabilities, variableT, t);
+			checkUtilityPotential(aPosterioriProbabilities, variableU1, u1);
+			checkUtilityPotential(aPosterioriProbabilities, variableU2, u2);
+		} catch (InvalidStateException e) {
+			// 
+			e.printStackTrace();
+		} catch (IncompatibleEvidenceException e) {
+			// 
+			e.printStackTrace();
+		} catch (ProbNodeNotFoundException e) {
+			// 			e.printStackTrace();
+		}
+
+	}
+
+
+
+
+				private void checkUtilityPotential(
 					HashMap<Variable, TablePotential> aPrioriProbabilities,
 					Variable variableU, double u) {
 			    	   TablePotential U = 

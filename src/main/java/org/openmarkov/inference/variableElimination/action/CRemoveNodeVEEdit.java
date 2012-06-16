@@ -69,6 +69,16 @@ implements UsesVariable {
 
 	private TablePotential globalUtility;
 
+	private TablePotential posteriorUtility;
+
+
+	public TablePotential getPosteriorUtility() {
+		return posteriorUtility;
+	}
+
+	public void setPosteriorUtility(TablePotential posteriorUtility) {
+		this.posteriorUtility = posteriorUtility;
+	}
 
 	public TablePotential getGlobalUtility() {
 		return globalUtility;
@@ -77,6 +87,11 @@ implements UsesVariable {
 	public void setGlobalUtility(TablePotential globalUtility) {
 		this.globalUtility = globalUtility;
 	}
+	
+	/**
+	 * Posterior utility for a utility node
+	 */
+
 
 	/**
 	 * @author manolo
@@ -188,7 +203,7 @@ implements UsesVariable {
 		
 		
 		// ... multiply and eliminate the variable
-		newPotentials = multiplyAndEliminatePotentials(probPotentialsVariable,utilityPotentialsVariable);
+		newPotentials = multiplyAndEliminatePotentials(inferencePurpose,probPotentialsVariable,utilityPotentialsVariable);
 		
 		potentialsContainingVariable = (ArrayList<Potential>) probPotentialsVariable.clone();
 		potentialsContainingVariable.addAll(utilityPotentialsVariable);
@@ -242,8 +257,15 @@ implements UsesVariable {
 			}
 		}
 		else{//POSTRESOLUTION
-			//if (inferencePurpose == InferencePurpose.POSTERIOR_PROB){
+			if ((inferencePurpose == InferencePurpose.POSTERIOR_PROB)||(!isLastVariable)){
 				addNewPotentials = true;
+			}
+			else{
+				posteriorUtility = newPotentials.utilityPotential;
+			}
+			//}
+			//else{
+			//	posteriorUtility = newPotentials.utilityPotential;
 			//}
 		}
 		
@@ -266,11 +288,11 @@ implements UsesVariable {
 	 * @throws NotEnoughMemoryException 
 	 * 
 	 */
-	protected PotentialsAfterElimination multiplyAndEliminatePotentials(ArrayList<Potential> probPotentialsVariable, ArrayList<Potential> utilityPotentialsVariable) throws NotEnoughMemoryException{
+	protected PotentialsAfterElimination multiplyAndEliminatePotentials(InferencePurpose purpose,ArrayList<Potential> probPotentialsVariable, ArrayList<Potential> utilityPotentialsVariable) throws NotEnoughMemoryException{
 		PotentialsAfterElimination newPotentials;
 		boolean isNullNewMarginalizedProbPotential;
 		Potential normalizedProbPotential;
-		boolean thereAreUtilities;
+		boolean utilitiesDependOnVariable;
 		boolean isUnityNewMarginalizedProbPotential;
 		Potential newMarginalizedProbPotential;
 		TablePotential joinProb;
@@ -281,13 +303,13 @@ implements UsesVariable {
 		Potential utilityPotential = 
 			calculateUtilityPotential(utilityPotentialsVariable);
 		
-		thereAreUtilities = utilityPotential!=null;
+		utilitiesDependOnVariable = utilityPotential!=null;
 		newMarginalizedProbPotential = null;
 		
 		joinProb = null;
 		isUnityNewMarginalizedProbPotential = true;
 		
-		if (!thereAreUtilities){
+		if (purpose == InferencePurpose.POSTERIOR_PROB){
 			//Optimize for the case of Bayesian networks
 			// ... multiply and eliminate the variable in one step
 			try {
@@ -320,7 +342,7 @@ implements UsesVariable {
 			}
 		}
 			
-		if (thereAreUtilities){
+		if (utilitiesDependOnVariable){
 		
 			TablePotential newUtilityPotential;
 			ArrayList<Potential> potentialsToMarginalize = new ArrayList<Potential>();
@@ -344,7 +366,7 @@ implements UsesVariable {
 	}
 	
 	private static boolean isUnityProbabilityPotential(TablePotential pot){
-		return ((pot==null)||(pot.getVariables().size()==0));
+		return ((pot==null)||((pot.getVariables().size()==0)&&(pot.values[0]==1.0)));
 	}
 	
 	
