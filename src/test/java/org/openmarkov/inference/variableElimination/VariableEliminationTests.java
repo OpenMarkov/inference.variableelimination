@@ -546,13 +546,84 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
                 		*/
 		                
 	                	
-		               checkPosteriorProbsAndUtilitiesDecisionTestProblem(variableElimination,diagram,"D","no",1.0,0.0,1.0,0.0,0.0069352708058,99.51453104359314,-2.0);
-		               //TODO Next test requires fixing the problem when constructing the auxiliary policy network of an
-		               //influence diagram when computing the marginal of D given Y, because the link T -> D is not in the network.
-		               //Review method constructAuxiliaryNetworkForPostResolution in VariableElimination class.
-		              // checkPosteriorProbsAndUtilitiesDecisionTestProblem(variableElimination,diagram,"Y","negative",1.0,0.0,1.0,0.0,0.0069352708058,99.51453104359314,-2.0);
-                  		
+		               
                 		
+		        }
+		       
+		       /** Test for diagnosis problem
+		         * @throws ParserException
+		         * @throws IOException
+		         * @throws FileNotFoundException
+		         * @throws NotEnoughMemoryException
+		         * @throws ProbNodeNotFoundException 
+		         * @throws ConstraintViolationException 
+		         * @throws NotEvaluableNetworkException */
+		       @Test
+		        public void testPosteriorProbsAndUtilsIDDecisionTestProblemWithoutSV() throws NotEnoughMemoryException,
+		        FileNotFoundException, IOException, ParserException, 
+		        ProbNodeNotFoundException, ConstraintViolationException,
+		        NotEvaluableNetworkException {
+		    	   ProbNet diagram;
+		    	   Variable variableX = null;
+		    	   Variable variableY = null;
+		    	   Variable variableT = null;
+		    	   Variable variableD = null;
+		    	   Variable variableU1 = null;
+		    	   Variable variableU2 = null;
+		    	   
+		    	   diagram = iDDecisionTestProblemWithoutSV;
+		    	   
+	    	       VariableElimination variableElimination = new VariableElimination(diagram);
+
+		                
+		            /*	EvidenceCase evi;
+               		
+               		evi = new EvidenceCase();
+               		boolean incompatibleEvidence = false;
+               		try {
+							evi.addFinding(diagram,"T","no");
+							variableElimination.setPostResolutionEvidence(evi.getFindings());
+	                		
+	                		HashMap<Variable, TablePotential> aPosterioriProbabilities;
+	                		
+	                		aPosterioriProbabilities = variableElimination.getProbsAndUtilities();
+						} catch (InvalidStateException e) {
+							e.printStackTrace();
+						} catch (IncompatibleEvidenceException e) {
+							incompatibleEvidence = true;
+						}
+               		assertTrue(incompatibleEvidence);
+               		*/
+		                
+	                	
+		               checkPosteriorProbsAndUtilitiesDecisionTestProblem(variableElimination,diagram,"D","no",1.0,0.0,1.0,0.0,0.0069352708058,99.51453104359314,-2.0);
+		               checkPosteriorProbsAndUtilitiesDecisionTestProblem(variableElimination,diagram,"Y","negative",1.0,0.0,1.0,0.0,0.0069352708058,99.51453104359314,-2.0);
+		               checkPosteriorProbsAndUtilitiesDecisionTestProblem(variableElimination,diagram,"T","yes",1.0,0.0916,0.9084,0.0916,0.07,98.006,-2.0);
+		               
+		               EvidenceCase evi = new EvidenceCase();
+		               try {
+						evi.addFinding(diagram,"T","yes");
+						evi.addFinding(diagram,"Y","positive");
+					} catch (InvalidStateException e) {
+						e.printStackTrace();
+					} catch (IncompatibleEvidenceException e) {
+						e.printStackTrace();
+					}
+		              
+		            checkPosteriorProbsAndUtilitiesEvidenceDecisionTestProblem(variableElimination,diagram,evi,1.0,1.0,0.0,1.0,0.6954148,83.045851,-2.0);
+		            try {
+						evi.addFinding(diagram,"X","present");
+						
+					} catch (InvalidStateException e) {
+						e.printStackTrace();
+					} catch (IncompatibleEvidenceException e) {
+						e.printStackTrace();
+					}
+		            
+		            //TODO Study how to treat constant potentials
+		           // checkPosteriorProbsAndUtilitiesEvidenceDecisionTestProblem(variableElimination,diagram,evi,1.0,1.0,0.0,1.0,1.0,80.0,-2.0);
+                 		
+               		
 		        }
 
 		       	        
@@ -562,6 +633,32 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 			VariableElimination variableElimination, ProbNet diagram,
 			String nameVariable, String state, double t, double y1, double y2,
 			double d, double x, double u1, double u2) {
+		EvidenceCase evi;
+		evi = new EvidenceCase();		
+		try {
+			evi.addFinding(diagram, nameVariable, state);
+		} catch (ProbNodeNotFoundException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		} catch (InvalidStateException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		} catch (IncompatibleEvidenceException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		}
+		checkPosteriorProbsAndUtilitiesEvidenceDecisionTestProblem(variableElimination,diagram,evi,t,y1,y2,d,x,u1,u2);
+	
+
+	}
+
+
+
+	
+	private void checkPosteriorProbsAndUtilitiesEvidenceDecisionTestProblem(
+			VariableElimination variableElimination, ProbNet diagram,
+			EvidenceCase evi, double t, double y1, double y2,
+			double d, double x, double u1, double u2) {
 
 		Variable variableX = null;
 		Variable variableY = null;
@@ -569,9 +666,7 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 		Variable variableD = null;
 		Variable variableU1 = null;
 		Variable variableU2 = null;
-		EvidenceCase evi;
-		evi = new EvidenceCase();
-
+	
 		try {
 			variableT = diagram.getVariable("T");
 			variableD = diagram.getVariable("D");
@@ -590,7 +685,6 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 		}
 
 		try {
-			evi.addFinding(diagram, nameVariable, state);
 			variableElimination.setPostResolutionEvidence(evi.getFindings());
 			HashMap<Variable, TablePotential> aPosterioriProbabilities = null;
 			try {
@@ -607,19 +701,12 @@ public void testAPrioriProbabilitiesProbNetXY() throws Exception {
 			checkProbabilityPotential(aPosterioriProbabilities, variableT, t);
 			checkUtilityPotential(aPosterioriProbabilities, variableU1, u1);
 			checkUtilityPotential(aPosterioriProbabilities, variableU2, u2);
-		} catch (InvalidStateException e) {
-			// 
-			e.printStackTrace();
 		} catch (IncompatibleEvidenceException e) {
 			// 
 			e.printStackTrace();
-		} catch (ProbNodeNotFoundException e) {
-			// 			e.printStackTrace();
 		}
 
 	}
-
-
 
 
 				private void checkUtilityPotential(

@@ -261,6 +261,7 @@ implements UsesVariable {
 				addNewPotentials = true;
 			}
 			else{
+			
 				posteriorUtility = newPotentials.utilityPotential;
 			}
 			//}
