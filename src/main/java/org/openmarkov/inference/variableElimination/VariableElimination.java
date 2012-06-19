@@ -39,7 +39,6 @@ import org.openmarkov.core.model.network.type.BayesianNetworkType;
 import org.openmarkov.core.model.network.type.InfluenceDiagramType;
 import org.openmarkov.core.model.network.type.NetworkType;
 import org.openmarkov.inference.heuristic.simpleElimination.SimpleElimination;
-import org.openmarkov.inference.variableElimination.VariableElimination.InferencePurpose;
 import org.openmarkov.inference.variableElimination.action.CRemoveChanceNodeVEEdit;
 import org.openmarkov.inference.variableElimination.action.CRemoveDecisionNodeVEEdit;
 import org.openmarkov.inference.variableElimination.action.CRemoveNodeVEEdit;
@@ -178,14 +177,14 @@ public class VariableElimination extends InferenceAlgorithm {
 	}
 
 	private void initializeEvidences() {
-		// TODO Auto-generated method stub
+
 		setPreResolutionEvidence(new ArrayList<Finding>());
 		setPostResolutionEvidence(new ArrayList<Finding>());
 	}
 
 	private void setInferenceStateAndInitializeStructures(
 			InferenceState state) {
-		// TODO Auto-generated method stub
+
 		inferenceState = state;
 		switch(state){
 		case PRERESOLUTION:
@@ -233,13 +232,13 @@ public class VariableElimination extends InferenceAlgorithm {
 			try {
 				auxNet = BasicOperations.removeSuperValueNodes(network,false,true,includeUtilities,utilityVariable);
 			} catch (NotEnoughMemoryException e) {
-				// TODO Auto-generated catch block
+
 				e.printStackTrace();
 			} catch (NodeNotFoundException e) {
-				// TODO Auto-generated catch block
+
 				e.printStackTrace();
 			} catch (ProbNodeNotFoundException e) {
-				// TODO Auto-generated catch block
+ 
 				e.printStackTrace();
 			}
 			
@@ -329,33 +328,27 @@ public class VariableElimination extends InferenceAlgorithm {
 				try {
 					reducedProbNet = BasicOperations.removeSuperValueNodes (probNet, false, true,true,null);
 				} catch (NotEnoughMemoryException e) {
-					// TODO Auto-generated catch block
+
 					e.printStackTrace();
 				} catch (NodeNotFoundException e) {
-					// TODO Auto-generated catch block
+
 					e.printStackTrace();
 				} catch (ProbNodeNotFoundException e) {
-					// TODO Auto-generated catch block
+
 					e.printStackTrace();
 				}
 	            
 	            try {
-					//performInference(reducedProbNet,reducedProbNet.getChanceAndDecisionVariables());
 	            	globalUtility = performInference(reducedProbNet,InferencePurpose.STRATEGY_AND_MEU,new ArrayList<Variable>(),new EvidenceCase(getPreResolutionEvidence()));
 				} catch (DoEditException e) {
-					// TODO Auto-generated catch block
 					e.printStackTrace();
 				} catch (ConstraintViolationException e) {
-					// TODO Auto-generated catch block
 					e.printStackTrace();
 				} catch (CanNotDoEditException e) {
-					// TODO Auto-generated catch block
 					e.printStackTrace();
 				} catch (NonProjectablePotentialException e) {
-					// TODO Auto-generated catch block
 					e.printStackTrace();
 				} catch (NormalizeNullVectorException e) {
-					// TODO Auto-generated catch block
 					e.printStackTrace();
 				}
 	            inferenceState = InferenceState.POSTRESOLUTION;
@@ -569,16 +562,12 @@ public class VariableElimination extends InferenceAlgorithm {
 		try {
 			pNESupport.doEdit (edit);
 		} catch (NotEnoughMemoryException e) {
-			// TODO Auto-generated catch block
 			e.printStackTrace();
 		} catch (DoEditException e) {
-			// TODO Auto-generated catch block
 			e.printStackTrace();
 		} catch (NonProjectablePotentialException e) {
-			// TODO Auto-generated catch block
 			e.printStackTrace();
 		} catch (WrongCriterionException e) {
-			// TODO Auto-generated catch block
 			e.printStackTrace();
 		}
 		if (nodeType==NodeType.DECISION){
@@ -652,19 +641,14 @@ public class VariableElimination extends InferenceAlgorithm {
 		try {
 			probs = getIndividualProbabilitiesAndUtilitiesAfterFirstPrune(probNet,variablesOfInterest);
 		} catch (DoEditException e) {
-			// TODO Auto-generated catch block
 			e.printStackTrace();
 		} catch (ConstraintViolationException e) {
-			// TODO Auto-generated catch block
 			e.printStackTrace();
 		} catch (CanNotDoEditException e) {
-			// TODO Auto-generated catch block
 			e.printStackTrace();
 		} catch (NotEvaluableNetworkException e) {
-			// TODO Auto-generated catch block
 			e.printStackTrace();
 		} catch (NonProjectablePotentialException e) {
-			// TODO Auto-generated catch block
 			e.printStackTrace();
 		} catch (NormalizeNullVectorException e) {
 			throw new IncompatibleEvidenceException(e.getMessage());
@@ -684,8 +668,6 @@ public class VariableElimination extends InferenceAlgorithm {
     	evidence = new EvidenceCase(getPostResolutionEvidence());
 		
 	 	HashMap<Variable, TablePotential> probs = null;
-        // Variables of interest not observed
-        //TODO implement it by adding unobserved variables to list
         ArrayList<Variable> unobservedVariablesOfInterest = new ArrayList<Variable>(variablesOfInterest);
         unobservedVariablesOfInterest.removeAll (getVariables(getPostResolutionEvidence()));
         // Prune the nodes that are barren for all the queries
@@ -693,26 +675,20 @@ public class VariableElimination extends InferenceAlgorithm {
         	prunedNet = ProbNetOperations.getPruned (postResolutionProbNet, unobservedVariablesOfInterest, evidence);
         }
         else{
-        	// TODO Study how to prune the network when it is an influence diagram
         	prunedNet = postResolutionProbNet;
         }
         
         try {
 			probs = getIndividualProbabilitiesAndUtilitiesAfterFirstPrune (prunedNet, variablesOfInterest);
 		} catch (DoEditException e) {
-			// TODO Auto-generated catch block
 			e.printStackTrace();
 		} catch (ConstraintViolationException e) {
-			// TODO Auto-generated catch block
 			e.printStackTrace();
 		} catch (CanNotDoEditException e) {
-			// TODO Auto-generated catch block
 			e.printStackTrace();
 		} catch (NotEvaluableNetworkException e) {
-			// TODO Auto-generated catch block
 			e.printStackTrace();
 		} catch (NonProjectablePotentialException e) {
-			// TODO Auto-generated catch block
 			e.printStackTrace();
 		}
         return probs;
@@ -821,7 +797,7 @@ public class VariableElimination extends InferenceAlgorithm {
      */
     private void checkIfEvidenceIsCompatible(ProbNet net,
 			EvidenceCase evidence) throws NotEnoughMemoryException, DoEditException, ConstraintViolationException, CanNotDoEditException, NonProjectablePotentialException, IncompatibleEvidenceException, NormalizeNullVectorException {
-		TablePotential pot = getJointProbabilityOrUtility(net,InferencePurpose.POSTERIOR_PROB,evidence.getVariables(),new EvidenceCase());// TODO Auto-generated method stub
+		TablePotential pot = getJointProbabilityOrUtility(net,InferencePurpose.POSTERIOR_PROB,evidence.getVariables(),new EvidenceCase());
 		if (pot.getValue(evidence)<=0.0){
 			throw new IncompatibleEvidenceException("The probability of the introduced evidence is 0.0");
 		}
@@ -929,7 +905,6 @@ public class VariableElimination extends InferenceAlgorithm {
     		try {
 				resolveNetworkIfThereAreDecisionsWithoutPolicy();
 			} catch (WrongCriterionException e) {
-				// TODO Auto-generated catch block
 				e.printStackTrace();
 			}
     		setInferenceStateAndInitializeStructures(InferenceState.POSTRESOLUTION);
@@ -939,7 +914,6 @@ public class VariableElimination extends InferenceAlgorithm {
 	try {
 		jointProbability = performInference(net,purpose,queryVariables,evidence);
 	} catch (WrongCriterionException e) {
-		// TODO Auto-generated catch block
 		e.printStackTrace();
 	}
        return jointProbability;

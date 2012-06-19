@@ -11,9 +11,6 @@ package org.openmarkov.inference.variableElimination;
 
 /** @author mluque */
 import static org.junit.Assert.*;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.fail;
 
 import java.io.FileNotFoundException;
 import java.io.IOException;
@@ -30,7 +27,6 @@ import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.ParserException;
 import org.openmarkov.core.exception.ProbNodeNotFoundException;
 import org.openmarkov.core.model.network.EvidenceCase;
-import org.openmarkov.core.model.network.Finding;
 import org.openmarkov.core.model.network.NetsFactory;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;
@@ -62,9 +58,6 @@ public class VariableEliminationTests {
 	@Before
 	public void setUp() throws Exception {
 
-		ProbNet prob;
-
-		prob = new ProbNet();
 		probNetXY = NetsFactory.createBayesianNetworkXY(prevalence,
 				sensitivity, specificity);
 		probNetABC = NetsFactory.createBayesianNetworkABC();
@@ -589,12 +582,7 @@ public class VariableEliminationTests {
 			IOException, ParserException, ProbNodeNotFoundException,
 			ConstraintViolationException, NotEvaluableNetworkException {
 		ProbNet diagram;
-		Variable variableX = null;
-		Variable variableY = null;
-		Variable variableT = null;
-		Variable variableD = null;
-		Variable variableU1 = null;
-		Variable variableU2 = null;
+
 
 		diagram = iDDecisionTestProblemWithoutSV;
 
@@ -649,7 +637,6 @@ public class VariableEliminationTests {
 			e.printStackTrace();
 		}
 
-		// TODO Study how to treat constant potentials
 		// checkPosteriorProbsAndUtilitiesEvidenceDecisionTestProblem(variableElimination,diagram,evi,1.0,1.0,0.0,1.0,1.0,80.0,-2.0);
 
 	}
@@ -663,13 +650,10 @@ public class VariableEliminationTests {
 		try {
 			evi.addFinding(diagram, nameVariable, state);
 		} catch (ProbNodeNotFoundException e) {
-			// TODO Auto-generated catch block
 			e.printStackTrace();
 		} catch (InvalidStateException e) {
-			// TODO Auto-generated catch block
 			e.printStackTrace();
 		} catch (IncompatibleEvidenceException e) {
-			// TODO Auto-generated catch block
 			e.printStackTrace();
 		}
 		checkPosteriorProbsAndUtilitiesEvidenceDecisionTestProblem(
