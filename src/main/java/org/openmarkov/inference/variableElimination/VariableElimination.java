@@ -341,7 +341,7 @@ public class VariableElimination extends InferenceAlgorithm {
 	            
 	            try {
 					//performInference(reducedProbNet,reducedProbNet.getChanceAndDecisionVariables());
-	            	performInference(reducedProbNet,InferencePurpose.STRATEGY_AND_MEU,new ArrayList<Variable>(),new EvidenceCase(getPreResolutionEvidence()));
+	            	globalUtility = performInference(reducedProbNet,InferencePurpose.STRATEGY_AND_MEU,new ArrayList<Variable>(),new EvidenceCase(getPreResolutionEvidence()));
 				} catch (DoEditException e) {
 					// TODO Auto-generated catch block
 					e.printStackTrace();
@@ -391,6 +391,7 @@ public class VariableElimination extends InferenceAlgorithm {
 		int numVariablesToEliminate;
 		int numVariablesEliminated;
 		boolean isLastVariable;
+		ArrayList<TablePotential> constantPotentials;
 
 		switch (inferenceState) {
 		case PRERESOLUTION:
@@ -416,7 +417,7 @@ public class VariableElimination extends InferenceAlgorithm {
 		projectedTablePotentials = prunedProbNet
 				.tableProjectPotentials(evidence);
 
-		removeConstantPotentials(projectedTablePotentials, purpose);
+		constantPotentials = removeConstantPotentials(projectedTablePotentials, purpose);
 		markovNetworkInference = new MarkovDecisionNetwork(network,
 				projectedTablePotentials);
 
@@ -453,7 +454,7 @@ public class VariableElimination extends InferenceAlgorithm {
 		while (variableToDelete != null) {
 			isLastVariable = (numVariablesEliminated + 1 == numVariablesToEliminate);
 			utilFromElim = eliminateVariable(variableToDelete, purpose, isLastVariable,
-					markovNetworkInference);
+					markovNetworkInference,constantPotentials);
 			numVariablesEliminated = numVariablesEliminated + 1;
 			variableToDelete = heuristic.getVariableToDelete();
 		}
@@ -461,6 +462,7 @@ public class VariableElimination extends InferenceAlgorithm {
 		// removes the heuristic from pNESupport
 		markovNetworkInference.getPNESupport().removeUndoableEditListener(
 				heuristic);
+		
 		
 		if (inferenceState == InferenceState.POSTRESOLUTION) {
 			ArrayList<Potential> remainingPotentials = markovNetworkInference
@@ -475,15 +477,19 @@ public class VariableElimination extends InferenceAlgorithm {
 				} catch (NormalizeNullVectorException e) {
 					throw new IncompatibleEvidenceException("Incompatible Evidence");
 				}
-			} else {// POSTERIOR_UTIL
+			} 
+		}
+		
+		if ((purpose == InferencePurpose.POSTERIOR_UTIL)||
+				(purpose == InferencePurpose.STRATEGY_AND_MEU)) {
 				ArrayList<Potential> utilityPotentials;
-				utilityPotentials = new ArrayList();
+				utilityPotentials = new ArrayList<Potential>();
 				utilityPotentials.addAll(markovNetworkInference.getPotentialsRole(PotentialRole.UTILITY));
-				utilityPotentials.add(utilFromElim);
+				if (utilFromElim!=null){
+					utilityPotentials.add(utilFromElim);
+				}
+				utilityPotentials.addAll(getUtilityPotentials(constantPotentials));
 				posteriorProbOrUtil = DiscretePotentialOperations.sum(utilityPotentials);
-				//posteriorProbOrUtil = utilFromElim;
-
-			}
 		}
 		
 		return posteriorProbOrUtil;
@@ -492,6 +498,24 @@ public class VariableElimination extends InferenceAlgorithm {
 		           
 
 	
+	/**
+	 * @param potentials
+	 * @return The list of utility potentials from a list of potentials
+	 */
+	private ArrayList<TablePotential> getUtilityPotentials(
+			ArrayList<TablePotential> potentials) {
+		ArrayList<TablePotential> utilities;
+		
+		utilities = new ArrayList<TablePotential>();
+		for (TablePotential potential : potentials){
+			if (potential.getPotentialRole()==PotentialRole.UTILITY){
+				utilities.add(potential);
+			}
+		}
+		return utilities;
+	}
+
+
 	/**
 	 * Removes those potentials have a variable that does not appear in the network. 
 	 * @param prunedProbNet
@@ -521,7 +545,7 @@ public class VariableElimination extends InferenceAlgorithm {
 
 
 	private TablePotential eliminateVariable(Variable variableToDelete, InferencePurpose purpose,boolean isLastVariable,
-			ProbNet markovNetworkInference) throws NotEnoughMemoryException, IncompatibleEvidenceException {
+			ProbNet markovNetworkInference, ArrayList<TablePotential> constantPotentials) throws NotEnoughMemoryException, IncompatibleEvidenceException {
         
     	NodeType nodeType;
         CRemoveNodeVEEdit edit = null;
@@ -530,12 +554,12 @@ public class VariableElimination extends InferenceAlgorithm {
         
         switch (nodeType){
         case CHANCE:
-        	 edit = new CRemoveChanceNodeVEEdit (markovNetworkInference,purpose,
+        	 edit = new CRemoveChanceNodeVEEdit (markovNetworkInference,constantPotentials,purpose,
                      variableToDelete, this,
                      isLastVariable,inferenceState);
     		break;
         case DECISION:
-        	 edit = new CRemoveDecisionNodeVEEdit (markovNetworkInference,purpose,
+        	 edit = new CRemoveDecisionNodeVEEdit (markovNetworkInference,constantPotentials,purpose,
                      variableToDelete, this,
                      isLastVariable,inferenceState);
         	 break;
@@ -926,30 +950,80 @@ public class VariableElimination extends InferenceAlgorithm {
      * Removes constant potentials (only have one value in attribute values)
      * @param projectedTablePotentials
      * @param purpose 
+     * @return A list of constant potentials removed from projectedTablePotentials
      * @throws IncompatibleEvidenceException 
      */
-    // TODO Review for Influence Diagrams
-    private void removeConstantPotentials (Collection<TablePotential> projectedTablePotentials, InferencePurpose purpose)
-        throws IncompatibleEvidenceException
-    {
-        ArrayList<TablePotential> toRemovePotentials = new ArrayList<TablePotential> ();
-        for (TablePotential potential : projectedTablePotentials)
-        {
-        	if (purpose==InferencePurpose.POSTERIOR_PROB){
-	        	if ((potential.getVariables().size()==0)&&(potential.values[0]==0.0)){
-	        		throw new IncompatibleEvidenceException("Incompatible Evidence");
-	        	}
-	            if (potential.values.length == 1)
-	            {
-	            	toRemovePotentials.add (potential);
-	       	
-	            }
-        	}
-        }
-        for (TablePotential potential : toRemovePotentials)
-        {
-            projectedTablePotentials.remove (potential);
-        }
-    }
+	private ArrayList<TablePotential> removeConstantPotentials(
+			Collection<TablePotential> projectedTablePotentials,
+			InferencePurpose purpose) throws IncompatibleEvidenceException {
+		ArrayList<TablePotential> constantPotentials;
+		boolean addToConstantPotentials;
+		boolean includeInMDN;
+		ArrayList<TablePotential> toRemove;
+
+		constantPotentials = new ArrayList<TablePotential>();
+
+		toRemove = new ArrayList<TablePotential>();
+		for (TablePotential potential : projectedTablePotentials) {
+			addToConstantPotentials = checkIfAddToConstantPotentials(potential);
+			includeInMDN = checkIfIncludeInMarkovDecisionNetwork(potential);
+			if (addToConstantPotentials){
+				constantPotentials.add(potential);
+			}
+			if (!includeInMDN){
+				toRemove.add(potential);
+			}
+		}
+		for (TablePotential potential: toRemove){
+			projectedTablePotentials.remove(potential);
+		}
+		
+		return constantPotentials;
+	}
+
+
+	/**
+	 * @param potential
+	 * @return True if and only if the potential has to be added to the list of constant potentials.
+	 * It also detects 0 in probability potentials and then throws IncompatibleEvidenceException
+	 * @throws IncompatibleEvidenceException
+	 */
+	public static boolean checkIfAddToConstantPotentials(
+			TablePotential potential) throws IncompatibleEvidenceException {
+		PotentialRole role;
+		boolean addPotential;
+
+		if (potential != null) {
+			role = potential.getPotentialRole();
+			addPotential = false;
+			int sizeVariables = potential.getVariables().size();
+			if (role != PotentialRole.UTILITY) {
+				if ((sizeVariables == 0) && (potential.values[0] == 0.0)) {
+					throw new IncompatibleEvidenceException(
+							"Incompatible Evidence");
+				}
+				addPotential = false;
+			} else {
+				addPotential = (sizeVariables == 0);
+			}
+		} else {
+			addPotential = false;
+		}
+		return addPotential;
+
+	}
+	
+	/**
+	 * @param potential
+	 * @return True if and only if the potential has to be added to the list of constant potentials.
+	 * It also detects 0 in probability potentials and then throws IncompatibleEvidenceException
+	 * @throws IncompatibleEvidenceException
+	 */
+	public static boolean checkIfIncludeInMarkovDecisionNetwork(TablePotential potential) {
+		
+		return ((potential!=null)&&(potential.getVariables().size()>0));
+		
+	}
+
 
 }

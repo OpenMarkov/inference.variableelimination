@@ -1,6 +1,7 @@
 package org.openmarkov.inference.variableElimination.action;
 
 import java.util.ArrayList;
+import java.util.Collection;
 
 import org.openmarkov.core.action.AddLinkEdit;
 import org.openmarkov.core.action.AddPotentialEdit;
@@ -9,6 +10,7 @@ import org.openmarkov.core.action.RemoveLinkEdit;
 import org.openmarkov.core.action.RemoveNodeEdit;
 import org.openmarkov.core.action.RemovePotentialEdit;
 import org.openmarkov.core.action.UsesVariable;
+import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.NotEnoughMemoryException;
 import org.openmarkov.core.exception.PotentialOperationException;
 import org.openmarkov.core.model.graph.Node;
@@ -71,6 +73,15 @@ implements UsesVariable {
 
 	private TablePotential posteriorUtility;
 
+	/**
+	 * List of constant potentials used in the inference.
+	 * Probability constant potentials are always removed and not included in this list. They are useful
+	 * to detect IncompatibleEvidenceException (constant 0.0)
+	 * Utility constant potential are stored in this list to simplify the management of this kind of potentials
+	 * instead of storing them in the MarkovDecisionNetwork.
+	 */
+	private ArrayList<TablePotential> constantPotentials;
+
 
 	public TablePotential getPosteriorUtility() {
 		return posteriorUtility;
@@ -127,21 +138,53 @@ implements UsesVariable {
 			return array;
 		}
 		
+		
+		
+			
+		/**
+		 * Removes constant potentials (only have one value in attribute values)
+		 * 
+		 * @throws IncompatibleEvidenceException
+		 */
+		public void removeConstantPotentials()
+				throws IncompatibleEvidenceException {
+			boolean addToConstantPotentials;
+			boolean includeInMDN;
+			ArrayList<TablePotential> toRemove;
+
+			// Probability potential
+			includeInMDN = VariableElimination
+					.checkIfIncludeInMarkovDecisionNetwork(probabilityPotential);
+			if (!includeInMDN) {
+				probabilityPotential = null;
+			}
+
+			// Utility potential
+			addToConstantPotentials = VariableElimination
+					.checkIfAddToConstantPotentials(utilityPotential);
+			includeInMDN = VariableElimination
+					.checkIfIncludeInMarkovDecisionNetwork(utilityPotential);
+			if (addToConstantPotentials) {
+				constantPotentials.add(utilityPotential);
+			}
+			if (!includeInMDN) {
+				utilityPotential = null;
+			}
+
+		}
+
 	}
 	
 
-	
-
-	public CRemoveNodeVEEdit(ProbNet probNet, InferencePurpose purpose, Variable variableToDelete, VariableElimination varElimination, Class class1,boolean isLastVariable,InferenceState inferenceState) {
+	public CRemoveNodeVEEdit(ProbNet probNet, ArrayList<TablePotential> constantPotentials,InferencePurpose purpose, Variable variableToDelete, VariableElimination varElimination, Class class1,boolean isLastVariable,InferenceState inferenceState) {
 		super(probNet);
 		this.variable = variableToDelete;
 		this.nodeType = probNet.getProbNode(variable).getNodeType();
-		//this.varElimination = varElimination;
 		this.logger= Logger.getLogger(class1);
 		this.isLastVariable = isLastVariable;
 		this.inferenceState = inferenceState;
 		inferencePurpose = purpose;
-		// TODO Auto-generated constructor stub
+		this.constantPotentials = constantPotentials;
 	}
 	
 	public void undo() {
@@ -167,35 +210,7 @@ implements UsesVariable {
 		parents = node.getParents();
 		children = node.getChildren();
 		siblings = node.getSiblings();
-		
-		// collect potentials of this node ...
-	//	ArrayList<Potential> potentialsContainingVariable = 
-		//	probNet.extractPotentials(variable);
-		
-		/*TablePotential normalizedProbPotential = null;
-		
-		ArrayList<Variable> variablesToKeep;
-		// Gets all the potentials that depend on variableToDelete. 
-		ArrayList<Potential> probPotentialsVariable = (ArrayList<Potential>)
-			probNet.getProbPotentials(variable);
-		ArrayList<Potential> utilityPotentialsVariable = (ArrayList<Potential>)
-			probNet.getUtilityPotentials(variable);
-		
-		Potential utilityPotential = 
-			calculateUtilityPotential(utilityPotentialsVariable);
-		
-		ArrayList<Potential> utilityPotentials = probNet.getPotentialsRole(PotentialRole.UTILITY);
-		
-		// Remove the variable from the graph:
-		// 1. Remove chance potentials
-		ProbNode nodeToDelete = probNet.getProbNode(variable);
-		
-		RemoveSeveralPotentialsEdit removeSeveralPotentials = 
-			new RemoveSeveralPotentialsEdit(probNet, probPotentialsVariable);
-		// 2. Remove utility potentials
-		removeSeveralPotentials.addPotentials(utilityPotentialsVariable);
-		edits.add(removeSeveralPotentials);*/
-		
+				
 		ArrayList<Potential> probPotentialsVariable = (ArrayList<Potential>)
 				probNet.getProbPotentials(variable);
 		ArrayList<Potential> utilityPotentialsVariable = (ArrayList<Potential>)
@@ -245,6 +260,13 @@ implements UsesVariable {
 		// add edit to remove the variable
 		addEdit(new RemoveNodeEdit(probNet, variable));
 		
+		//TODO Study if Compound edits have to catch the IncompatibleEvidenceException
+		try {
+			newPotentials.removeConstantPotentials();
+		} catch (IncompatibleEvidenceException e) {
+			e.printStackTrace();
+		}
+		
 		boolean addNewPotentials;
 		addNewPotentials = false;
 		if (inferenceState==InferenceState.PRERESOLUTION){
@@ -253,7 +275,7 @@ implements UsesVariable {
 				addNewPotentials = true;
 			}
 			else{
-				globalUtility = newPotentials.utilityPotential;
+				//globalUtility = newPotentials.utilityPotential;
 			}
 		}
 		else{//POSTRESOLUTION
@@ -261,13 +283,8 @@ implements UsesVariable {
 				addNewPotentials = true;
 			}
 			else{
-			
 				posteriorUtility = newPotentials.utilityPotential;
 			}
-			//}
-			//else{
-			//	posteriorUtility = newPotentials.utilityPotential;
-			//}
 		}
 		
 		if (addNewPotentials){
@@ -275,11 +292,7 @@ implements UsesVariable {
 			for (Potential newPotential:newPotentials.getListOfProbAndUtilityPotentials()){
 				edits.add(new AddPotentialEdit(probNet, newPotential));
 			}
-		
 		}
-		//addEditsUtilityPotentials();
-				
-		
 		
 	}
 	

@@ -23,16 +23,16 @@ import org.openmarkov.inference.variableElimination.VariableElimination.Inferenc
 public class CRemoveChanceNodeVEEdit extends CRemoveNodeVEEdit {
 	
 	
-	public CRemoveChanceNodeVEEdit(ProbNet probNet,InferencePurpose purpose, 
+	public CRemoveChanceNodeVEEdit(ProbNet probNet,ArrayList<TablePotential> constantPotentials,InferencePurpose purpose, 
 			Variable variableToDelete, VariableElimination varElimination,boolean isLastVariable,InferenceState inferenceState) {
-		super(probNet,purpose,variableToDelete,varElimination,CRemoveChanceNodeVEEdit.class,isLastVariable,inferenceState);
+		super(probNet,constantPotentials,purpose,variableToDelete,varElimination,CRemoveChanceNodeVEEdit.class,isLastVariable,inferenceState);
 	
 	}
 
 	
-	public CRemoveChanceNodeVEEdit(ProbNet probNet,InferencePurpose purpose, 
+	public CRemoveChanceNodeVEEdit(ProbNet probNet,ArrayList<TablePotential> constantPotentials,InferencePurpose purpose, 
 			Variable variableToDelete, VariableElimination varElimination,InferenceState inferenceState) {
-		this(probNet,purpose,variableToDelete,varElimination,false,inferenceState);
+		this(probNet,constantPotentials,purpose,variableToDelete,varElimination,false,inferenceState);
 	
 	}
 
