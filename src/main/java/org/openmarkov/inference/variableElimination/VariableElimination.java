@@ -408,7 +408,9 @@ public class VariableElimination extends InferenceAlgorithm {
 		// the potentials of the ProbNet according to the evidence
 		// potentials have been projected while pruning
 		posteriorProbOrUtil = null;
-		removeUniformPotentials(prunedProbNet);
+		if (purpose == InferencePurpose.POSTERIOR_PROB){
+			removeUniformPotentials(prunedProbNet);
+		}
 		projectedTablePotentials = prunedProbNet
 				.tableProjectPotentials(evidence);
 
@@ -487,12 +489,46 @@ public class VariableElimination extends InferenceAlgorithm {
 				posteriorProbOrUtil = DiscretePotentialOperations.sum(utilityPotentials);
 		}
 		
+		if (purpose == InferencePurpose.STRATEGY_AND_MEU){
+			completeStrategyWithUniformPoliciesIfNecessary();
+		}
+		
 		return posteriorProbOrUtil;
 
 }
 		           
 
 	
+	/**
+	 * Review the strategy to see if there are any decision whose policy is null, and then a uniform policy is assigned.
+	 */
+	private void completeStrategyWithUniformPoliciesIfNecessary() {
+		
+		for (Variable decision : probNet.getVariables(NodeType.DECISION)){
+			if (this.getCurrentPolicy(decision)==null){
+				ArrayList<Variable> variables;
+				variables = new ArrayList<Variable>();
+				variables.add(decision);
+				for (Node node: probNet.getProbNode(decision).getNode().getParents()){
+					try {
+						variables.add(probNet.getProbNode(node).getVariable());
+					} catch (ProbNodeNotFoundException e) {
+						// TODO Auto-generated catch block
+						e.printStackTrace();
+					}
+				}
+				try {
+					strategy.put(decision, new TablePotential(variables,PotentialRole.CONDITIONAL_PROBABILITY));
+				} catch (NotEnoughMemoryException e) {
+					// TODO Auto-generated catch block
+					e.printStackTrace();
+				}
+			}
+		}
+		
+	}
+
+
 	/**
 	 * @param prunedProbNet
 	 * Eliminates Uniform potentials, because they are unnecessary for the inference
@@ -503,7 +539,7 @@ public class VariableElimination extends InferenceAlgorithm {
 		for (ProbNode node:probNodes){
 			ArrayList<Potential> potentials = node.getPotentials();
 			for (Potential potential: potentials){
-				if (potential.getPotentialType() == PotentialType.UNIFORM){
+				if ((potential.getPotentialType() == PotentialType.UNIFORM)&&(potential.getPotentialRole()!=PotentialRole.UTILITY)){
 					node.removePotential(potential);
 				}
 			}
