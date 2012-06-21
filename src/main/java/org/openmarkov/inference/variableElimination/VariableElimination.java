@@ -33,6 +33,7 @@ import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.constraint.PNConstraint;
 import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.PotentialRole;
+import org.openmarkov.core.model.network.potential.PotentialType;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
 import org.openmarkov.core.model.network.type.BayesianNetworkType;
@@ -407,6 +408,7 @@ public class VariableElimination extends InferenceAlgorithm {
 		// the potentials of the ProbNet according to the evidence
 		// potentials have been projected while pruning
 		posteriorProbOrUtil = null;
+		removeUniformPotentials(prunedProbNet);
 		projectedTablePotentials = prunedProbNet
 				.tableProjectPotentials(evidence);
 
@@ -491,6 +493,25 @@ public class VariableElimination extends InferenceAlgorithm {
 		           
 
 	
+	/**
+	 * @param prunedProbNet
+	 * Eliminates Uniform potentials, because they are unnecessary for the inference
+	 */
+	private void removeUniformPotentials(ProbNet prunedProbNet) {
+		ArrayList<ProbNode> probNodes = prunedProbNet.getProbNodes();
+		
+		for (ProbNode node:probNodes){
+			ArrayList<Potential> potentials = node.getPotentials();
+			for (Potential potential: potentials){
+				if (potential.getPotentialType() == PotentialType.UNIFORM){
+					node.removePotential(potential);
+				}
+			}
+		}
+		
+	}
+
+
 	/**
 	 * @param potentials
 	 * @return The list of utility potentials from a list of potentials
