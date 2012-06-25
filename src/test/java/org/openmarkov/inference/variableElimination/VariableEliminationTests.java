@@ -182,7 +182,7 @@ public class VariableEliminationTests {
 		EvidenceCase evidence1 = new EvidenceCase();
 		evidence1.addFinding(peque, "A", "absent");
 		HashMap<Variable, TablePotential> aAbsentProbabilities;
-		elimination.setPostResolutionEvidence(evidence1.getFindings());
+		elimination.setPostResolutionEvidence(evidence1);
 		try {
 			aAbsentProbabilities = elimination.getProbsAndUtilities();
 			TablePotential A = (TablePotential) aAbsentProbabilities
@@ -208,7 +208,7 @@ public class VariableEliminationTests {
 		evidence2.addFinding(peque, "A", "present");
 		HashMap<Variable, TablePotential> aPresentProbabilities;
 		VariableElimination elimination3 = new VariableElimination(peque);
-		elimination3.setPostResolutionEvidence(evidence2.getFindings());
+		elimination3.setPostResolutionEvidence(evidence2);
 		try {
 			aPresentProbabilities = elimination3.getProbsAndUtilities();
 			TablePotential A = (TablePotential) aPresentProbabilities
@@ -269,7 +269,7 @@ public class VariableEliminationTests {
 		EvidenceCase evidence1 = new EvidenceCase();
 		evidence1.addFinding(peque, "Y", "positive");
 		HashMap<Variable, TablePotential> yPositiveProbabilities;
-		elimination.setPostResolutionEvidence(evidence1.getFindings());
+		elimination.setPostResolutionEvidence(evidence1);
 		try {
 			yPositiveProbabilities = elimination.getProbsAndUtilities();
 			TablePotential X = (TablePotential) yPositiveProbabilities
@@ -691,7 +691,7 @@ public class VariableEliminationTests {
 		}
 
 		try {
-			variableElimination.setPostResolutionEvidence(evi.getFindings());
+			variableElimination.setPostResolutionEvidence(evi);
 			HashMap<Variable, TablePotential> aPosterioriProbabilities = null;
 			try {
 				aPosterioriProbabilities = variableElimination

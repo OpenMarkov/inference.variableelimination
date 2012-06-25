@@ -178,9 +178,8 @@ public class VariableElimination extends InferenceAlgorithm {
 	}
 
 	private void initializeEvidences() {
-
-		setPreResolutionEvidence(new ArrayList<Finding>());
-		setPostResolutionEvidence(new ArrayList<Finding>());
+		setPreResolutionEvidence(new EvidenceCase());
+		setPostResolutionEvidence(new EvidenceCase());
 	}
 
 	private void setInferenceStateAndInitializeStructures(
@@ -726,7 +725,7 @@ public class VariableElimination extends InferenceAlgorithm {
 		
 	 	HashMap<Variable, TablePotential> probs = null;
         ArrayList<Variable> unobservedVariablesOfInterest = new ArrayList<Variable>(variablesOfInterest);
-        unobservedVariablesOfInterest.removeAll (getVariables(getPostResolutionEvidence()));
+        unobservedVariablesOfInterest.removeAll (getPostResolutionEvidence().getVariables());
         // Prune the nodes that are barren for all the queries
         if (hasOnlyChanceNodes(postResolutionProbNet)){
         	prunedNet = ProbNetOperations.getPruned (postResolutionProbNet, unobservedVariablesOfInterest, evidence);
