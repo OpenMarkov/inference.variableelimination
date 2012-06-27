@@ -341,7 +341,7 @@ public class VariableEliminationTests {
 			// Test optimal policy
 			Variable D = diagram.getVariable("D");
 			HashMap<Variable, TablePotential> optimalStrategy = variableElimination
-					.getStrategy();
+					.getOptimizedPolicies();
 			TablePotential policy = optimalStrategy.get(D);
 			assertNotNull(policy);
 
@@ -456,7 +456,7 @@ public class VariableEliminationTests {
 			variableT = diagram.getVariable("T");
 			variableD = diagram.getVariable("D");
 			HashMap<Variable, TablePotential> optimalStrategy = variableElimination
-					.getStrategy();
+					.getOptimizedPolicies();
 			TablePotential policyT = optimalStrategy.get(variableT);
 			TablePotential policyD = optimalStrategy.get(variableD);
 			assertNotNull(policyT);
@@ -761,7 +761,7 @@ public class VariableEliminationTests {
 			Variable T = diagram.getVariable("T");
 			Variable D = diagram.getVariable("D");
 			HashMap<Variable, TablePotential> optimalStrategy = variableElimination
-					.getStrategy();
+					.getOptimizedPolicies();
 			TablePotential policyT = optimalStrategy.get(T);
 			TablePotential policyD = optimalStrategy.get(D);
 			assertNotNull(policyT);
@@ -826,7 +826,7 @@ public class VariableEliminationTests {
 			// Test optimal policy
 			Variable D = diagram.getVariable("D");
 			HashMap<Variable, TablePotential> optimalStrategy = variableElimination
-					.getStrategy();
+					.getOptimizedPolicies();
 			TablePotential policy = optimalStrategy.get(D);
 			assertNotNull(policy);
 

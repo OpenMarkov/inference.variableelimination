@@ -202,7 +202,7 @@ public class VariableElimination extends InferenceAlgorithm {
 	
 
 	@Override
-	public HashMap<Variable, TablePotential> getStrategy()
+	public HashMap<Variable, TablePotential> getOptimizedPolicies()
 			throws NotEnoughMemoryException, IncompatibleEvidenceException,
 			NormalizeNullVectorException {
 		resolveNetworkIfPreResolutionState();
