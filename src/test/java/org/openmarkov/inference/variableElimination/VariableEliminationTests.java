@@ -853,12 +853,77 @@ public class VariableEliminationTests {
 		}
 	}
 	
-	
-	private void testPreAndPostResolutionEvidenceIDDecisionTestProblem() throws NotEvaluableNetworkException{
+	@Test
+	public void testPreAndPostResolutionEvidenceIDDecisionTestProblem() throws NotEvaluableNetworkException{
 		ProbNet diagram = iDDecisionTestProblemWithSV;
 
 		VariableElimination variableElimination = new VariableElimination(
 				diagram);
+		
+		
+		
+		try {
+			Variable variableT = diagram.getVariable("T");
+			Variable variableD = diagram.getVariable("D");
+			
+			EvidenceCase preResolutionEvidence = new EvidenceCase();
+			preResolutionEvidence.addFinding(diagram,"X","present");
+			variableElimination.setPreResolutionEvidence(preResolutionEvidence);
+			// test max expected utility
+			Double meuEvaluation = variableElimination.getGlobalUtility().values[0];
+			assertEquals(80.0, meuEvaluation, maxError);
+
+			// Test optimal policy
+			
+		/*	HashMap<Variable, TablePotential> optimalStrategy = variableElimination
+					.getOptimizedPolicies();
+			TablePotential policyT = optimalStrategy.get(variableT);
+			TablePotential policyD = optimalStrategy.get(variableD);
+			assertNotNull(policyT);
+			assertNotNull(policyD);
+
+			// Test the size of the domain of the policy of T
+			assertTrue(checkPolicy(policyT, variableT, 0));
+
+			// Test the size of the domain of the policy of D
+			assertTrue(checkPolicy(policyD, variableD, 2));
+
+			// Test the a priori case
+			HashMap<Variable, TablePotential> aPrioriProbabilities = variableElimination
+					.getProbsAndUtilities();*/
+			// Read the variables
+		/*	variableX = diagram.getVariable("X");
+			assertNotNull(variableX);
+			variableY = diagram.getVariable("Y");
+			assertNotNull(variableY);
+			variableU1 = diagram.getVariable("U1");
+			assertNotNull(variableU1);
+			variableU2 = diagram.getVariable("U2");
+			assertNotNull(variableU2);
+
+			checkProbabilityPotential(aPrioriProbabilities, variableX, 0.07);
+			checkProbabilityPotential(aPrioriProbabilities, variableY, 0.0916,
+					0.9084);
+			checkProbabilityPotential(aPrioriProbabilities, variableD, 0.0916);
+			checkProbabilityPotential(aPrioriProbabilities, variableT, 1.0);
+			checkUtilityPotential(aPrioriProbabilities, variableU1, 98.006);
+			checkUtilityPotential(aPrioriProbabilities, variableU2, -2.0);*/
+
+			// Test the expected utilities of the policy
+			// StrategyUtilities strategyUtilities =
+			// variableElimination.getUtilityTables();
+			// TablePotential policyUtilities =
+			// strategyUtilities.getUtilities(D);
+
+			// Test the optimal choice of the policy
+			// double[] truePolicy = {1.0, 0.0, 0.0, 1.0};
+
+			// assertTrue(areEquals(policy.getValues(),truePolicy));
+		} catch (Exception e) {
+			System.err.println(e.getMessage());
+			e.printStackTrace();
+			fail("Exception in testTrivial1");
+		}
 	}
 
 	private boolean areEquals(double[] v1, double[] v2) {
