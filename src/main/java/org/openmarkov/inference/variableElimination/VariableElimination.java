@@ -8,6 +8,7 @@ import org.openmarkov.core.inference.annotation.InferenceAnnotation;
 import org.openmarkov.core.exception.CanNotDoEditException;
 import org.openmarkov.core.exception.ConstraintViolationException;
 import org.openmarkov.core.exception.DoEditException;
+import org.openmarkov.core.exception.InvalidStateException;
 import org.openmarkov.core.exception.NoFindingException;
 import org.openmarkov.core.exception.NodeNotFoundException;
 import org.openmarkov.core.exception.NonProjectablePotentialException;
@@ -824,7 +825,13 @@ public class VariableElimination extends InferenceAlgorithm {
     	HashMap<Variable,TablePotential> individualProbabilities;
     	
     	individualProbabilities = new HashMap<Variable,TablePotential>();
-    	EvidenceCase evidence = new EvidenceCase(getPostResolutionEvidence());
+    	EvidenceCase evidence = new EvidenceCase(getPreResolutionEvidence());
+    	try {
+			evidence.addFindings(getPostResolutionEvidence().getFindings());
+		} catch (InvalidStateException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		}
     	boolean needToCheckIfEvidenceIsCompatible;
     	
     	needToCheckIfEvidenceIsCompatible = evidence.getFindings().size() == net.getChanceAndDecisionVariables().size();

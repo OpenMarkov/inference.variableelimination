@@ -852,6 +852,14 @@ public class VariableEliminationTests {
 			fail("Exception in testTrivial1");
 		}
 	}
+	
+	
+	private void testPreAndPostResolutionEvidenceIDDecisionTestProblem() throws NotEvaluableNetworkException{
+		ProbNet diagram = iDDecisionTestProblemWithSV;
+
+		VariableElimination variableElimination = new VariableElimination(
+				diagram);
+	}
 
 	private boolean areEquals(double[] v1, double[] v2) {
 		boolean areEquals = true;
