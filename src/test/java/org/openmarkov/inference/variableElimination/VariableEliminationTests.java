@@ -231,7 +231,7 @@ public class VariableEliminationTests {
 		
 		
 		@Test
-		public void testPreResolutionAPosterioriProbabilitiesProbNetABC() throws Exception {
+		public void testPreAndPostResolutionAPosterioriProbabilitiesProbNetABC() throws Exception {
 			// load a simple bayes net
 			ProbNet peque;
 			peque = probNetABC;
@@ -269,6 +269,47 @@ public class VariableEliminationTests {
 						+ e.getMessage());
 			}
 
+			EvidenceCase postEvidence = new EvidenceCase();
+			postEvidence.addFinding(peque, "B", "present");
+			elimination.setPostResolutionEvidence(postEvidence);
+			try {
+				aAbsentProbabilities = elimination.getProbsAndUtilities();
+				TablePotential A = (TablePotential) aAbsentProbabilities
+						.get(variableA);
+				assertEquals(0.0, A.values[0], maxError);
+				assertEquals(1.0, A.values[1], maxError);
+				TablePotential B = (TablePotential) aAbsentProbabilities
+						.get(variableB);
+				assertEquals(1.0, B.values[0], maxError);
+				assertEquals(0.0, B.values[1], maxError);
+				TablePotential C = (TablePotential) aAbsentProbabilities
+						.get(variableC);
+				assertEquals(0.71, C.values[0], maxError);
+				assertEquals(0.29, C.values[1], maxError);
+			} catch (Exception e) {
+				fail("testIndividualProbabilitiesEvidenceCase: variable A = absent."
+						+ " probabilities with peque.elv.\nException: "
+						+ e.getMessage());
+			}
+			
+			ArrayList<Variable> variablesOfInterest = new ArrayList<Variable>();
+			variablesOfInterest = new ArrayList<Variable>();
+			variablesOfInterest.add(variableC);
+			try {
+				aAbsentProbabilities = elimination.getProbsAndUtilities(variablesOfInterest);
+				TablePotential C = (TablePotential) aAbsentProbabilities
+						.get(variableC);
+				assertEquals(0.71, C.values[0], maxError);
+				assertEquals(0.29, C.values[1], maxError);
+			} catch (Exception e) {
+				fail("testIndividualProbabilitiesEvidenceCase: variable A = absent."
+						+ " probabilities with peque.elv.\nException: "
+						+ e.getMessage());
+			}
+			
+			
+			
+			
 			// A = present
 		/*	EvidenceCase evidence2 = new EvidenceCase();
 			evidence2.addFinding(peque, "A", "present");
