@@ -227,6 +227,72 @@ public class VariableEliminationTests {
 			fail("testIndividualProbabilitiesEvidenceCase: variable A = present"
 					+ ". probabilities with peque.elv");
 		}
+	}
+		
+		
+		@Test
+		public void testPreResolutionAPosterioriProbabilitiesProbNetABC() throws Exception {
+			// load a simple bayes net
+			ProbNet peque;
+			peque = probNetABC;
+
+			VariableElimination elimination = new VariableElimination(peque);
+			Variable variableA = peque.getVariable("A");
+			assertNotNull(variableA);
+			Variable variableB = peque.getVariable("B");
+			assertNotNull(variableB);
+			Variable variableC = peque.getVariable("C");
+			assertNotNull(variableC);
+
+			// A = absent
+			EvidenceCase evidence1 = new EvidenceCase();
+			evidence1.addFinding(peque, "A", "absent");
+			HashMap<Variable, TablePotential> aAbsentProbabilities;
+			elimination.setPreResolutionEvidence(evidence1);
+			try {
+				aAbsentProbabilities = elimination.getProbsAndUtilities();
+				TablePotential A = (TablePotential) aAbsentProbabilities
+						.get(variableA);
+				assertEquals(0.0, A.values[0], maxError);
+				assertEquals(1.0, A.values[1], maxError);
+				TablePotential B = (TablePotential) aAbsentProbabilities
+						.get(variableB);
+				assertEquals(0.3, B.values[0], maxError);
+				assertEquals(0.7, B.values[1], maxError);
+				TablePotential C = (TablePotential) aAbsentProbabilities
+						.get(variableC);
+				assertEquals(0.808, C.values[0], maxError);
+				assertEquals(0.192, C.values[1], maxError);
+			} catch (Exception e) {
+				fail("testIndividualProbabilitiesEvidenceCase: variable A = absent."
+						+ " probabilities with peque.elv.\nException: "
+						+ e.getMessage());
+			}
+
+			// A = present
+		/*	EvidenceCase evidence2 = new EvidenceCase();
+			evidence2.addFinding(peque, "A", "present");
+			HashMap<Variable, TablePotential> aPresentProbabilities;
+			VariableElimination elimination3 = new VariableElimination(peque);
+			elimination3.setPreResolutionEvidence(evidence2);
+			try {
+				aPresentProbabilities = elimination3.getProbsAndUtilities();
+				TablePotential A = (TablePotential) aPresentProbabilities
+						.get(variableA);
+				assertEquals(1.0, A.values[0], maxError);
+				assertEquals(0.0, A.values[1], maxError);
+				TablePotential B = (TablePotential) aPresentProbabilities
+						.get(variableB);
+				assertEquals(0.1, B.values[0], maxError);
+				assertEquals(0.9, B.values[1], maxError);
+				TablePotential C = (TablePotential) aPresentProbabilities
+						.get(variableC);
+				assertEquals(0.146, C.values[0], maxError);
+				assertEquals(0.854, C.values[1], maxError);
+			} catch (Exception e) {
+				fail("testIndividualProbabilitiesEvidenceCase: variable A = present"
+						+ ". probabilities with peque.elv");
+			}*/
 
 		// A = present
 		// Test when only we are interested in a subset of marginals

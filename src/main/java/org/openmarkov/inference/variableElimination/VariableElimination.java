@@ -718,21 +718,20 @@ public class VariableElimination extends InferenceAlgorithm {
 			ArrayList<Variable> variablesOfInterest)
 			throws NotEnoughMemoryException, IncompatibleEvidenceException,
 			NormalizeNullVectorException {
-		
-		EvidenceCase evidence;
+	
 		ProbNet prunedNet;
-    	
-    	evidence = new EvidenceCase(getPostResolutionEvidence());
-		
+	
 	 	HashMap<Variable, TablePotential> probs = null;
         ArrayList<Variable> unobservedVariablesOfInterest = new ArrayList<Variable>(variablesOfInterest);
         unobservedVariablesOfInterest.removeAll (getPostResolutionEvidence().getVariables());
         // Prune the nodes that are barren for all the queries
-        if (hasOnlyChanceNodes(postResolutionProbNet)){
-        	prunedNet = ProbNetOperations.getPruned (postResolutionProbNet, unobservedVariablesOfInterest, evidence);
+        if (hasOnlyChanceNodes(probNet)){
+        	EvidenceCase evidence;
+        	evidence = joinPreAndPostResolutionEvidence();
+        	prunedNet = ProbNetOperations.getPruned (probNet, unobservedVariablesOfInterest, evidence);
         }
         else{
-        	prunedNet = postResolutionProbNet;
+        	prunedNet = probNet;
         }
         
         try {
@@ -825,13 +824,9 @@ public class VariableElimination extends InferenceAlgorithm {
     	HashMap<Variable,TablePotential> individualProbabilities;
     	
     	individualProbabilities = new HashMap<Variable,TablePotential>();
-    	EvidenceCase evidence = new EvidenceCase(getPreResolutionEvidence());
-    	try {
-			evidence.addFindings(getPostResolutionEvidence().getFindings());
-		} catch (InvalidStateException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
+    	
+    	EvidenceCase evidence = joinPreAndPostResolutionEvidence();
+    	
     	boolean needToCheckIfEvidenceIsCompatible;
     	
     	needToCheckIfEvidenceIsCompatible = evidence.getFindings().size() == net.getChanceAndDecisionVariables().size();
@@ -846,7 +841,19 @@ public class VariableElimination extends InferenceAlgorithm {
     	return individualProbabilities;
     }
     
-    /**
+    private EvidenceCase joinPreAndPostResolutionEvidence() throws IncompatibleEvidenceException {
+    	EvidenceCase evidence = new EvidenceCase(getPreResolutionEvidence());
+    	try {
+			evidence.addFindings(getPostResolutionEvidence().getFindings());
+		} catch (InvalidStateException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		}
+    	return evidence;
+	}
+
+
+	/**
      * Checks if the evidence is compatible with the network (structure and potentials)
      * @param net
      * @param evidence
