@@ -97,18 +97,20 @@ public class VariableElimination extends InferenceAlgorithm {
 	 * property has not been initialized */
 	private ArrayList<PNConstraint> additionalConstraints;
 
+
 	/**
-	 *  A network for postResolution phase
+	 * @return A new <code>ArrayList</code> of <code>PNConstraint</code>.
 	 */
-	private ProbNet postResolutionProbNet;
-
-
-    protected ArrayList<PNConstraint> initializeAdditionalConstraints ()
+	protected ArrayList<PNConstraint> initializeAdditionalConstraints ()
     {
         return new ArrayList<PNConstraint> ();
     }
 
 
+    /**
+     * @return An <code>ArrayList</code> of <code>NetworkType</code> where the
+     * algorithm can be applied: Bayesian networks and influence diagrams.
+     */
     protected ArrayList<NetworkType> initializeNetworkTypesApplicable ()
     {
         ArrayList<NetworkType> networkTypes;
@@ -118,6 +120,10 @@ public class VariableElimination extends InferenceAlgorithm {
         return networkTypes;
     }
 	
+	/**
+	 * @return  An <code>ArrayList</code> of <code>NetworkType</code> where the
+     * algorithm can be applied: Bayesian networks and influence diagrams.
+	 */
 	protected final ArrayList<NetworkType> getNetworkTypesApplicable() {
 		
 		if (networkTypesApplicable==null){
@@ -127,7 +133,10 @@ public class VariableElimination extends InferenceAlgorithm {
 		return networkTypesApplicable;
 	}
 	
-	/** This method must be overriden in the child classes */
+
+	/**
+	 * @return The additional constraints. If it is null then it is initialized.
+	 */
 	protected final Collection<PNConstraint> getAdditionalConstraints(){
 			
 			if (additionalConstraints==null){
@@ -140,6 +149,9 @@ public class VariableElimination extends InferenceAlgorithm {
 	
 	
 
+	/* (non-Javadoc)
+	 * @see org.openmarkov.core.inference.InferenceAlgorithm#isEvaluable(org.openmarkov.core.model.network.ProbNet)
+	 */
 	@Override
 	public boolean isEvaluable(ProbNet probNet) {
 		boolean isApplicable;
@@ -165,10 +177,19 @@ public class VariableElimination extends InferenceAlgorithm {
 		return isApplicable;
 	}
 
+	/**
+	 * @param globalUtility
+	 * Sets the field 'globalUtility'
+	 */
 	public void setGlobalUtility(TablePotential globalUtility) {
 		this.globalUtility = globalUtility;
 	}
 
+	/**
+	 * @param probNet
+	 * @throws NotEvaluableNetworkException
+	 * Constructor
+	 */
 	public VariableElimination(ProbNet probNet) throws NotEvaluableNetworkException {
 		super(probNet);
 		this.probNet = probNet.copy ();
@@ -178,11 +199,20 @@ public class VariableElimination extends InferenceAlgorithm {
         
 	}
 
+	/**
+	 * Initializes pre and post resolution evidences.
+	 */
 	private void initializeEvidences() {
 		setPreResolutionEvidence(new EvidenceCase());
 		setPostResolutionEvidence(new EvidenceCase());
 	}
 
+	
+	/**
+	 * @param state
+	 * Sets the inference state and initialize the structures if the state is
+	 * 'PRERESOLUTION'
+	 */
 	private void setInferenceStateAndInitializeStructures(
 			InferenceState state) {
 
@@ -192,16 +222,14 @@ public class VariableElimination extends InferenceAlgorithm {
 			strategy = new HashMap<Variable,TablePotential>();
 			globalUtility = null;
 			break;
-		case POSTRESOLUTION:
-			//probsAndUtilities = new HashMap<Variable,Potential>();
-			//jointProbability = null;
-			//expectedUtilities = null;
-			break;
 		}
 	}
 
 	
 
+	/* (non-Javadoc)
+	 * @see org.openmarkov.core.inference.InferenceAlgorithm#getOptimizedPolicies()
+	 */
 	@Override
 	public HashMap<Variable, TablePotential> getOptimizedPolicies()
 			throws NotEnoughMemoryException, IncompatibleEvidenceException,
@@ -300,6 +328,11 @@ public class VariableElimination extends InferenceAlgorithm {
 		return policy;
 	}
 
+	
+	/**
+	 * @param network
+	 * @return True if the network has only chance nodes.
+	 */
 	private static boolean hasOnlyChanceNodes(ProbNet network) {
 		return (network.getVariables().size()==network.getVariables(NodeType.CHANCE).size());
 	}
@@ -319,10 +352,16 @@ public class VariableElimination extends InferenceAlgorithm {
 	    return heuristic;
     }
 	
-    
    
 	
 
+	/**
+	 * @throws WrongCriterionException
+	 * @throws NotEnoughMemoryException
+	 * @throws IncompatibleEvidenceException
+	 * Resolves the network: Computes the optimized policies and the global utility.
+	 * The new state is POSTRESOLUTION.
+	 */
 	private void resolveNetwork() throws WrongCriterionException, NotEnoughMemoryException, IncompatibleEvidenceException {
 	      
 	            ProbNet reducedProbNet = null;
@@ -359,8 +398,12 @@ public class VariableElimination extends InferenceAlgorithm {
 	
 	
 	/**
-	 * This method has been designed to be used in both phases: resolution and propagation
-	 * 
+	 * This method has been designed to be used in both states:
+	 * PRERESOLUTION and POSTRESOLUTION.
+	 * It implements the basic variable elimination scheme.
+	 * In PRESOLUTION state it computes the optimized policies and the global utility.
+	 * In POSTRESOLUTION state it calculates the posterior probabilities and utilities.
+	 *  
 	 * @param network
 	 * @throws WrongCriterionException 
 	 */
@@ -650,17 +693,6 @@ public class VariableElimination extends InferenceAlgorithm {
 		
 	}
 
-
-	/*private EvidenceCase getEvidence() {
-    	ArrayList<Finding> auxFindings;
-    	
-    	auxFindings = (inferenceState==InferenceState.PRERESOLUTION)?
-    			getPreResolutionEvidence():getPostResolutionEvidence();
-    	
-    	return new EvidenceCase(auxFindings);
-    }*/
-
-	
     
     private void storeGlobalUtilityIfNecessary( boolean isLastVariable,CRemoveNodeVEEdit edit) {
 		if (isLastVariable){
