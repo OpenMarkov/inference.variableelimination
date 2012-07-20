@@ -1,3 +1,12 @@
+/*
+* Copyright 2011 CISIAD, UNED, Spain
+*
+* Licensed under the European Union Public Licence, version 1.1 (EUPL)
+*
+* Unless required by applicable law, this code is distributed
+* on an "AS IS" basis, WITHOUT WARRANTIES OF ANY KIND.
+*/
+
 package org.openmarkov.inference.variableElimination;
 
 import java.util.ArrayList;
@@ -433,12 +442,15 @@ public class VariableElimination extends InferenceAlgorithm {
 			network = constructAuxiliaryNetworkForPostResolution(network,
 					utilityVariable);
 			// TODO Study how to prune the influence diagram when we want to calculate a posterior utility of a utility node
-			prunedProbNet = (purpose == InferencePurpose.POSTERIOR_PROB) ? ProbNetOperations.getPruned(network,
-					queryVariables, evidence): network;
+			/*prunedProbNet = (purpose == InferencePurpose.POSTERIOR_PROB) ? ProbNetOperations.getPruned(network,
+					queryVariables, evidence): network;*/
+			prunedProbNet = network;
 			break;
 		}
 
 		removePotentialsMissingVariables(prunedProbNet);
+		
+		//ERROR HERE with potentials of prunedProbNet
 
 		// builds a MarkovNet with the TablePotentials obtained when projecting
 		// the potentials of the ProbNet according to the evidence
@@ -453,11 +465,14 @@ public class VariableElimination extends InferenceAlgorithm {
 		} catch (NonProjectablePotentialException | WrongCriterionException e1) {
 			throw new IncompatibleEvidenceException("Unexpected inference exception");
 		}
+		
+		
 
 		constantPotentials = removeConstantPotentials(projectedTablePotentials, purpose);
 		markovNetworkInference = new MarkovDecisionNetwork(network,
 				projectedTablePotentials);
 
+		
 		variablesToEliminate = prunedProbNet.getChanceAndDecisionVariables();
 		variablesToEliminate.removeAll(queryVariables);
 		variablesToEliminate.removeAll(evidence.getVariables());
@@ -488,12 +503,14 @@ public class VariableElimination extends InferenceAlgorithm {
 			strategy = new HashMap<Variable, TablePotential>();
 		}
 
+		System.out.println("Eliminating variable "+variableToDelete);
 		while (variableToDelete != null) {
 			isLastVariable = (numVariablesEliminated + 1 == numVariablesToEliminate);
 			utilFromElim = eliminateVariable(variableToDelete, purpose, isLastVariable,
 					markovNetworkInference,constantPotentials);
 			numVariablesEliminated = numVariablesEliminated + 1;
 			variableToDelete = heuristic.getVariableToDelete();
+			System.out.println("Eliminating variable "+variableToDelete);
 		}
 
 		// removes the heuristic from pNESupport
@@ -811,6 +828,7 @@ public class VariableElimination extends InferenceAlgorithm {
     	boolean needToCheckIfEvidenceIsCompatible;
     	
     	needToCheckIfEvidenceIsCompatible = evidence.getFindings().size() == net.getChanceAndDecisionVariables().size();
+    	//needToCheckIfEvidenceIsCompatible = true;
     	
     	if (needToCheckIfEvidenceIsCompatible){
     		checkIfEvidenceIsCompatible(net,evidence);
@@ -899,6 +917,7 @@ public class VariableElimination extends InferenceAlgorithm {
 	    	ArrayList<Variable> queryVariable = new ArrayList<Variable> (1);
 	        queryVariable.add (variable);
 	       	individualProbability = getJointProbabilityOrUtility (net, purpose,queryVariable, evidence);
+	        
     	}
         
     	return individualProbability;
