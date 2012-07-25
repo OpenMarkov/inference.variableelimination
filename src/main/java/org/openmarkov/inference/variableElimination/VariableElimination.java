@@ -524,8 +524,10 @@ public class VariableElimination extends InferenceAlgorithm {
 			ArrayList<Variable> emptyList = new ArrayList<Variable>();
 			TablePotential multiplyAndEliminate = (TablePotential) DiscretePotentialOperations
 					.multiplyAndEliminate(remainingPotentials, emptyList);
+			
 			if (purpose == InferencePurpose.POSTERIOR_PROB) {
 				try {
+					multiplyAndEliminate.setPotentialRole(PotentialRole.JOINT_PROBABILITY);
 					posteriorProbOrUtil = DiscretePotentialOperations
 							.normalize(multiplyAndEliminate);
 				} catch (NormalizeNullVectorException e) {
