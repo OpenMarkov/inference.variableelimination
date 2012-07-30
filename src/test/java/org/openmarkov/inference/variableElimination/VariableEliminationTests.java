@@ -91,7 +91,7 @@ public class VariableEliminationTests extends InferenceAlgorithmTests {
 			assertEquals(90.2, meuEvaluation, maxError);
 			
 		} catch (Exception e) {
-			printExceptionAndFail(e);
+			printExceptionAndFailIfImplemented(e);
 		}
 	}
 
