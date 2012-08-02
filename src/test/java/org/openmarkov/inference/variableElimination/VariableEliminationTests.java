@@ -11,14 +11,10 @@ package org.openmarkov.inference.variableElimination;
 
 /** @author mluque */
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
-
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
-
 import org.junit.Before;
 import org.junit.Test;
 import org.openmarkov.core.exception.ConstraintViolationException;
@@ -37,8 +33,8 @@ import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
+import org.openmarkov.core.model.network.potential.TablePotentialTest;
 import org.openmarkov.core.model.network.potential.UniformPotential;
-import org.openmarkov.core.inference.*;
 
 
 public class VariableEliminationTests extends InferenceAlgorithmTests {
@@ -107,22 +103,103 @@ public class VariableEliminationTests extends InferenceAlgorithmTests {
 	}
 
 
-	@Test
-	public void testGetProbsAndUtilitiesSMMWithImposedPolicy() throws NotEvaluableNetworkException, NotEnoughMemoryException, IncompatibleEvidenceException, UnexpectedInferenceException, ProbNodeNotFoundException{
+	/**
+	 * @throws NotEvaluableNetworkException
+	 * @throws NotEnoughMemoryException
+	 * @throws IncompatibleEvidenceException
+	 * @throws UnexpectedInferenceException
+	 * @throws ProbNodeNotFoundException
+	 * Test the method getProbsAndUtilities with "dead-alive" SMM and uniform policy
+	 * in the decision 
+	 */
+	//TODO This method is still being implemented by mluque
+	public void testGetProbsAndUtilitiesConditioningVariablesSMMWithoutStateVariabletestGetProbsAndUtilitiesSMMWithUniformImposedPolicy() throws NotEvaluableNetworkException, NotEnoughMemoryException, IncompatibleEvidenceException, UnexpectedInferenceException, ProbNodeNotFoundException{
+		
+		ProbNet network;
+		//Decision criteria
+		Variable variableDC = null;
+		//Decision treatment
+		Variable variableTreatment = null;
+		
+		double qoLTreat = 0.9;
+		network = NetsFactory.createSMMWithoutStateVariable(qoLTreat,1.0,40000,0);;
+		
+		ProbNet expandedNetwork = FactoryExpandedSMM.constructExpandedNetwork(4, network, qoLTreat, false);
+		addUniformPolicy(expandedNetwork,"Treatment");
+		
+		try {
+			variableDC = getVariableAndAssertNotNull(expandedNetwork,"State [0]");
+			variableTreatment = getVariableAndAssertNotNull(expandedNetwork,"State [1]");
+			
+		} catch (ProbNodeNotFoundException e1) {
+			// TODO Auto-generated catch block
+			e1.printStackTrace();
+		}
+		
+		InferenceAlgorithm algorithm = buildInferenceAlgorithm(expandedNetwork);
+		ArrayList<Variable> interestVariables;
+		interestVariables =  new ArrayList<>();
+		interestVariables.add(variableDC);
+		interestVariables.add(variableTreatment);
+		
+		TablePotential globalUtility = null;
+		try {
+			globalUtility = algorithm.getGlobalUtility();
+		} catch (Exception e) {
+			printExceptionAndFailIfImplemented(e);
+			
+			//Create a potential with the expected results
+		/*	double ratio = 1.0 / (1.0 + discount);
+			double sumQoLTreatTerms = sumTermsGeometricProgression(qoLTreat, ratio, numSlices);
+			double sumQoLNoTreatTerms = sumTermsGeometricProgression(qoLNoTreat, ratio, numSlices);
+			ArrayList<Variable> variablesUtil;
+
+			variablesUtil = new ArrayList<>();
+			try {
+				variablesUtil.add(expandedNetwork.getVariable("Treatment"));
+			} catch (ProbNodeNotFoundException e) {
+				e.printStackTrace();
+			}
+			variablesUtil.add(expandedNetwork.decisionCriteria);
+			TablePotential expectedPotential = null;
+			try {
+				expectedPotential = new TablePotential(variablesUtil, PotentialRole.UTILITY);
+			} catch (NotEnoughMemoryException e) {
+				e.printStackTrace();
+			}
+			// TODO We should consider here the order of the states of
+			// DecisionCriteria variable
+			double values[] = { costTreat, costNoTreat, sumQoLTreatTerms, sumQoLNoTreatTerms };
+			expectedPotential.setValues(values);*/
+			
+			//Compare the global utility potential of the expanded network with the expected results
+			TablePotentialTest.checkEqualPotentials(globalUtility, globalUtility, maxError);
+		}
+		
+		
+		
+		
+	}
+	
+	
+	public void testGetProbsAndUtilitiesSMMWithUniformImposedPolicy() throws NotEvaluableNetworkException, NotEnoughMemoryException, IncompatibleEvidenceException, UnexpectedInferenceException, ProbNodeNotFoundException{
 		
 		ProbNet network;
 		Variable variableState0 = null;
 		Variable variableState1 = null;
 		Variable variableState2 = null;
+		Variable variableState3 = null;
 		
 		network = NetsFactory.createSMMDeadAlive();
-		ProbNet expandedNetwork = FactoryExpandedSMM.constructExpandedNetwork(3, network, 0.9, false);
+		ProbNet expandedNetwork = FactoryExpandedSMM.constructExpandedNetwork(4, network, 0.9, false);
 		addUniformPolicy(expandedNetwork,"Treatment");
 		
 		try {
 			variableState0 = getVariableAndAssertNotNull(expandedNetwork,"State [0]");
 			variableState1 = getVariableAndAssertNotNull(expandedNetwork,"State [1]");
 			variableState2 = getVariableAndAssertNotNull(expandedNetwork,"State [2]");
+			variableState3 = getVariableAndAssertNotNull(expandedNetwork,"State [3]");
+			
 		} catch (ProbNodeNotFoundException e1) {
 			// TODO Auto-generated catch block
 			e1.printStackTrace();
@@ -134,6 +211,7 @@ public class VariableEliminationTests extends InferenceAlgorithmTests {
 		interestVariables.add(variableState0);
 		interestVariables.add(variableState1);
 		interestVariables.add(variableState2);
+		interestVariables.add(variableState3);
 		
 		
 		try {
@@ -141,6 +219,7 @@ public class VariableEliminationTests extends InferenceAlgorithmTests {
 			checkProbabilityPotential(probsAndUtils,variableState0,0.0);
 			checkProbabilityPotential(probsAndUtils,variableState1,0.4);
 			checkProbabilityPotential(probsAndUtils,variableState2,0.63);
+			checkProbabilityPotential(probsAndUtils,variableState3,0.766);
 			
 		} catch (Exception e) {
 			printExceptionAndFailIfImplemented(e);
