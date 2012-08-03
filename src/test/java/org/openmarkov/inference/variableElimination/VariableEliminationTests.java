@@ -11,6 +11,7 @@ package org.openmarkov.inference.variableElimination;
 
 /** @author mluque */
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.*;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -73,7 +74,6 @@ public class VariableEliminationTests extends InferenceAlgorithmTests {
 			IOException, ParserException, ProbNodeNotFoundException,
 			ConstraintViolationException, NotEvaluableNetworkException {
 		ProbNet network;
-
 		
 		network = NetsFactory.createInfluenceDiagramDiagnosisProblem();
 		addUniformPolicy(network,"D");	
@@ -83,7 +83,6 @@ public class VariableEliminationTests extends InferenceAlgorithmTests {
 			// test max expected utility
 			Double meuEvaluation = algorithm.getGlobalUtility().values[0];
 			assertEquals(90.2, meuEvaluation, maxError);
-			
 		} catch (Exception e) {
 			printExceptionAndFailIfImplemented(e);
 		}
@@ -113,6 +112,7 @@ public class VariableEliminationTests extends InferenceAlgorithmTests {
 	 * in the decision 
 	 */
 	//TODO This method is still being implemented by mluque
+	@Test
 	public void testGetProbsAndUtilitiesConditioningVariablesSMMWithoutStateVariabletestGetProbsAndUtilitiesSMMWithUniformImposedPolicy() throws NotEvaluableNetworkException, NotEnoughMemoryException, IncompatibleEvidenceException, UnexpectedInferenceException, ProbNodeNotFoundException{
 		
 		ProbNet network;
@@ -124,23 +124,24 @@ public class VariableEliminationTests extends InferenceAlgorithmTests {
 		double qoLTreat = 0.9;
 		network = NetsFactory.createSMMWithoutStateVariable(qoLTreat,1.0,40000,0);;
 		
-		ProbNet expandedNetwork = FactoryExpandedSMM.constructExpandedNetwork(4, network, qoLTreat, false);
+		ProbNet expandedNetwork = FactoryExpandedSMM.constructExpandedNetwork(2, network, qoLTreat, true);
 		addUniformPolicy(expandedNetwork,"Treatment");
 		
 		try {
-			variableDC = getVariableAndAssertNotNull(expandedNetwork,"State [0]");
-			variableTreatment = getVariableAndAssertNotNull(expandedNetwork,"State [1]");
-			
+			variableDC = expandedNetwork.getDecisionCriteriaVariable();
+			assertNotNull(variableDC);
+			variableTreatment = getVariableAndAssertNotNull(expandedNetwork,"Treatment");		
 		} catch (ProbNodeNotFoundException e1) {
 			// TODO Auto-generated catch block
 			e1.printStackTrace();
 		}
 		
 		InferenceAlgorithm algorithm = buildInferenceAlgorithm(expandedNetwork);
-		ArrayList<Variable> interestVariables;
-		interestVariables =  new ArrayList<>();
-		interestVariables.add(variableDC);
-		interestVariables.add(variableTreatment);
+		ArrayList<Variable> conditioningVariables;
+		conditioningVariables =  new ArrayList<>();
+		conditioningVariables.add(variableDC);
+		conditioningVariables.add(variableTreatment);
+		algorithm.setConditioningVariables(conditioningVariables);
 		
 		TablePotential globalUtility = null;
 		try {

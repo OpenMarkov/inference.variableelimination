@@ -205,6 +205,7 @@ public class VariableElimination extends InferenceAlgorithm {
 		this.pNESupport = this.probNet.getPNESupport();
 		initializeEvidences();
 		setInferenceStateAndInitializeStructures(InferenceState.PRERESOLUTION);
+		setConditioningVariables(new ArrayList<Variable>());
 
 	}
 
@@ -370,13 +371,14 @@ public class VariableElimination extends InferenceAlgorithm {
 	 * @param markovNetworkInference
 	 *            <code>MarkovDecisionNetwork</code>
 	 * @param queryVariables
+	 * @param conditioningVariables 
 	 * @return <code>EliminationHeuristic</code>
 	 */
 	private EliminationHeuristic factoryHeuristic(ProbNet markovNetworkInference,
 			ArrayList<Variable> queryVariables, ArrayList<Variable> evidenceVariables,
-			PartialOrder partialOrder) {
+			ArrayList<Variable> conditioningVariables, PartialOrder partialOrder) {
 		ArrayList<ArrayList<Variable>> projectedOrderVariables = partialOrder.projectPartialOrder(
-				queryVariables, evidenceVariables);
+				queryVariables, evidenceVariables, conditioningVariables);
 
 		EliminationHeuristic heuristic = new SimpleElimination(markovNetworkInference,
 				projectedOrderVariables);
@@ -438,7 +440,8 @@ public class VariableElimination extends InferenceAlgorithm {
 					: null;
 			network = constructAuxiliaryNetwork(network, utilityVariable);
 			// TODO Study how to prune the influence diagram when we want to
-			// calculate a posterior utility of a utility node
+			// calculate a posterior utility of a utility node. Next line is also commented
+			// because a bug in method getPruned is being fixed.
 			/*
 			 * prunedProbNet = (purpose == InferencePurpose.POSTERIOR_PROB) ?
 			 * ProbNetOperations.getPruned(network, queryVariables, evidence):
@@ -470,6 +473,8 @@ public class VariableElimination extends InferenceAlgorithm {
 		variablesToEliminate = prunedProbNet.getChanceAndDecisionVariables();
 		variablesToEliminate.removeAll(queryVariables);
 		variablesToEliminate.removeAll(evidence.getVariables());
+		ArrayList<Variable> conditioningVariables = getConditioningVariables();
+		variablesToEliminate.removeAll(conditioningVariables);
 		partialOrder = null;
 		try {
 			partialOrder = new PartialOrder(prunedProbNet);
@@ -478,7 +483,7 @@ public class VariableElimination extends InferenceAlgorithm {
 		}
 		((MarkovDecisionNetwork) markovNetworkInference).setPartialOrder(partialOrder);
 		heuristic = factoryHeuristic(markovNetworkInference, queryVariables,
-				evidence.getVariables(), partialOrder);
+				evidence.getVariables(), conditioningVariables,partialOrder);
 
 		// register the created heuristic as listener
 		pNESupport.addUndoableEditListener(heuristic);
