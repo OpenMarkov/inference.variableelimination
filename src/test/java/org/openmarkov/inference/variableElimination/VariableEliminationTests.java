@@ -113,7 +113,7 @@ public class VariableEliminationTests extends InferenceAlgorithmTests {
 	 */
 	//TODO This method is still being implemented by mluque
 	@Test
-	public void testGetProbsAndUtilitiesConditioningVariablesSMMWithoutStateVariabletestGetProbsAndUtilitiesSMMWithUniformImposedPolicy() throws NotEvaluableNetworkException, NotEnoughMemoryException, IncompatibleEvidenceException, UnexpectedInferenceException, ProbNodeNotFoundException{
+	public void testGetGlobalUtilityConditioningVariablesSMM() throws NotEvaluableNetworkException, NotEnoughMemoryException, IncompatibleEvidenceException, UnexpectedInferenceException, ProbNodeNotFoundException{
 		
 		ProbNet network;
 		//Decision criteria
@@ -125,7 +125,7 @@ public class VariableEliminationTests extends InferenceAlgorithmTests {
 		network = NetsFactory.createSMMWithoutStateVariable(qoLTreat,1.0,40000,0);;
 		
 		ProbNet expandedNetwork = FactoryExpandedSMM.constructExpandedNetwork(2, network, qoLTreat, true);
-		addUniformPolicy(expandedNetwork,"Treatment");
+		//addUniformPolicy(expandedNetwork,"Treatment");
 		
 		try {
 			variableDC = expandedNetwork.getDecisionCriteriaVariable();
