@@ -498,7 +498,6 @@ public class VariableElimination extends InferenceAlgorithm {
 			strategy = new HashMap<Variable, Potential>();
 		}
 
-		System.out.println("Eliminating variable " + variableToDelete);
 		while (variableToDelete != null) {
 			isLastVariable = (numVariablesEliminated + 1 == numVariablesToEliminate);
 			utilFromElim = eliminateVariable(variableToDelete, purpose, isLastVariable,
@@ -553,14 +552,15 @@ public class VariableElimination extends InferenceAlgorithm {
 	}
 
 	/**
-	 * Review the strategy to see if there are any decision whose policy is
-	 * null, and then a uniform policy is assigned.
+	 * Every decision not belonging to conditioning variables and with null
+	 * policy needs a uniform policy to be assigned.
 	 */
 	private void completeStrategyWithUniformPoliciesIfNecessary() {
 
 		ArrayList<Variable> decisions = probNet.getVariables(NodeType.DECISION);
+		ArrayList<Variable> conditioningVariables = this.getConditioningVariables();
 		for (Variable decision : decisions) {
-			if (getCurrentPolicy(decision) == null) {
+			if ((getCurrentPolicy(decision) == null)&&(!conditioningVariables.contains(decision))) {
 				ArrayList<Variable> variables;
 				variables = new ArrayList<Variable>();
 				variables.add(decision);

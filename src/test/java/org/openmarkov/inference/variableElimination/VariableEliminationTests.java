@@ -26,6 +26,7 @@ import org.openmarkov.core.exception.ParserException;
 import org.openmarkov.core.exception.ProbNodeNotFoundException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.inference.FactoryExpandedSMM;
+import org.openmarkov.core.inference.FactoryExpandedSMMTest;
 import org.openmarkov.core.inference.InferenceAlgorithm;
 import org.openmarkov.core.inference.InferenceAlgorithmTests;
 import org.openmarkov.core.model.network.NetsFactory;
@@ -108,12 +109,10 @@ public class VariableEliminationTests extends InferenceAlgorithmTests {
 	 * @throws IncompatibleEvidenceException
 	 * @throws UnexpectedInferenceException
 	 * @throws ProbNodeNotFoundException
-	 * Test the method getProbsAndUtilities with "dead-alive" SMM and uniform policy
-	 * in the decision 
+	 * Test the method getGlobalUtility with a SMM without state variable (only decision and utility nodes).
 	 */
-	//TODO This method is still being implemented by mluque
-	@Test
-	public void testGetGlobalUtilityConditioningVariablesSMM() throws NotEvaluableNetworkException, NotEnoughMemoryException, IncompatibleEvidenceException, UnexpectedInferenceException, ProbNodeNotFoundException{
+		@Test
+	public void testGetGlobalUtilityConditioningVariablesSMMWithoutStateVariable() throws NotEvaluableNetworkException, NotEnoughMemoryException, IncompatibleEvidenceException, UnexpectedInferenceException, ProbNodeNotFoundException{
 		
 		ProbNet network;
 		//Decision criteria
@@ -121,10 +120,15 @@ public class VariableEliminationTests extends InferenceAlgorithmTests {
 		//Decision treatment
 		Variable variableTreatment = null;
 		
-		double qoLTreat = 0.9;
-		network = NetsFactory.createSMMWithoutStateVariable(qoLTreat,1.0,40000,0);;
+		double qoLTreat = 1.0;
+		double qoLNoTreat = 0.9;
+		int costTreat = 40000;
+		int costNoTreat = 0;
+		network = NetsFactory.createSMMWithoutStateVariable(qoLTreat,qoLNoTreat,costTreat,costNoTreat);
+		int numSlices = 10;
+		double discount = 0.01;
 		
-		ProbNet expandedNetwork = FactoryExpandedSMM.constructExpandedNetwork(2, network, qoLTreat, true);
+		ProbNet expandedNetwork = FactoryExpandedSMM.constructExpandedNetwork(numSlices, network, discount, true);
 		//addUniformPolicy(expandedNetwork,"Treatment");
 		
 		try {
@@ -148,12 +152,13 @@ public class VariableEliminationTests extends InferenceAlgorithmTests {
 			globalUtility = algorithm.getGlobalUtility();
 		} catch (Exception e) {
 			printExceptionAndFailIfImplemented(e);
+		}
 			
 			//Create a potential with the expected results
-		/*	double ratio = 1.0 / (1.0 + discount);
-			double sumQoLTreatTerms = sumTermsGeometricProgression(qoLTreat, ratio, numSlices);
-			double sumQoLNoTreatTerms = sumTermsGeometricProgression(qoLNoTreat, ratio, numSlices);
-			ArrayList<Variable> variablesUtil;
+			double ratio = 1.0 / (1.0 + discount);
+			double sumQoLTreatTerms = FactoryExpandedSMMTest.sumTermsGeometricProgression(qoLTreat, ratio, numSlices);
+			double sumQoLNoTreatTerms = FactoryExpandedSMMTest.sumTermsGeometricProgression(qoLNoTreat, ratio, numSlices);
+				ArrayList<Variable> variablesUtil;
 
 			variablesUtil = new ArrayList<>();
 			try {
@@ -171,11 +176,11 @@ public class VariableEliminationTests extends InferenceAlgorithmTests {
 			// TODO We should consider here the order of the states of
 			// DecisionCriteria variable
 			double values[] = { costTreat, costNoTreat, sumQoLTreatTerms, sumQoLNoTreatTerms };
-			expectedPotential.setValues(values);*/
+			expectedPotential.setValues(values);
 			
 			//Compare the global utility potential of the expanded network with the expected results
-			TablePotentialTest.checkEqualPotentials(globalUtility, globalUtility, maxError);
-		}
+			TablePotentialTest.checkEqualPotentials(globalUtility, expectedPotential, maxError);
+		
 		
 		
 		
@@ -183,6 +188,97 @@ public class VariableEliminationTests extends InferenceAlgorithmTests {
 	}
 	
 	
+	/**
+	 * @throws NotEvaluableNetworkException
+	 * @throws NotEnoughMemoryException
+	 * @throws IncompatibleEvidenceException
+	 * @throws UnexpectedInferenceException
+	 * @throws ProbNodeNotFoundException
+	 * Test the method getGlobalUtility with SMM "dead-alive" and taking 5 slices (states variables from S0 to S4).
+	 */
+	@Test
+	public void testGetGlobalUtilityConditioningVariablesSMMWithStateVariable() throws NotEvaluableNetworkException, NotEnoughMemoryException, IncompatibleEvidenceException, UnexpectedInferenceException, ProbNodeNotFoundException{
+		
+		ProbNet network;
+		//Decision criteria
+		Variable variableDC = null;
+		//Decision treatment
+		Variable variableTreatment = null;
+		
+		double qoLTreat = 0.8;
+		double qoLNoTreat = 1.0;
+		int costTreat = 40000;
+		int costNoTreat = 0;
+		double probAliveIfTreat=0.7;
+		double probAliveIfNoTreat=0.5;
+		network = NetsFactory.createSMMWithStateVariable(qoLTreat,qoLNoTreat,costTreat,costNoTreat,probAliveIfTreat,probAliveIfNoTreat);
+		int numSlices = 5;
+		double discount = 0.01;
+		
+		ProbNet expandedNetwork = FactoryExpandedSMM.constructExpandedNetwork(numSlices, network, discount, true);
+		//addUniformPolicy(expandedNetwork,"Treatment");
+		
+		try {
+			variableDC = expandedNetwork.getDecisionCriteriaVariable();
+			assertNotNull(variableDC);
+			variableTreatment = getVariableAndAssertNotNull(expandedNetwork,"Treatment");		
+		} catch (ProbNodeNotFoundException e1) {
+			// TODO Auto-generated catch block
+			e1.printStackTrace();
+		}
+		
+		InferenceAlgorithm algorithm = buildInferenceAlgorithm(expandedNetwork);
+		ArrayList<Variable> conditioningVariables;
+		conditioningVariables =  new ArrayList<>();
+		conditioningVariables.add(variableDC);
+		conditioningVariables.add(variableTreatment);
+		algorithm.setConditioningVariables(conditioningVariables);
+		
+		TablePotential globalUtility = null;
+		try {
+			globalUtility = algorithm.getGlobalUtility();
+		} catch (Exception e) {
+			printExceptionAndFailIfImplemented(e);
+		}
+			
+			//Create a potential with the expected results
+		//	double ratio = 1.0 / (1.0 + discount);
+		//	double sumQoLTreatTerms = FactoryExpandedSMMTest.sumTermsGeometricProgression(qoLTreat, ratio, numSlices);
+		//	double sumQoLNoTreatTerms = FactoryExpandedSMMTest.sumTermsGeometricProgression(qoLNoTreat, ratio, numSlices);
+				ArrayList<Variable> variablesUtil;
+
+			variablesUtil = new ArrayList<>();
+			try {
+				variablesUtil.add(expandedNetwork.getVariable("Treatment"));
+			} catch (ProbNodeNotFoundException e) {
+				e.printStackTrace();
+			}
+			variablesUtil.add(expandedNetwork.decisionCriteria);
+			TablePotential expectedPotential = null;
+			try {
+				expectedPotential = new TablePotential(variablesUtil, PotentialRole.UTILITY);
+			} catch (NotEnoughMemoryException e) {
+				e.printStackTrace();
+			}
+			// TODO We should consider here the order of the states of
+			// DecisionCriteria variable
+			double values[] = { costTreat, costNoTreat, 2.18964653807167, 1.92150855732336 };
+			expectedPotential.setValues(values);
+			
+			//Compare the global utility potential of the expanded network with the expected results
+			TablePotentialTest.checkEqualPotentials(globalUtility, expectedPotential, maxError);
+		
+	}
+	
+	/**
+	 * @throws NotEvaluableNetworkException
+	 * @throws NotEnoughMemoryException
+	 * @throws IncompatibleEvidenceException
+	 * @throws UnexpectedInferenceException
+	 * @throws ProbNodeNotFoundException
+	 * Test the method getProbsAndUtilities with the SMM "dead-alive" by imposing uniform policy in the "Treatment" decision.
+	 */
+	@Test
 	public void testGetProbsAndUtilitiesSMMWithUniformImposedPolicy() throws NotEvaluableNetworkException, NotEnoughMemoryException, IncompatibleEvidenceException, UnexpectedInferenceException, ProbNodeNotFoundException{
 		
 		ProbNet network;
@@ -190,9 +286,11 @@ public class VariableEliminationTests extends InferenceAlgorithmTests {
 		Variable variableState1 = null;
 		Variable variableState2 = null;
 		Variable variableState3 = null;
+		Variable variableState4 = null;
+		int numSlices = 5;
 		
 		network = NetsFactory.createSMMDeadAlive();
-		ProbNet expandedNetwork = FactoryExpandedSMM.constructExpandedNetwork(4, network, 0.9, false);
+		ProbNet expandedNetwork = FactoryExpandedSMM.constructExpandedNetwork(numSlices, network, 0.9, false);
 		addUniformPolicy(expandedNetwork,"Treatment");
 		
 		try {
@@ -200,6 +298,7 @@ public class VariableEliminationTests extends InferenceAlgorithmTests {
 			variableState1 = getVariableAndAssertNotNull(expandedNetwork,"State [1]");
 			variableState2 = getVariableAndAssertNotNull(expandedNetwork,"State [2]");
 			variableState3 = getVariableAndAssertNotNull(expandedNetwork,"State [3]");
+			variableState4 = getVariableAndAssertNotNull(expandedNetwork,"State [4]");
 			
 		} catch (ProbNodeNotFoundException e1) {
 			// TODO Auto-generated catch block
@@ -213,6 +312,7 @@ public class VariableEliminationTests extends InferenceAlgorithmTests {
 		interestVariables.add(variableState1);
 		interestVariables.add(variableState2);
 		interestVariables.add(variableState3);
+		interestVariables.add(variableState4);
 		
 		
 		try {
@@ -221,6 +321,7 @@ public class VariableEliminationTests extends InferenceAlgorithmTests {
 			checkProbabilityPotential(probsAndUtils,variableState1,0.4);
 			checkProbabilityPotential(probsAndUtils,variableState2,0.63);
 			checkProbabilityPotential(probsAndUtils,variableState3,0.766);
+			checkProbabilityPotential(probsAndUtils,variableState4,0.8487);
 			
 		} catch (Exception e) {
 			printExceptionAndFailIfImplemented(e);
