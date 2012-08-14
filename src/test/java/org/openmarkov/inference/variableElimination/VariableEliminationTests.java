@@ -128,7 +128,7 @@ public class VariableEliminationTests extends InferenceAlgorithmTests {
 		int numSlices = 10;
 		double discount = 0.01;
 		
-		ProbNet expandedNetwork = FactoryExpandedSMM.constructExpandedNetwork(numSlices, network, discount, true);
+		ProbNet expandedNetwork = FactoryExpandedSMM.constructExpandedNetwork(numSlices, network, discount*100.0, true);
 		//addUniformPolicy(expandedNetwork,"Treatment");
 		
 		try {
@@ -215,7 +215,7 @@ public class VariableEliminationTests extends InferenceAlgorithmTests {
 		int numSlices = 5;
 		double discount = 0.01;
 		
-		ProbNet expandedNetwork = FactoryExpandedSMM.constructExpandedNetwork(numSlices, network, discount, true);
+		ProbNet expandedNetwork = FactoryExpandedSMM.constructExpandedNetwork(numSlices, network, discount*100.0, true);
 		//addUniformPolicy(expandedNetwork,"Treatment");
 		
 		try {
@@ -270,6 +270,103 @@ public class VariableEliminationTests extends InferenceAlgorithmTests {
 		
 	}
 	
+/*	*//**
+	 * @throws NotEvaluableNetworkException
+	 * @throws NotEnoughMemoryException
+	 * @throws IncompatibleEvidenceException
+	 * @throws UnexpectedInferenceException
+	 * @throws ProbNodeNotFoundException
+	 * Test the method getGlobalUtility with SMM "dead-alive" and taking 5 slices (states variables from S0 to S4).
+	 *//*
+	@Test
+	public void testGetProbsAndUtilitiesConditioningVariablesSMMWithStateVariable() throws NotEvaluableNetworkException, NotEnoughMemoryException, IncompatibleEvidenceException, UnexpectedInferenceException, ProbNodeNotFoundException{
+		
+		ProbNet network;
+		//Decision criteria
+		Variable variableDC = null;
+		//Decision treatment
+		Variable variableTreatment = null;
+		HashMap<Variable, TablePotential> probsAndUtilities = null;
+		
+		double qoLTreat = 0.8;
+		double qoLNoTreat = 1.0;
+		int costTreat = 40000;
+		int costNoTreat = 0;
+		double probAliveIfTreat=0.7;
+		double probAliveIfNoTreat=0.5;
+		network = NetsFactory.createSMMWithStateVariable(qoLTreat,qoLNoTreat,costTreat,costNoTreat,probAliveIfTreat,probAliveIfNoTreat);
+		int numSlices = 2;
+		double discount = 0.01;
+		ArrayList<String> names;
+		
+		ProbNet expandedNetwork = FactoryExpandedSMM.constructExpandedNetwork(numSlices, network, discount, true);
+		//addUniformPolicy(expandedNetwork,"Treatment");
+		
+		try {
+			variableDC = expandedNetwork.getDecisionCriteriaVariable();
+			assertNotNull(variableDC);
+			variableTreatment = getVariableAndAssertNotNull(expandedNetwork,"Treatment");		
+		} catch (ProbNodeNotFoundException e1) {
+			// TODO Auto-generated catch block
+			e1.printStackTrace();
+		}
+		
+		InferenceAlgorithm algorithm = buildInferenceAlgorithm(expandedNetwork);
+		ArrayList<Variable> conditioningVariables;
+		conditioningVariables =  new ArrayList<>();
+		conditioningVariables.add(variableDC);
+		conditioningVariables.add(variableTreatment);
+		algorithm.setConditioningVariables(conditioningVariables);
+		
+		ArrayList<Variable> interestVariables = new ArrayList<>();
+		names = new ArrayList<>();
+		for (int i=0;i<numSlices;i++){
+			names.add("QoL ["+i+"]");
+		}
+		
+		for (String auxName:names){
+			interestVariables.add(expandedNetwork.getVariable(auxName));
+		}
+		
+		
+		TablePotential globalUtility = null;
+		try {
+			probsAndUtilities = algorithm.getProbsAndUtilities(interestVariables);
+		} catch (Exception e) {
+			printExceptionAndFailIfImplemented(e);
+		}
+			
+			//Create a potential with the expected results
+		//	double ratio = 1.0 / (1.0 + discount);
+		//	double sumQoLTreatTerms = FactoryExpandedSMMTest.sumTermsGeometricProgression(qoLTreat, ratio, numSlices);
+		//	double sumQoLNoTreatTerms = FactoryExpandedSMMTest.sumTermsGeometricProgression(qoLNoTreat, ratio, numSlices);
+				ArrayList<Variable> variablesUtil;
+				
+
+			variablesUtil = new ArrayList<>();
+			try {
+				variablesUtil.add(expandedNetwork.getVariable("Treatment"));
+			} catch (ProbNodeNotFoundException e) {
+				e.printStackTrace();
+			}
+			variablesUtil.add(expandedNetwork.decisionCriteria);
+			TablePotential expectedPotential = null;
+			try {
+				expectedPotential = new TablePotential(variablesUtil, PotentialRole.UTILITY);
+			} catch (NotEnoughMemoryException e) {
+				e.printStackTrace();
+			}
+			// TODO We should consider here the order of the states of
+			// DecisionCriteria variable
+			double values[] = { costTreat, costNoTreat, 2.18964653807167, 1.92150855732336 };
+			expectedPotential.setValues(values);
+			
+			//Compare the global utility potential of the expanded network with the expected results
+			TablePotentialTest.checkEqualPotentials(globalUtility, expectedPotential, maxError);
+		
+	}*/
+	
+	
 	/**
 	 * @throws NotEvaluableNetworkException
 	 * @throws NotEnoughMemoryException
@@ -287,7 +384,7 @@ public class VariableEliminationTests extends InferenceAlgorithmTests {
 		Variable variableState2 = null;
 		Variable variableState3 = null;
 		Variable variableState4 = null;
-		int numSlices = 5;
+		int numSlices = 2;
 		
 		network = NetsFactory.createSMMDeadAlive();
 		ProbNet expandedNetwork = FactoryExpandedSMM.constructExpandedNetwork(numSlices, network, 0.9, false);
@@ -296,9 +393,9 @@ public class VariableEliminationTests extends InferenceAlgorithmTests {
 		try {
 			variableState0 = getVariableAndAssertNotNull(expandedNetwork,"State [0]");
 			variableState1 = getVariableAndAssertNotNull(expandedNetwork,"State [1]");
-			variableState2 = getVariableAndAssertNotNull(expandedNetwork,"State [2]");
+		/*	variableState2 = getVariableAndAssertNotNull(expandedNetwork,"State [2]");
 			variableState3 = getVariableAndAssertNotNull(expandedNetwork,"State [3]");
-			variableState4 = getVariableAndAssertNotNull(expandedNetwork,"State [4]");
+			variableState4 = getVariableAndAssertNotNull(expandedNetwork,"State [4]");*/
 			
 		} catch (ProbNodeNotFoundException e1) {
 			// TODO Auto-generated catch block
@@ -310,18 +407,28 @@ public class VariableEliminationTests extends InferenceAlgorithmTests {
 		interestVariables =  new ArrayList<>();
 		interestVariables.add(variableState0);
 		interestVariables.add(variableState1);
-		interestVariables.add(variableState2);
+		/*interestVariables.add(variableState2);
 		interestVariables.add(variableState3);
-		interestVariables.add(variableState4);
+		interestVariables.add(variableState4);*/
+		
+		//Add utility nodes of QoL
+		ArrayList<String> names = new ArrayList<>();
+		for (int i=0;i<numSlices;i++){
+			names.add("QoL ["+i+"]");
+		}
+		
+		for (String auxName:names){
+			interestVariables.add(expandedNetwork.getVariable(auxName));
+		}
 		
 		
 		try {
 			HashMap<Variable, TablePotential> probsAndUtils = algorithm.getProbsAndUtilities(interestVariables);
 			checkProbabilityPotential(probsAndUtils,variableState0,0.0);
 			checkProbabilityPotential(probsAndUtils,variableState1,0.4);
-			checkProbabilityPotential(probsAndUtils,variableState2,0.63);
+		/*	checkProbabilityPotential(probsAndUtils,variableState2,0.63);
 			checkProbabilityPotential(probsAndUtils,variableState3,0.766);
-			checkProbabilityPotential(probsAndUtils,variableState4,0.8487);
+			checkProbabilityPotential(probsAndUtils,variableState4,0.8487);*/
 			
 		} catch (Exception e) {
 			printExceptionAndFailIfImplemented(e);
