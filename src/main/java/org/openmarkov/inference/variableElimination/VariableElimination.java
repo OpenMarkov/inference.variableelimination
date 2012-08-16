@@ -302,6 +302,7 @@ public class VariableElimination extends InferenceAlgorithm {
 		ArrayList<ProbNode> decisions = auxNet.getProbNodes(NodeType.DECISION);
 		for (ProbNode decision : decisions) {
 			Variable varDecision = decision.getVariable();
+			
 			Potential policy = (inferenceState == InferenceState.PRERESOLUTION) ? getImposedPolicy(varDecision)
 					: getCurrentPolicy(varDecision);
 			if (policy != null) {
@@ -316,7 +317,8 @@ public class VariableElimination extends InferenceAlgorithm {
 						.getProbNodesOfNodes(childrenOfDecision);
 				for (ProbNode child : probNodesChildrenOfDecision) {
 					NodeType type = child.getNodeType();
-					if (type == NodeType.CHANCE) {
+					//if (type == NodeType.CHANCE) {
+					if ((type == NodeType.CHANCE)||(type == NodeType.UTILITY)) {
 						try {
 							auxNet.addLink(varDecision, child.getVariable(), true);
 						} catch (NodeNotFoundException e) {
@@ -333,6 +335,14 @@ public class VariableElimination extends InferenceAlgorithm {
 						auxNet.addLink(varInDomain, varDecision, true);
 					} catch (NodeNotFoundException e) {
 						e.printStackTrace();
+					}
+				}
+				
+				ProbNode probNodeDecision = auxNet.getProbNode(varDecision);
+				ArrayList<Potential> potentials = probNodeDecision.getPotentials();
+				if (potentials != null) {
+					for (Potential auxPot : potentials) {
+						probNodeDecision.removePotential(auxPot);
 					}
 				}
 
