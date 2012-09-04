@@ -128,7 +128,7 @@ public class VariableEliminationTests extends InferenceAlgorithmTests {
 		int numSlices = 10;
 		double discount = 0.01;
 		
-		ProbNet expandedNetwork = FactoryExpandedSMM.constructExpandedNetwork(numSlices, network, discount*100.0, true);
+		ProbNet expandedNetwork = FactoryExpandedSMM.constructExpandedNetwork(numSlices, network, discount*100.0, discount*100.0,true);
 		//addUniformPolicy(expandedNetwork,"Treatment");
 		
 		try {
@@ -215,7 +215,7 @@ public class VariableEliminationTests extends InferenceAlgorithmTests {
 		int numSlices = 5;
 		double discount = 0.01;
 		
-		ProbNet expandedNetwork = FactoryExpandedSMM.constructExpandedNetwork(numSlices, network, discount*100.0, true);
+		ProbNet expandedNetwork = FactoryExpandedSMM.constructExpandedNetwork(numSlices, network, discount*100.0, discount*100.0, true);
 		//addUniformPolicy(expandedNetwork,"Treatment");
 		
 		try {
@@ -386,7 +386,7 @@ public class VariableEliminationTests extends InferenceAlgorithmTests {
 		int numSlices = 5;
 		
 		network = NetsFactory.createSMMDeadAlive();
-		ProbNet expandedNetwork = FactoryExpandedSMM.constructExpandedNetwork(numSlices, network, 1.0, false);
+		ProbNet expandedNetwork = FactoryExpandedSMM.constructExpandedNetwork(numSlices, network, 1.0, 1.0, false);
 		addUniformPolicy(expandedNetwork,"Treatment");
 		
 		ArrayList<Variable> variablesState;
@@ -447,7 +447,7 @@ public class VariableEliminationTests extends InferenceAlgorithmTests {
 		for (int i=0;i<100;i++){
 		
 		network = NetsFactory.createSMMDeadAlive();
-		ProbNet expandedNetwork = FactoryExpandedSMM.constructExpandedNetwork(numSlices, network, 1.0, false);
+		ProbNet expandedNetwork = FactoryExpandedSMM.constructExpandedNetwork(numSlices, network, 1.0, 1.0, false);
 		addUniformPolicy(expandedNetwork,"Treatment");
 		
 
@@ -483,7 +483,7 @@ public class VariableEliminationTests extends InferenceAlgorithmTests {
 			//double[] expectedUtils = {0.52475248};
 			HashMap<Variable, TablePotential> probsAndUtils = algorithm.getProbsAndUtilities(interestVariables);
 
-			checkUtilities(probsAndUtils,variablesQoL,expectedUtils);
+		checkUtilities(probsAndUtils,variablesQoL,expectedUtils);
 			
 		} catch (Exception e) {
 			printExceptionAndFailIfImplemented(e);
