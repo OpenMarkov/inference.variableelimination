@@ -200,7 +200,7 @@ implements UsesVariable {
 	
 	public void generateEdits() throws NotEnoughMemoryException {
 		PotentialsAfterElimination newPotentials;
-		ArrayList<Potential> potentialsContainingVariable;
+		ArrayList<TablePotential> potentialsContainingVariable;
 		
 		ProbNode probNode = probNet.getProbNode(variable);
 		
@@ -211,17 +211,18 @@ implements UsesVariable {
 		children = node.getChildren();
 		siblings = node.getSiblings();
 				
-		ArrayList<Potential> probPotentialsVariable = (ArrayList<Potential>)
-				probNet.getProbPotentials(variable);
-		ArrayList<Potential> utilityPotentialsVariable = (ArrayList<Potential>)
-				probNet.getUtilityPotentials(variable);
+		ArrayList<? extends Potential> probPotentialsVariable = probNet.getProbPotentials(variable);
+		ArrayList<? extends Potential> utilityPotentialsVariable = probNet.getUtilityPotentials(variable);
 		
-		
+	
 		// ... multiply and eliminate the variable
-		newPotentials = multiplyAndEliminatePotentials(inferencePurpose,probPotentialsVariable,utilityPotentialsVariable);
+		newPotentials = multiplyAndEliminatePotentials(inferencePurpose,(ArrayList<TablePotential>) probPotentialsVariable,(ArrayList<TablePotential>) utilityPotentialsVariable);
 		
-		potentialsContainingVariable = (ArrayList<Potential>) probPotentialsVariable.clone();
-		potentialsContainingVariable.addAll(utilityPotentialsVariable);
+		potentialsContainingVariable = (ArrayList<TablePotential>) probPotentialsVariable.clone();
+		for (Potential auxPot:utilityPotentialsVariable){
+			potentialsContainingVariable.add((TablePotential) auxPot);
+		}
+		
 		
 		for (Potential potential : potentialsContainingVariable) {
 			edits.add(new RemovePotentialEdit(probNet, potential));
@@ -302,19 +303,19 @@ implements UsesVariable {
 	 * @throws NotEnoughMemoryException 
 	 * 
 	 */
-	protected PotentialsAfterElimination multiplyAndEliminatePotentials(InferencePurpose purpose,ArrayList<Potential> probPotentialsVariable, ArrayList<Potential> utilityPotentialsVariable) throws NotEnoughMemoryException{
+	protected PotentialsAfterElimination multiplyAndEliminatePotentials(InferencePurpose purpose,ArrayList<TablePotential> probPotentialsVariable, ArrayList<TablePotential> utilityPotentialsVariable) throws NotEnoughMemoryException{
 		PotentialsAfterElimination newPotentials;
 		boolean isNullNewMarginalizedProbPotential;
-		Potential normalizedProbPotential;
+		TablePotential normalizedProbPotential;
 		boolean utilitiesDependOnVariable;
 		boolean isUnityNewMarginalizedProbPotential;
-		Potential newMarginalizedProbPotential;
+		TablePotential newMarginalizedProbPotential;
 		TablePotential joinProb;
 			
 		newPotentials = new PotentialsAfterElimination();
 		
 		//computes the sum of the utility potentials
-		Potential utilityPotential = 
+		TablePotential utilityPotential = 
 			calculateUtilityPotential(utilityPotentialsVariable);
 		
 		utilitiesDependOnVariable = utilityPotential!=null;
@@ -327,7 +328,7 @@ implements UsesVariable {
 			//Optimize for the case of Bayesian networks
 			// ... multiply and eliminate the variable in one step
 			try {
-				newMarginalizedProbPotential = PotentialOperations.multiplyAndEliminate(
+				newMarginalizedProbPotential = (TablePotential) PotentialOperations.multiplyAndEliminate(
 						probPotentialsVariable,variable);
 	        } catch (NotEnoughMemoryException e) {
 	            throw e;
@@ -359,7 +360,7 @@ implements UsesVariable {
 		if (utilitiesDependOnVariable){
 		
 			TablePotential newUtilityPotential;
-			ArrayList<Potential> potentialsToMarginalize = new ArrayList<Potential>();
+			ArrayList<TablePotential> potentialsToMarginalize = new ArrayList<TablePotential>();
 			potentialsToMarginalize.add(utilityPotential);
 			if (!isNullNewMarginalizedProbPotential){
 				//Normalize the potential for the computation with utility potential
@@ -384,21 +385,21 @@ implements UsesVariable {
 	}
 	
 	
-	private TablePotential marginalizePotentials(ArrayList<Potential> potentials) throws NotEnoughMemoryException{
+	private TablePotential marginalizePotentials(ArrayList<TablePotential> potentials) throws NotEnoughMemoryException{
 		
-		ArrayList<Potential> arrayListPotentials;
-		arrayListPotentials = new ArrayList<Potential>();
-		for (Potential auxPot:potentials){
+		ArrayList<TablePotential> arrayListPotentials;
+		arrayListPotentials = new ArrayList<TablePotential>();
+		for (TablePotential auxPot:potentials){
 			arrayListPotentials.add(auxPot);
 		}
 		return auxMarginalizePotentials(arrayListPotentials);
 		
 	}
 	
-	private TablePotential marginalizePotential(Potential potential) throws NotEnoughMemoryException{
+	private TablePotential marginalizePotential(TablePotential potential) throws NotEnoughMemoryException{
 		
-		ArrayList<Potential> arrayListPotentials;
-		arrayListPotentials = new ArrayList<Potential>();
+		ArrayList<TablePotential> arrayListPotentials;
+		arrayListPotentials = new ArrayList<TablePotential>();
 		arrayListPotentials.add(potential);
 		return marginalizePotentials(arrayListPotentials);
 		
@@ -480,16 +481,16 @@ implements UsesVariable {
 		
 	}*/
 
-	protected abstract TablePotential auxMarginalizePotentials(ArrayList<Potential> arrayListPotentials) throws NotEnoughMemoryException;
+	protected abstract TablePotential auxMarginalizePotentials(ArrayList<TablePotential> arrayListPotentials) throws NotEnoughMemoryException;
 
 	/** Adds <code>utilityPotentials</code> received.
 	 * @param utilityPotentials <code>ArrayList</code> of 
 	 *   <code>Potential</code>s.
 	 * @return utilityPotential <code>Potential</code>. 
 	 * @throws NotEnoughMemoryException */
-	protected Potential calculateUtilityPotential(
-			ArrayList<Potential> utilityPotentials) throws NotEnoughMemoryException {
-		Potential utilityPotential = null;
+	protected TablePotential calculateUtilityPotential(
+			ArrayList<TablePotential> utilityPotentials) throws NotEnoughMemoryException {
+		TablePotential utilityPotential = null;
 		int numUtilityPotentials = utilityPotentials.size();
 		if (numUtilityPotentials > 0) {
 			if (numUtilityPotentials == 1) {

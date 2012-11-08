@@ -72,7 +72,7 @@ public class CRemoveChanceNodeVEEdit extends CRemoveNodeVEEdit {
 	}*/
 
 	@Override
-	protected TablePotential auxMarginalizePotentials(ArrayList<Potential> arrayListPotentials)
+	protected TablePotential auxMarginalizePotentials(ArrayList<TablePotential> arrayListPotentials)
 			throws NotEnoughMemoryException {
 
 				TablePotential marginalizedPotential = 

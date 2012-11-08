@@ -40,7 +40,7 @@ public class CRemoveDecisionNodeVEEdit extends CRemoveNodeVEEdit {
 
 
 	@Override
-	protected TablePotential auxMarginalizePotentials(ArrayList<Potential> arrayListPotentials) throws NotEnoughMemoryException {	
+	protected TablePotential auxMarginalizePotentials(ArrayList<TablePotential> arrayListPotentials) throws NotEnoughMemoryException {	
 		
 		TablePotential[] newPotentials = DiscretePotentialOperations
 			    .multiplyAndMaximizeUniformly(arrayListPotentials, variable);

@@ -520,10 +520,10 @@ public class VariableElimination extends InferenceAlgorithm {
 		markovNetworkInference.getPNESupport().removeUndoableEditListener(heuristic);
 
 		if (inferenceState == InferenceState.POSTRESOLUTION) {
-			ArrayList<Potential> remainingPotentials = markovNetworkInference.getPotentials();
+			ArrayList<? extends Potential> remainingPotentials = markovNetworkInference.getPotentials();
 			ArrayList<Variable> emptyList = new ArrayList<Variable>();
 			TablePotential multiplyAndEliminate = (TablePotential) DiscretePotentialOperations
-					.multiplyAndEliminate(remainingPotentials, emptyList);
+					.multiplyAndEliminate((ArrayList<TablePotential>) remainingPotentials, emptyList);
 
 			if (purpose == InferencePurpose.POSTERIOR_PROB) {
 				try {
@@ -539,10 +539,13 @@ public class VariableElimination extends InferenceAlgorithm {
 		switch (purpose) {
 		case POSTERIOR_UTIL:
 		case STRATEGY_AND_MEU:
-			ArrayList<Potential> utilityPotentials;
-			utilityPotentials = new ArrayList<Potential>();
-			utilityPotentials.addAll(markovNetworkInference
-					.getPotentialsRole(PotentialRole.UTILITY));
+			ArrayList<TablePotential> utilityPotentials;
+			utilityPotentials = new ArrayList<TablePotential>();
+			for (Potential pot:markovNetworkInference
+					.getPotentialsRole(PotentialRole.UTILITY)){
+				utilityPotentials.add((TablePotential)pot);
+			}
+			
 			if (utilFromElim != null) {
 				utilityPotentials.add(utilFromElim);
 			}

@@ -40,18 +40,18 @@ public class BasicOperations {
 	 */
 	//private static ProbNet sourceProbNet;
 	
-	private static Potential getUtilityFunction(ProbNode utilityProbNode) throws NotEnoughMemoryException{
+	private static TablePotential getUtilityFunction(ProbNode utilityProbNode) throws NotEnoughMemoryException{
 		ProbNode probNode;
-		Potential newPotential;
-		Hashtable hashtable = new Hashtable();
+		TablePotential newPotential;
+		Hashtable<ProbNode,TablePotential> hashtable = new Hashtable();
 		if (!isSuperValueNode(utilityProbNode.getVariable(), utilityProbNode.getProbNet())){
-			newPotential = utilityProbNode.getPotentials().get(0);
+			newPotential = (TablePotential) utilityProbNode.getPotentials().get(0);
 		}else{
 			for (Node node:utilityProbNode.getNode().getParents() ){
 				 probNode = (ProbNode) node.getObject();
 				 hashtable.put(probNode, getUtilityFunction( probNode ));
 			}
-			ArrayList<Potential> potentials = new ArrayList<Potential>(hashtable.values());
+			ArrayList<TablePotential> potentials = new ArrayList<TablePotential>(hashtable.values());
 			
 			if ( utilityProbNode.getPotentials().get(0).getPotentialType() == PotentialType.SUM ){
 				newPotential = DiscretePotentialOperations.sum(potentials);
