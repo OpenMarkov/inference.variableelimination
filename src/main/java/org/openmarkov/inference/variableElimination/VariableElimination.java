@@ -811,13 +811,48 @@ public class VariableElimination extends InferenceAlgorithm {
 	}
 
 	@Override
-	public TablePotential getJointProbability(ArrayList<Variable> variables)
+	public TablePotential getJointProbability(ArrayList<Variable> interestVariables)
 			throws NotEnoughMemoryException, IncompatibleEvidenceException,
 			UnexpectedInferenceException {
+		ArrayList<TablePotential> potentialsToMultiply;
 		TablePotential probs = null;
-		probs = getJointProbabilityOrUtility(probNet, InferencePurpose.POSTERIOR_PROB, variables,
-				new EvidenceCase(getPostResolutionEvidence()));
-		return probs;
+		ArrayList<Variable> intersectionInterestEvidence;
+		TablePotential result;
+		ArrayList<Variable> reducedInterestVariables;
+		
+		reducedInterestVariables = new ArrayList<>();
+		reducedInterestVariables.addAll(interestVariables);
+		
+		//See whether there are variables belonging to Evidence and Interest sets
+		intersectionInterestEvidence = new ArrayList<Variable>();
+		EvidenceCase postResolutionEvidence = getPostResolutionEvidence();
+		EvidenceCase evidence = new EvidenceCase(postResolutionEvidence);
+		try {
+			evidence.addFindings(this.getPreResolutionEvidence().getFindings());
+		} catch (InvalidStateException e) {
+			e.printStackTrace();
+		}
+		
+
+		for (Variable auxVarEvi:evidence.getVariables()){
+			if (interestVariables.contains(auxVarEvi)){
+				intersectionInterestEvidence.add(auxVarEvi);
+				reducedInterestVariables.remove(auxVarEvi);
+			}
+		}
+		
+		probs = getJointProbabilityOrUtility(probNet, InferencePurpose.POSTERIOR_PROB, reducedInterestVariables,evidence);
+		potentialsToMultiply = new ArrayList<>();
+		potentialsToMultiply.add(probs);
+		for (Variable varIntersection:intersectionInterestEvidence){
+			TablePotential auxPot;
+			auxPot = constructPotentialTableEvidence(varIntersection,evidence);
+			potentialsToMultiply.add(auxPot);
+		}
+		
+		result = DiscretePotentialOperations.multiply(potentialsToMultiply);
+		
+		return result;
 	}
 
 	/**
@@ -923,13 +958,7 @@ public class VariableElimination extends InferenceAlgorithm {
 
 		TablePotential individualProbability;
 		if (evidence.contains(variable)) {
-			ArrayList<Variable> auxPotentialVariables = new ArrayList<Variable>();
-			auxPotentialVariables.add(variable);
-			individualProbability = new TablePotential(auxPotentialVariables,
-					PotentialRole.CONDITIONAL_PROBABILITY);
-			double[] auxValues = new double[variable.getNumStates()];
-			auxValues[evidence.getState(variable)] = 1.0;
-			((TablePotential) individualProbability).setValues(auxValues);
+			individualProbability = constructPotentialTableEvidence(variable,evidence);
 		} else {
 			ArrayList<Variable> queryVariable = new ArrayList<Variable>(1);
 			queryVariable.add(variable);
@@ -939,6 +968,31 @@ public class VariableElimination extends InferenceAlgorithm {
 		}
 
 		return individualProbability;
+	}
+	
+	
+	/**
+	 * @param variable
+	 * @param evidence
+	 * @return A PotentialTable with 1.0 in the evidence state and 0.0 in the rest.
+	 * @throws NotEnoughMemoryException
+	 */
+	private TablePotential constructPotentialTableEvidence(Variable variable,EvidenceCase evidence) throws NotEnoughMemoryException{
+		TablePotential individualProbability;
+		
+		ArrayList<Variable> auxPotentialVariables = new ArrayList<Variable>();
+		auxPotentialVariables.add(variable);
+		individualProbability = new TablePotential(auxPotentialVariables,
+				PotentialRole.CONDITIONAL_PROBABILITY);
+		int numStates = variable.getNumStates();
+		double[] auxValues = new double[numStates];
+		for (int i=0;i<numStates;i++){
+			auxValues[i]=(i!=evidence.getState(variable))?0.0:1.0;
+		}
+		((TablePotential) individualProbability).setValues(auxValues);
+		return individualProbability;
+		
+		
 	}
 
 	/**
