@@ -15,8 +15,10 @@ import java.util.Hashtable;
 
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.NodeNotFoundException;
+import org.openmarkov.core.exception.NonProjectablePotentialException;
 import org.openmarkov.core.exception.NormalizeNullVectorException;
 import org.openmarkov.core.exception.NotEnoughMemoryException;
+import org.openmarkov.core.exception.WrongCriterionException;
 import org.openmarkov.core.inference.Strategy;
 import org.openmarkov.core.model.graph.Node;
 import org.openmarkov.core.inference.Choice;
@@ -42,10 +44,15 @@ public class BasicOperations {
 	
 	private static TablePotential getUtilityFunction(ProbNode utilityProbNode) throws NotEnoughMemoryException{
 		ProbNode probNode;
-		TablePotential newPotential;
+		TablePotential newPotential = null;
 		Hashtable<ProbNode,TablePotential> hashtable = new Hashtable();
 		if (!isSuperValueNode(utilityProbNode.getVariable(), utilityProbNode.getProbNet())){
-			newPotential = (TablePotential) utilityProbNode.getPotentials().get(0);
+			try {
+				newPotential = utilityProbNode.getPotentials().get(0).tableProject(null, null).get(0);
+			} catch (NonProjectablePotentialException | WrongCriterionException e) {
+				// TODO Auto-generated catch block
+				e.printStackTrace();
+			}
 		}else{
 			for (Node node:utilityProbNode.getNode().getParents() ){
 				 probNode = (ProbNode) node.getObject();
@@ -124,7 +131,7 @@ public class BasicOperations {
 			}
 		}
 		else{//Network used for computing posterior utilities
-			ArrayList<Potential> potentials = new ArrayList<Potential>(0);
+			ArrayList<TablePotential> potentials = new ArrayList<TablePotential>(0);
 			int index = 0;
 			for (Variable utilityVariable:utilityVariables){
 				potentials.add(getUtilityFunction(network.getProbNode(utilityVariable)));

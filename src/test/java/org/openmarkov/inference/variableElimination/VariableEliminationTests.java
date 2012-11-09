@@ -111,7 +111,7 @@ public class VariableEliminationTests extends InferenceAlgorithmTests {
 	 * @throws ProbNodeNotFoundException
 	 * Test the method getGlobalUtility with a SMM without state variable (only decision and utility nodes).
 	 */
-		//@Test
+		@Test
 	public void testGetGlobalUtilityConditioningVariablesSMMWithoutStateVariable() throws NotEvaluableNetworkException, NotEnoughMemoryException, IncompatibleEvidenceException, UnexpectedInferenceException, ProbNodeNotFoundException{
 		
 		ProbNet network;
@@ -196,7 +196,7 @@ public class VariableEliminationTests extends InferenceAlgorithmTests {
 	 * @throws ProbNodeNotFoundException
 	 * Test the method getGlobalUtility with SMM "dead-alive" and taking 5 slices (states variables from S0 to S4).
 	 */
-	//@Test
+	@Test
 	public void testGetGlobalUtilityConditioningVariablesSMMWithStateVariable() throws NotEvaluableNetworkException, NotEnoughMemoryException, IncompatibleEvidenceException, UnexpectedInferenceException, ProbNodeNotFoundException{
 		
 		ProbNet network;
