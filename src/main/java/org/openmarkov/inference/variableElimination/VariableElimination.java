@@ -450,14 +450,12 @@ public class VariableElimination extends InferenceAlgorithm {
 					: null;
 			network = constructAuxiliaryNetwork(network, utilityVariable);
 			// TODO Study how to prune the influence diagram when we want to
-			// calculate a posterior utility of a utility node. Next line is also commented
-			// because a bug in method getPruned is being fixed.
-			/*
-			 * prunedProbNet = (purpose == InferencePurpose.POSTERIOR_PROB) ?
-			 * ProbNetOperations.getPruned(network, queryVariables, evidence):
-			 * network;
-			 */
-			prunedProbNet = network;
+			// calculate a posterior utility of a utility node.
+			
+			 prunedProbNet = (purpose == InferencePurpose.POSTERIOR_PROB) ?
+			  ProbNetOperations.getPruned(network, queryVariables, evidence):
+			  network;
+						
 			break;
 		}
 
