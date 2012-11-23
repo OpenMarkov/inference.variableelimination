@@ -35,6 +35,7 @@ import org.openmarkov.core.model.network.NodeType;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.ProbNetOperations;
 import org.openmarkov.core.model.network.Variable;
+import org.openmarkov.core.model.network.constraint.NoMixedParents;
 import org.openmarkov.core.model.network.constraint.PNConstraint;
 import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.PotentialRole;
@@ -108,8 +109,11 @@ public class VariableElimination extends InferenceAlgorithm {
 	/**
 	 * @return A new <code>ArrayList</code> of <code>PNConstraint</code>.
 	 */
-	protected ArrayList<PNConstraint> initializeAdditionalConstraints() {
-		return new ArrayList<PNConstraint>();
+	protected static ArrayList<PNConstraint> initializeAdditionalConstraints() {
+		 ArrayList<PNConstraint> constraints;
+		constraints = new ArrayList<PNConstraint>();
+		constraints.add(new NoMixedParents());
+		return constraints;
 	}
 
 	/**
@@ -117,7 +121,7 @@ public class VariableElimination extends InferenceAlgorithm {
 	 *         algorithm can be applied: Bayesian networks and influence
 	 *         diagrams.
 	 */
-	protected ArrayList<NetworkType> initializeNetworkTypesApplicable() {
+	protected static ArrayList<NetworkType> initializeNetworkTypesApplicable() {
 		ArrayList<NetworkType> networkTypes;
 		networkTypes = new ArrayList<NetworkType>();
 		networkTypes.add(BayesianNetworkType.getUniqueInstance());
@@ -1112,6 +1116,40 @@ public class VariableElimination extends InferenceAlgorithm {
 
 		return ((potential != null) && (potential.getVariables().size() > 0));
 
+	}
+
+	public static void checkEvaluability(ProbNet probNet) throws NotEvaluableNetworkException {
+		boolean isApplicable;
+		
+		ArrayList<NetworkType> networkTypes = initializeNetworkTypesApplicable();
+
+		isApplicable = false;
+		NetworkType networkType = probNet.getNetworkType();
+		// Check that there is a network type applicable equal to type of
+		// probNet
+		for (int i = 0; (i < networkTypes.size()) && !isApplicable; i++) {
+			NetworkType auxType = networkTypes.get(i);
+			
+			isApplicable = (auxType == networkType);
+		}
+
+		if (!isApplicable){
+			throw new NotEvaluableNetworkException("Network type "+networkType.toString()+"is not evaluable.");
+		}
+		// Check that the probNet satisfies the specific constraints of the
+		// algorithm
+		if (isApplicable) {
+			ArrayList<PNConstraint> additionalConstraints;
+			additionalConstraints = initializeAdditionalConstraints();
+			for (int i = 0; (i < additionalConstraints.size()) && isApplicable; i++) {
+				PNConstraint pnConstraint = additionalConstraints.get(i);
+				if (!pnConstraint.checkProbNet(probNet)){
+					throw new NotEvaluableNetworkException("Constraint "+pnConstraint.toString()+" is not satisfied by the network.");
+				}
+				
+			}
+		}
+		
 	}
 
 }
