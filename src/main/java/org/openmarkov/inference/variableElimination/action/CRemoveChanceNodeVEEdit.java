@@ -1,15 +1,13 @@
 package org.openmarkov.inference.variableElimination.action;
 
 import java.util.ArrayList;
+import java.util.List;
 
 import org.openmarkov.core.exception.NotEnoughMemoryException;
-import org.openmarkov.core.exception.PotentialOperationException;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;
-import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
-import org.openmarkov.core.model.network.potential.operation.PotentialOperations;
 import org.openmarkov.inference.variableElimination.VariableElimination;
 import org.openmarkov.inference.variableElimination.VariableElimination.InferencePurpose;
 import org.openmarkov.inference.variableElimination.VariableElimination.InferenceState;
@@ -23,14 +21,14 @@ import org.openmarkov.inference.variableElimination.VariableElimination.Inferenc
 public class CRemoveChanceNodeVEEdit extends CRemoveNodeVEEdit {
 	
 	
-	public CRemoveChanceNodeVEEdit(ProbNet probNet,ArrayList<TablePotential> constantPotentials,InferencePurpose purpose, 
+	public CRemoveChanceNodeVEEdit(ProbNet probNet,List<TablePotential> constantPotentials,InferencePurpose purpose, 
 			Variable variableToDelete, VariableElimination varElimination,boolean isLastVariable,InferenceState inferenceState) {
 		super(probNet,constantPotentials,purpose,variableToDelete,varElimination,CRemoveChanceNodeVEEdit.class,isLastVariable,inferenceState);
 	
 	}
 
 	
-	public CRemoveChanceNodeVEEdit(ProbNet probNet,ArrayList<TablePotential> constantPotentials,InferencePurpose purpose, 
+	public CRemoveChanceNodeVEEdit(ProbNet probNet,List<TablePotential> constantPotentials,InferencePurpose purpose, 
 			Variable variableToDelete, VariableElimination varElimination,InferenceState inferenceState) {
 		this(probNet,constantPotentials,purpose,variableToDelete,varElimination,false,inferenceState);
 	
@@ -72,7 +70,7 @@ public class CRemoveChanceNodeVEEdit extends CRemoveNodeVEEdit {
 	}*/
 
 	@Override
-	protected TablePotential auxMarginalizePotentials(ArrayList<TablePotential> arrayListPotentials)
+	protected TablePotential auxMarginalizePotentials(List<TablePotential> arrayListPotentials)
 			throws NotEnoughMemoryException {
 
 				TablePotential marginalizedPotential = 

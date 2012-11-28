@@ -12,28 +12,22 @@ package org.openmarkov.inference.variableElimination;
 
 import java.util.ArrayList;
 import java.util.Hashtable;
+import java.util.List;
 
-import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.NodeNotFoundException;
 import org.openmarkov.core.exception.NonProjectablePotentialException;
-import org.openmarkov.core.exception.NormalizeNullVectorException;
 import org.openmarkov.core.exception.NotEnoughMemoryException;
+import org.openmarkov.core.exception.ProbNodeNotFoundException;
 import org.openmarkov.core.exception.WrongCriterionException;
-import org.openmarkov.core.inference.Strategy;
 import org.openmarkov.core.model.graph.Node;
-import org.openmarkov.core.inference.Choice;
 import org.openmarkov.core.model.network.NodeType;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.ProbNode;
 import org.openmarkov.core.model.network.Variable;
-import org.openmarkov.core.model.network.potential.GTablePotential;
 import org.openmarkov.core.model.network.potential.Potential;
-import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.PotentialType;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
-import org.openmarkov.core.exception.ProbNodeNotFoundException;
-import org.openmarkov.inference.heuristic.simpleElimination.SimpleElimination;
 
 public class BasicOperations {
 
@@ -82,12 +76,12 @@ public class BasicOperations {
 	 * @param network
 	 * @return A list of utility nodes that have no children
 	 */
-	private static ArrayList<Variable> getTerminalUtilityNodes(ProbNet network){
+	private static List<Variable> getTerminalUtilityNodes(ProbNet network){
 		
-		ArrayList<Variable> utilityVariables = network.getVariables(
+	    List<Variable> utilityVariables = network.getVariables(
 				NodeType.UTILITY);
 	
-		ArrayList<Variable> terminalUtilityNodes = new ArrayList<Variable>();
+	    List<Variable> terminalUtilityNodes = new ArrayList<Variable>();
 		
 		for (Variable utilityVariable:utilityVariables){
 				Node utilityNode = network.getProbNode(utilityVariable).getNode();
@@ -121,7 +115,7 @@ public class BasicOperations {
 		NotEnoughMemoryException, NodeNotFoundException, ProbNodeNotFoundException {
 		ProbNet network = sourceProbNet.copy();
 	
-		ArrayList<Variable> utilityVariables = network.getVariables(
+		List<Variable> utilityVariables = network.getVariables(
 				NodeType.UTILITY);
 		
 		if (!includeUtilities){//The network is going to be used for computing posterior probabilities
@@ -158,7 +152,7 @@ public class BasicOperations {
 				index++;
 			}
 			if (!keepComponents){
-				ArrayList<Variable> nodesToKeep;
+			    List<Variable> nodesToKeep;
 				if (utilityVariableToKeep==null){
 					if (leaveImplicitSum){
 						//Get the probNodes such as there is an implicit sum between them
@@ -191,10 +185,10 @@ public class BasicOperations {
 	 * @param sourceProbNet
 	 * @return A list of utility nodes that must be kept when we want to have a set of utility nodes with an implicit sum
 	 */
-	private static ArrayList<Variable> getUtilityNodesToKeepImplicitSum(
+	private static List<Variable> getUtilityNodesToKeepImplicitSum(
 			ProbNet sourceProbNet) {
 		
-		ArrayList<Variable> nodesToKeep = getTerminalUtilityNodes(sourceProbNet);
+	    List<Variable> nodesToKeep = getTerminalUtilityNodes(sourceProbNet);
 		
 		while (thereAreSumNodesInTheList(sourceProbNet,nodesToKeep)){
 			auxRemoveASumNode(sourceProbNet,nodesToKeep);
@@ -210,7 +204,7 @@ public class BasicOperations {
 	 * @return truee iff there are some sum node in the list 'nodesToKeep'
 	 */
 	private static boolean thereAreSumNodesInTheList(ProbNet sourceProbNet,
-			ArrayList<Variable> nodesToKeep) {
+	                                                 List<Variable> nodesToKeep) {
 		boolean thereAre=false;
 		for (int i=0;(i<nodesToKeep.size())&&!thereAre;i++){
 			Variable auxVar = nodesToKeep.get(i);
@@ -225,7 +219,7 @@ public class BasicOperations {
 	 * Removes a sum node of the list and add its parents to the list
 	 */
 	private static void auxRemoveASumNode(ProbNet sourceProbNet,
-	ArrayList<Variable> nodesToKeep) {
+	                                      List<Variable> nodesToKeep) {
 		boolean removed=false;
 		for (int i=0;(i<nodesToKeep.size())&&!removed;i++){
 			Variable auxVar = nodesToKeep.get(i);

@@ -1,12 +1,10 @@
 package org.openmarkov.inference.variableElimination.action;
 
-import java.util.ArrayList;
+import java.util.List;
 
 import org.openmarkov.core.exception.NotEnoughMemoryException;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;
-import org.openmarkov.core.model.network.potential.Potential;
-import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
 import org.openmarkov.inference.variableElimination.VariableElimination;
@@ -21,7 +19,7 @@ import org.openmarkov.inference.variableElimination.VariableElimination.Inferenc
 public class CRemoveDecisionNodeVEEdit extends CRemoveNodeVEEdit {
 
 	public CRemoveDecisionNodeVEEdit(ProbNet probNet,
-			ArrayList<TablePotential> constantPotentials,
+	                                 List<TablePotential> constantPotentials,
 			InferencePurpose purpose, Variable variableToDelete,
 			VariableElimination varElimination, boolean isLastVariable,
 			InferenceState inferenceState) {
@@ -32,7 +30,7 @@ public class CRemoveDecisionNodeVEEdit extends CRemoveNodeVEEdit {
 	}
 
 	
-	public CRemoveDecisionNodeVEEdit(ProbNet probNet,ArrayList<TablePotential> constantPotentials,InferencePurpose purpose, 
+	public CRemoveDecisionNodeVEEdit(ProbNet probNet,List<TablePotential> constantPotentials,InferencePurpose purpose, 
 			Variable variableToDelete, VariableElimination varElimination,InferenceState inferenceState) {
 		this(probNet,constantPotentials,purpose,variableToDelete,varElimination,false,inferenceState);
 	
@@ -40,13 +38,13 @@ public class CRemoveDecisionNodeVEEdit extends CRemoveNodeVEEdit {
 
 
 	@Override
-	protected TablePotential auxMarginalizePotentials(ArrayList<TablePotential> arrayListPotentials) throws NotEnoughMemoryException {	
+	protected TablePotential auxMarginalizePotentials(List<TablePotential> potentials) throws NotEnoughMemoryException {	
 		
 		TablePotential[] newPotentials = DiscretePotentialOperations
-			    .multiplyAndMaximizeUniformly(arrayListPotentials, variable);
+			    .multiplyAndMaximizeUniformly(potentials, variable);
 			TablePotential newPotential = 
 				newPotentials[0];
-		if (DiscretePotentialOperations.isThereAUtilityPotential(arrayListPotentials)){
+		if (DiscretePotentialOperations.isThereAUtilityPotential(potentials)){
 			//Save the policy
 			policy = newPotentials[1];
 		}

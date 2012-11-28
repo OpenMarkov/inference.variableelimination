@@ -1,8 +1,9 @@
 package org.openmarkov.inference.variableElimination.action;
 
 import java.util.ArrayList;
-import java.util.Collection;
+import java.util.List;
 
+import org.apache.log4j.Logger;
 import org.openmarkov.core.action.AddLinkEdit;
 import org.openmarkov.core.action.AddPotentialEdit;
 import org.openmarkov.core.action.CompoundPNEdit;
@@ -19,17 +20,16 @@ import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.ProbNode;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.Potential;
-import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
 import org.openmarkov.core.model.network.potential.operation.PotentialOperations;
 import org.openmarkov.inference.variableElimination.VariableElimination;
 import org.openmarkov.inference.variableElimination.VariableElimination.InferencePurpose;
 import org.openmarkov.inference.variableElimination.VariableElimination.InferenceState;
-import org.apache.log4j.Logger;
 
 
 
+@SuppressWarnings("serial")
 public abstract class CRemoveNodeVEEdit extends CompoundPNEdit 
 implements UsesVariable {
 	
@@ -37,11 +37,11 @@ implements UsesVariable {
 	
 	protected NodeType nodeType;
 	
-	protected ArrayList<Node> parents;
+	protected List<Node> parents;
 
-	protected ArrayList<Node> children;
+	protected List<Node> children;
 
-	protected ArrayList<Node> siblings;
+	protected List<Node> siblings;
 	
 	
 	protected InferenceState inferenceState;
@@ -80,7 +80,7 @@ implements UsesVariable {
 	 * Utility constant potential are stored in this list to simplify the management of this kind of potentials
 	 * instead of storing them in the MarkovDecisionNetwork.
 	 */
-	private ArrayList<TablePotential> constantPotentials;
+	private List<TablePotential> constantPotentials;
 
 
 	public TablePotential getPosteriorUtility() {
@@ -176,7 +176,7 @@ implements UsesVariable {
 	}
 	
 
-	public CRemoveNodeVEEdit(ProbNet probNet, ArrayList<TablePotential> constantPotentials,InferencePurpose purpose, Variable variableToDelete, VariableElimination varElimination, Class class1,boolean isLastVariable,InferenceState inferenceState) {
+	public CRemoveNodeVEEdit(ProbNet probNet, List<TablePotential> constantPotentials,InferencePurpose purpose, Variable variableToDelete, VariableElimination varElimination, Class class1,boolean isLastVariable,InferenceState inferenceState) {
 		super(probNet);
 		this.variable = variableToDelete;
 		this.nodeType = probNet.getProbNode(variable).getNodeType();
@@ -211,14 +211,14 @@ implements UsesVariable {
 		children = node.getChildren();
 		siblings = node.getSiblings();
 				
-		ArrayList<? extends Potential> probPotentialsVariable = probNet.getProbPotentials(variable);
-		ArrayList<? extends Potential> utilityPotentialsVariable = probNet.getUtilityPotentials(variable);
+		List<? extends Potential> probPotentialsVariable = probNet.getProbPotentials(variable);
+		List<? extends Potential> utilityPotentialsVariable = probNet.getUtilityPotentials(variable);
 		
 	
 		// ... multiply and eliminate the variable
-		newPotentials = multiplyAndEliminatePotentials(inferencePurpose,(ArrayList<TablePotential>) probPotentialsVariable,(ArrayList<TablePotential>) utilityPotentialsVariable);
+		newPotentials = multiplyAndEliminatePotentials(inferencePurpose,(List<TablePotential>)probPotentialsVariable,(List<TablePotential>)utilityPotentialsVariable);
 		
-		potentialsContainingVariable = (ArrayList<TablePotential>) probPotentialsVariable.clone();
+		potentialsContainingVariable = new ArrayList<TablePotential> ((List<TablePotential>)probPotentialsVariable);
 		for (Potential auxPot:utilityPotentialsVariable){
 			potentialsContainingVariable.add((TablePotential) auxPot);
 		}
@@ -303,7 +303,11 @@ implements UsesVariable {
 	 * @throws NotEnoughMemoryException 
 	 * 
 	 */
-	protected PotentialsAfterElimination multiplyAndEliminatePotentials(InferencePurpose purpose,ArrayList<TablePotential> probPotentialsVariable, ArrayList<TablePotential> utilityPotentialsVariable) throws NotEnoughMemoryException{
+    protected PotentialsAfterElimination multiplyAndEliminatePotentials (InferencePurpose purpose,
+                                                                         List<TablePotential> probPotentialsVariable,
+                                                                         List<TablePotential> utilityPotentialsVariable)
+        throws NotEnoughMemoryException
+    {
 		PotentialsAfterElimination newPotentials;
 		boolean isNullNewMarginalizedProbPotential;
 		TablePotential normalizedProbPotential;
@@ -385,14 +389,13 @@ implements UsesVariable {
 	}
 	
 	
-	private TablePotential marginalizePotentials(ArrayList<TablePotential> potentials) throws NotEnoughMemoryException{
+	private TablePotential marginalizePotentials(List<TablePotential> potentials) throws NotEnoughMemoryException{
 		
-		ArrayList<TablePotential> arrayListPotentials;
-		arrayListPotentials = new ArrayList<TablePotential>();
+		List<TablePotential> potentialList = new ArrayList<TablePotential>();
 		for (TablePotential auxPot:potentials){
-			arrayListPotentials.add(auxPot);
+			potentialList.add(auxPot);
 		}
-		return auxMarginalizePotentials(arrayListPotentials);
+		return auxMarginalizePotentials(potentialList);
 		
 	}
 	
@@ -481,28 +484,32 @@ implements UsesVariable {
 		
 	}*/
 
-	protected abstract TablePotential auxMarginalizePotentials(ArrayList<TablePotential> arrayListPotentials) throws NotEnoughMemoryException;
+	protected abstract TablePotential auxMarginalizePotentials(List<TablePotential> potentialList) throws NotEnoughMemoryException;
 
-	/** Adds <code>utilityPotentials</code> received.
-	 * @param utilityPotentials <code>ArrayList</code> of 
-	 *   <code>Potential</code>s.
-	 * @return utilityPotential <code>Potential</code>. 
-	 * @throws NotEnoughMemoryException */
-	protected TablePotential calculateUtilityPotential(
-			ArrayList<TablePotential> utilityPotentials) throws NotEnoughMemoryException {
-		TablePotential utilityPotential = null;
-		int numUtilityPotentials = utilityPotentials.size();
-		if (numUtilityPotentials > 0) {
-			if (numUtilityPotentials == 1) {
-				utilityPotential = utilityPotentials.get(0);
-			} else {
-				utilityPotential = 
-					DiscretePotentialOperations.sum(utilityPotentials);
-			}
-		}
-		return utilityPotential;
-	}
-
+    /**
+     * Adds <code>utilityPotentials</code> received.
+     * @param utilityPotentials <code>List</code> of <code>Potential</code>s.
+     * @return utilityPotential <code>Potential</code>.
+     * @throws NotEnoughMemoryException
+     */
+    protected TablePotential calculateUtilityPotential (List<TablePotential> utilityPotentials)
+        throws NotEnoughMemoryException
+    {
+        TablePotential utilityPotential = null;
+        int numUtilityPotentials = utilityPotentials.size ();
+        if (numUtilityPotentials > 0)
+        {
+            if (numUtilityPotentials == 1)
+            {
+                utilityPotential = utilityPotentials.get (0);
+            }
+            else
+            {
+                utilityPotential = DiscretePotentialOperations.sum (utilityPotentials);
+            }
+        }
+        return utilityPotential;
+    }
 
 
 }
