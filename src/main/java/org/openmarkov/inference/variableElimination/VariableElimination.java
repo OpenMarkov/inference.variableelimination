@@ -689,7 +689,7 @@ public class VariableElimination extends InferenceAlgorithm {
 		// pNESupport.announceEdit (edit);
 		
 		try {
-			pNESupport.doEdit(edit);
+			markovNetworkInference.getPNESupport().doEdit(edit);
 		} catch (DoEditException | NonProjectablePotentialException | WrongCriterionException e) {
 			e.printStackTrace();
 		}
