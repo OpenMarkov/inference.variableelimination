@@ -1,9 +1,7 @@
 package org.openmarkov.inference.variableElimination.action;
 
-import java.util.ArrayList;
 import java.util.List;
 
-import org.openmarkov.core.exception.NotEnoughMemoryException;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.TablePotential;
@@ -71,7 +69,7 @@ public class CRemoveChanceNodeVEEdit extends CRemoveNodeVEEdit {
 
 	@Override
 	protected TablePotential auxMarginalizePotentials(List<TablePotential> arrayListPotentials)
-			throws NotEnoughMemoryException {
+	 {
 
 				TablePotential marginalizedPotential = 
 					(TablePotential) DiscretePotentialOperations

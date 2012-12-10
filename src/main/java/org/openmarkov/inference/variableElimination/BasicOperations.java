@@ -16,7 +16,6 @@ import java.util.List;
 
 import org.openmarkov.core.exception.NodeNotFoundException;
 import org.openmarkov.core.exception.NonProjectablePotentialException;
-import org.openmarkov.core.exception.NotEnoughMemoryException;
 import org.openmarkov.core.exception.ProbNodeNotFoundException;
 import org.openmarkov.core.exception.WrongCriterionException;
 import org.openmarkov.core.model.graph.Node;
@@ -36,10 +35,10 @@ public class BasicOperations {
 	 */
 	//private static ProbNet sourceProbNet;
 	
-	private static TablePotential getUtilityFunction(ProbNode utilityProbNode) throws NotEnoughMemoryException{
+	private static TablePotential getUtilityFunction(ProbNode utilityProbNode) {
 		ProbNode probNode;
 		TablePotential newPotential = null;
-		Hashtable<ProbNode,TablePotential> hashtable = new Hashtable();
+		Hashtable<ProbNode,TablePotential> hashtable = new Hashtable<>();
 		if (!isSuperValueNode(utilityProbNode.getVariable(), utilityProbNode.getProbNet())){
 			try {
 				newPotential = utilityProbNode.getPotentials().get(0).tableProject(null, null).get(0);
@@ -112,7 +111,7 @@ public class BasicOperations {
 	 */
 	public static ProbNet removeSuperValueNodes(ProbNet sourceProbNet, boolean keepComponents, boolean leaveImplicitSum,
 			boolean includeUtilities, Variable utilityVariableToKeep) throws 
-		NotEnoughMemoryException, NodeNotFoundException, ProbNodeNotFoundException {
+		NodeNotFoundException, ProbNodeNotFoundException {
 		ProbNet network = sourceProbNet.copy();
 	
 		List<Variable> utilityVariables = network.getVariables(
@@ -225,7 +224,7 @@ public class BasicOperations {
 			Variable auxVar = nodesToKeep.get(i);
 			removed = (isSumSuperValueNode(sourceProbNet,auxVar));
 			nodesToKeep.remove(auxVar);
-			ArrayList<Node> auxParentNodes = null;
+			List<Node> auxParentNodes = null;
 			try {
 				auxParentNodes = sourceProbNet.getProbNode( 
 						sourceProbNet.getVariable(

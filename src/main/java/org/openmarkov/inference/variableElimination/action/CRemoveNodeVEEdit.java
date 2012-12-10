@@ -12,7 +12,6 @@ import org.openmarkov.core.action.RemoveNodeEdit;
 import org.openmarkov.core.action.RemovePotentialEdit;
 import org.openmarkov.core.action.UsesVariable;
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
-import org.openmarkov.core.exception.NotEnoughMemoryException;
 import org.openmarkov.core.exception.PotentialOperationException;
 import org.openmarkov.core.model.graph.Node;
 import org.openmarkov.core.model.network.NodeType;
@@ -198,7 +197,7 @@ implements UsesVariable {
 		return variable;
 	}
 	
-	public void generateEdits() throws NotEnoughMemoryException {
+	public void generateEdits() {
 		PotentialsAfterElimination newPotentials;
 		ArrayList<TablePotential> potentialsContainingVariable;
 		
@@ -306,7 +305,6 @@ implements UsesVariable {
     protected PotentialsAfterElimination multiplyAndEliminatePotentials (InferencePurpose purpose,
                                                                          List<TablePotential> probPotentialsVariable,
                                                                          List<TablePotential> utilityPotentialsVariable)
-        throws NotEnoughMemoryException
     {
 		PotentialsAfterElimination newPotentials;
 		boolean isNullNewMarginalizedProbPotential;
@@ -319,8 +317,7 @@ implements UsesVariable {
 		newPotentials = new PotentialsAfterElimination();
 		
 		//computes the sum of the utility potentials
-		TablePotential utilityPotential = 
-			calculateUtilityPotential(utilityPotentialsVariable);
+		TablePotential utilityPotential = calculateUtilityPotential(utilityPotentialsVariable);
 		
 		utilitiesDependOnVariable = utilityPotential!=null;
 		newMarginalizedProbPotential = null;
@@ -334,8 +331,6 @@ implements UsesVariable {
 			try {
 				newMarginalizedProbPotential = (TablePotential) PotentialOperations.multiplyAndEliminate(
 						probPotentialsVariable,variable);
-	        } catch (NotEnoughMemoryException e) {
-	            throw e;
 	        } catch (PotentialOperationException e) {
 				e.printStackTrace();
 			}
@@ -389,7 +384,7 @@ implements UsesVariable {
 	}
 	
 	
-	private TablePotential marginalizePotentials(List<TablePotential> potentials) throws NotEnoughMemoryException{
+	private TablePotential marginalizePotentials(List<TablePotential> potentials) {
 		
 		List<TablePotential> potentialList = new ArrayList<TablePotential>();
 		for (TablePotential auxPot:potentials){
@@ -399,7 +394,7 @@ implements UsesVariable {
 		
 	}
 	
-	private TablePotential marginalizePotential(TablePotential potential) throws NotEnoughMemoryException{
+	private TablePotential marginalizePotential(TablePotential potential) {
 		
 		ArrayList<TablePotential> arrayListPotentials;
 		arrayListPotentials = new ArrayList<TablePotential>();
@@ -484,7 +479,7 @@ implements UsesVariable {
 		
 	}*/
 
-	protected abstract TablePotential auxMarginalizePotentials(List<TablePotential> potentialList) throws NotEnoughMemoryException;
+	protected abstract TablePotential auxMarginalizePotentials(List<TablePotential> potentialList);
 
     /**
      * Adds <code>utilityPotentials</code> received.
@@ -493,7 +488,6 @@ implements UsesVariable {
      * @throws NotEnoughMemoryException
      */
     protected TablePotential calculateUtilityPotential (List<TablePotential> utilityPotentials)
-        throws NotEnoughMemoryException
     {
         TablePotential utilityPotential = null;
         int numUtilityPotentials = utilityPotentials.size ();

@@ -11,16 +11,17 @@ package org.openmarkov.inference.variableElimination;
 
 /** @author mluque */
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.*;
+import static org.junit.Assert.assertNotNull;
+
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
+
 import org.junit.Before;
 import org.junit.Test;
 import org.openmarkov.core.exception.ConstraintViolationException;
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
-import org.openmarkov.core.exception.NotEnoughMemoryException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.ParserException;
 import org.openmarkov.core.exception.ProbNodeNotFoundException;
@@ -71,7 +72,7 @@ public class VariableEliminationTests extends InferenceAlgorithmTests {
 	 */
 	@Test
 	public void testImposePoliciesIDDiagnosisProblem()
-			throws NotEnoughMemoryException, FileNotFoundException,
+			throws FileNotFoundException,
 			IOException, ParserException, ProbNodeNotFoundException,
 			ConstraintViolationException, NotEvaluableNetworkException {
 		ProbNet network;
@@ -112,7 +113,7 @@ public class VariableEliminationTests extends InferenceAlgorithmTests {
 	 * Test the method getGlobalUtility with a SMM without state variable (only decision and utility nodes).
 	 */
 		@Test
-	public void testGetGlobalUtilityConditioningVariablesSMMWithoutStateVariable() throws NotEvaluableNetworkException, NotEnoughMemoryException, IncompatibleEvidenceException, UnexpectedInferenceException, ProbNodeNotFoundException{
+	public void testGetGlobalUtilityConditioningVariablesSMMWithoutStateVariable() throws NotEvaluableNetworkException, IncompatibleEvidenceException, UnexpectedInferenceException, ProbNodeNotFoundException{
 		
 		ProbNet network;
 		//Decision criteria
@@ -168,11 +169,7 @@ public class VariableEliminationTests extends InferenceAlgorithmTests {
 			}
 			variablesUtil.add(expandedNetwork.decisionCriteria);
 			TablePotential expectedPotential = null;
-			try {
-				expectedPotential = new TablePotential(variablesUtil, PotentialRole.UTILITY);
-			} catch (NotEnoughMemoryException e) {
-				e.printStackTrace();
-			}
+			expectedPotential = new TablePotential(variablesUtil, PotentialRole.UTILITY);
 			// TODO We should consider here the order of the states of
 			// DecisionCriteria variable
 			double values[] = { costTreat, costNoTreat, sumQoLTreatTerms, sumQoLNoTreatTerms };
@@ -197,7 +194,7 @@ public class VariableEliminationTests extends InferenceAlgorithmTests {
 	 * Test the method getGlobalUtility with SMM "dead-alive" and taking 5 slices (states variables from S0 to S4).
 	 */
 	@Test
-	public void testGetGlobalUtilityConditioningVariablesSMMWithStateVariable() throws NotEvaluableNetworkException, NotEnoughMemoryException, IncompatibleEvidenceException, UnexpectedInferenceException, ProbNodeNotFoundException{
+	public void testGetGlobalUtilityConditioningVariablesSMMWithStateVariable() throws NotEvaluableNetworkException, IncompatibleEvidenceException, UnexpectedInferenceException, ProbNodeNotFoundException{
 		
 		ProbNet network;
 		//Decision criteria
@@ -254,12 +251,7 @@ public class VariableEliminationTests extends InferenceAlgorithmTests {
 				e.printStackTrace();
 			}
 			variablesUtil.add(expandedNetwork.decisionCriteria);
-			TablePotential expectedPotential = null;
-			try {
-				expectedPotential = new TablePotential(variablesUtil, PotentialRole.UTILITY);
-			} catch (NotEnoughMemoryException e) {
-				e.printStackTrace();
-			}
+			TablePotential expectedPotential = new TablePotential(variablesUtil, PotentialRole.UTILITY);
 			// TODO We should consider here the order of the states of
 			// DecisionCriteria variable
 			//Values with two slices
@@ -379,7 +371,7 @@ public class VariableEliminationTests extends InferenceAlgorithmTests {
 	 * Test the method getProbsAndUtilities with the SMM "dead-alive" by imposing uniform policy in the "Treatment" decision.
 	 */
 	@Test
-	public void testGetProbsSMMWithUniformImposedPolicy() throws NotEvaluableNetworkException, NotEnoughMemoryException, IncompatibleEvidenceException, UnexpectedInferenceException, ProbNodeNotFoundException{
+	public void testGetProbsSMMWithUniformImposedPolicy() throws NotEvaluableNetworkException, IncompatibleEvidenceException, UnexpectedInferenceException, ProbNodeNotFoundException{
 		
 		ProbNet network;
 		
@@ -438,7 +430,7 @@ public class VariableEliminationTests extends InferenceAlgorithmTests {
 	 * Test the method getProbsAndUtilities with the SMM "dead-alive" by imposing uniform policy in the "Treatment" decision.
 	 */
 	@Test
-	public void testGetUtilitiesSMMWithUniformImposedPolicy() throws NotEvaluableNetworkException, NotEnoughMemoryException, IncompatibleEvidenceException, UnexpectedInferenceException, ProbNodeNotFoundException{
+	public void testGetUtilitiesSMMWithUniformImposedPolicy() throws NotEvaluableNetworkException, IncompatibleEvidenceException, UnexpectedInferenceException, ProbNodeNotFoundException{
 		
 		ProbNet network;
 		
