@@ -279,7 +279,8 @@ implements UsesVariable {
 			}
 		}
 		else{//POSTRESOLUTION
-			if ((inferencePurpose == InferencePurpose.POSTERIOR_PROB)||(!isLastVariable)){
+			if ((inferencePurpose == InferencePurpose.POSTERIOR_PROB)||
+					(inferencePurpose == InferencePurpose.EXPECTED_UTIL)||(!isLastVariable)){
 				addNewPotentials = true;
 			}
 			else{
