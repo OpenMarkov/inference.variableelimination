@@ -608,6 +608,9 @@ public class VariableElimination extends InferenceAlgorithm {
 			}
 			utilityPotentials.addAll(getUtilityPotentials(constantPotentials));
 			posteriorProbOrUtil = DiscretePotentialOperations.sum(utilityPotentials);
+			if (purpose==InferencePurpose.EXPECTED_UTIL){
+				posteriorProbOrUtil = convertToTablePotentialDecisionFirst(posteriorProbOrUtil,queryVariables.get(0));
+			}
 			break;
 		default:
 			break;
@@ -622,6 +625,37 @@ public class VariableElimination extends InferenceAlgorithm {
 	}
 
 
+
+	/**
+	 * @param posteriorProbOrUtil
+	 * @param variable
+	 * @return A new potential equivalent to the input potential, where the 'decision' appears in the first position
+	 */
+	private TablePotential convertToTablePotentialDecisionFirst(
+			TablePotential potential, Variable decision) {
+		TablePotential newPotential;
+		
+		ArrayList<Variable> variables = (ArrayList<Variable>) potential.getVariables();
+		
+		Variable firstVariable = variables.get(0); 
+		
+		if (firstVariable!=decision){
+			int posDecision = variables.indexOf(decision);
+			ArrayList<Variable> newVariables = (ArrayList<Variable>) variables.clone();
+			newVariables.set(0, decision);
+			newVariables.set(posDecision, firstVariable);
+			newPotential = new TablePotential(newVariables,potential.getPotentialRole());
+			
+			int size = newPotential.getTableSize();
+			for (int i=0;i<size;i++){
+				newPotential.values[i] = potential.getValue(newVariables,newPotential.getConfiguration(i));
+			}
+		}
+		else{
+			newPotential = potential;
+		}
+		return newPotential;
+	}
 
 	private ArrayList<Variable> getInformationalPredecessors(ProbNet network, Variable variable) {
 		
