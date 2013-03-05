@@ -11,23 +11,17 @@ package org.openmarkov.inference.variableElimination;
 
 /** @author mluque */
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
 
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.HashMap;
 
 import org.junit.Before;
 import org.junit.Test;
 import org.openmarkov.core.exception.ConstraintViolationException;
-import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.ParserException;
 import org.openmarkov.core.exception.ProbNodeNotFoundException;
-import org.openmarkov.core.exception.UnexpectedInferenceException;
-import org.openmarkov.core.inference.FactoryExpandedSMM;
-import org.openmarkov.core.inference.FactoryExpandedSMMTest;
 import org.openmarkov.core.inference.InferenceAlgorithm;
 import org.openmarkov.core.inference.InferenceAlgorithmTests;
 import org.openmarkov.core.model.network.NetsFactory;
@@ -35,8 +29,6 @@ import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.PotentialRole;
-import org.openmarkov.core.model.network.potential.TablePotential;
-import org.openmarkov.core.model.network.potential.TablePotentialTest;
 import org.openmarkov.core.model.network.potential.UniformPotential;
 
 
