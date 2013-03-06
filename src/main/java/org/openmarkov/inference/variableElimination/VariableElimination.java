@@ -289,8 +289,13 @@ public class VariableElimination extends InferenceAlgorithm {
 				}
 			}
 			try {
-				auxNet = BasicOperations.removeSuperValueNodes(network, false, true,
-						includeUtilities, utilityVariable);
+			    if(includeUtilities)
+			    {
+			        auxNet = BasicOperations.removeSuperValueNodes(network, false, true, utilityVariable);
+			    }else
+			    {
+			        auxNet = BasicOperations.removeUtilityNodes (network);
+			    }
 			} catch (NodeNotFoundException | ProbNodeNotFoundException e) {
 				e.printStackTrace();
 			}
