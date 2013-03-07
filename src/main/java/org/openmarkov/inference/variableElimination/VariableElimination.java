@@ -25,6 +25,7 @@ import org.openmarkov.core.exception.ProbNodeNotFoundException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.exception.WrongCriterionException;
 import org.openmarkov.core.exception.WrongGraphStructureException;
+import org.openmarkov.core.inference.BasicOperations;
 import org.openmarkov.core.inference.InferenceAlgorithm;
 import org.openmarkov.core.inference.PartialOrder;
 import org.openmarkov.core.inference.annotation.InferenceAnnotation;
@@ -291,7 +292,7 @@ public class VariableElimination extends InferenceAlgorithm {
 			try {
 			    if(includeUtilities)
 			    {
-			        auxNet = BasicOperations.removeSuperValueNodes(network, false, true, utilityVariable);
+			        auxNet = BasicOperations.removeSuperValueNodes(network, null, false, true, utilityVariable);
 			    }else
 			    {
 			        auxNet = BasicOperations.removeUtilityNodes (network);
