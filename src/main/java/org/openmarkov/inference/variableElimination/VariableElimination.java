@@ -289,18 +289,13 @@ public class VariableElimination extends InferenceAlgorithm {
 					utilityVariable = utilityVariables[0];
 				}
 			}
-			try {
-			    if(includeUtilities)
-			    {
-			        auxNet = BasicOperations.removeSuperValueNodes(network, null, false, true, utilityVariable);
-			    }else
-			    {
-			        auxNet = BasicOperations.removeUtilityNodes (network);
-			    }
-			} catch (NodeNotFoundException | ProbNodeNotFoundException e) {
-				e.printStackTrace();
-			}
-
+		    if(includeUtilities)
+		    {
+		        auxNet = BasicOperations.removeSuperValueNodes(network, null, false, true, utilityVariable);
+		    }else
+		    {
+		        auxNet = BasicOperations.removeUtilityNodes (network);
+		    }
 			replaceDecisionsByChanceNodesWithPolicies(auxNet,infPred);
 		}
 		return auxNet;
@@ -525,7 +520,7 @@ public class VariableElimination extends InferenceAlgorithm {
 		try {
 			projectedTablePotentials = prunedProbNet.tableProjectPotentials(evidence);
 		} catch (NonProjectablePotentialException | WrongCriterionException e1) {
-			throw new IncompatibleEvidenceException("Unexpected inference exception");
+			throw new IncompatibleEvidenceException("Unexpected inference exception :" + e1.getMessage());
 		}
 
 		constantPotentials = removeConstantPotentials(projectedTablePotentials, purpose);
@@ -929,8 +924,7 @@ public class VariableElimination extends InferenceAlgorithm {
 		unobservedVariablesOfInterest.removeAll(getPostResolutionEvidence().getVariables());
 		// Prune the nodes that are barren for all the queries
 		if (hasOnlyChanceNodes(probNet)) {
-			EvidenceCase evidence;
-			evidence = joinPreAndPostResolutionEvidence();
+			EvidenceCase evidence = joinPreAndPostResolutionEvidence();
 			prunedNet = ProbNetOperations.getPruned(probNet, unobservedVariablesOfInterest,
 					evidence);
 		} else {
