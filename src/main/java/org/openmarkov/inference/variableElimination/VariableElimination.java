@@ -506,7 +506,7 @@ public class VariableElimination extends InferenceAlgorithm {
 			  network;
 		}
 
-		removePotentialsMissingVariables(prunedProbNet);
+		removePotentialsPrunedVariables(prunedProbNet);
 
 		// ERROR HERE with potentials of prunedProbNet
 
@@ -548,7 +548,7 @@ public class VariableElimination extends InferenceAlgorithm {
 				evidence.getVariables(), conditioningVariables,partialOrder);
 
 		// register the created heuristic as listener
-		pNESupport.addUndoableEditListener(heuristic);
+		markovNetworkInference.getPNESupport().addUndoableEditListener(heuristic);
 		Variable variableToDelete = heuristic.getVariableToDelete();
 		List<Variable> chanceAndDecisionVariables = markovNetworkInference.getChanceAndDecisionVariables();
 		numVariablesToEliminate = chanceAndDecisionVariables.size();
@@ -786,23 +786,20 @@ public class VariableElimination extends InferenceAlgorithm {
 	 * 
 	 * @param prunedProbNet
 	 */
-	private void removePotentialsMissingVariables(ProbNet prunedProbNet) {
+	private void removePotentialsPrunedVariables(ProbNet prunedProbNet) {
 
-	    List<Variable> variables = prunedProbNet.getVariables();
 
 	    List<Potential> potentials = prunedProbNet.getPotentials();
 
 		for (int i = 0; i < potentials.size(); i++) {
-			Potential auxPotential;
-
-			auxPotential = potentials.get(i);
-			List<Variable> auxVariables = auxPotential.getVariables();
+			Potential potential = potentials.get(i);
+			List<Variable> potentialVariables = potential.getVariables();
 			boolean removePotential = false;
-			for (int j = 0; j < auxVariables.size() && !removePotential; j++) {
-				removePotential = !variables.contains(auxVariables.get(j));
+			for (int j = 0; j < potentialVariables.size() && !removePotential; j++) {
+				removePotential = !prunedProbNet.containsVariable(potentialVariables.get(j));
 			}
 			if (removePotential) {
-				prunedProbNet.removePotential(auxPotential);
+				prunedProbNet.removePotential(potential);
 			}
 		}
 

@@ -68,17 +68,20 @@ public class CRemoveChanceNodeVEEdit extends CRemoveNodeVEEdit {
 	}*/
 
 	@Override
-	protected TablePotential auxMarginalizePotentials(List<TablePotential> arrayListPotentials)
-	 {
+    protected TablePotential auxMarginalizePotentials(List<TablePotential> potentials) {
 
-				TablePotential marginalizedPotential = 
-					(TablePotential) DiscretePotentialOperations
-					.multiplyAndMarginalize(
-							arrayListPotentials, variable);
-				
-				return marginalizedPotential;
-	}
+	    TablePotential marginalizedPotential = null;
+	    try
+	    {
+            marginalizedPotential = DiscretePotentialOperations.multiplyAndMarginalize(
+                    potentials, variable);
+	    }catch(ArrayIndexOutOfBoundsException e)
+	    {
+	        e.printStackTrace();
+	    }
 
+        return marginalizedPotential;
+    }
 
 	
 
