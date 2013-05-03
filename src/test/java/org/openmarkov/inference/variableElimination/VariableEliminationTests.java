@@ -88,7 +88,7 @@ public class VariableEliminationTests extends InferenceAlgorithmTests {
 		Variable variableD = network.getVariable(nameDecision);
 		variables = new ArrayList<>();
 		variables.add(variableD);
-		potentialD = new UniformPotential(variables,PotentialRole.CONDITIONAL_PROBABILITY);
+		potentialD = new UniformPotential(variables,PotentialRole.POLICY);
 		network.addPotential(potentialD);
 	}
 	
