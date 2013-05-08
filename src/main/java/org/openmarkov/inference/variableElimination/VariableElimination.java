@@ -600,7 +600,7 @@ public class VariableElimination extends InferenceAlgorithm {
 		    List<TablePotential> utilityPotentials;
 			utilityPotentials = new ArrayList<TablePotential>();
 			for (Potential pot:markovNetworkInference
-					.getPotentialsRole(PotentialRole.UTILITY)){
+					.getPotentialsByRole(PotentialRole.UTILITY)){
 				utilityPotentials.add((TablePotential)pot);
 			}
 			
