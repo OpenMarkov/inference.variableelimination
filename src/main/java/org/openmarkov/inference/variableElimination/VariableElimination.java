@@ -415,7 +415,6 @@ public class VariableElimination extends InferenceAlgorithm {
 	}
 
 	/**
-	 * @throws NotEnoughMemoryException
 	 * @throws IncompatibleEvidenceException
 	 *             Resolves the network: Computes the optimized policies and the
 	 *             global utility. The new state is POSTRESOLUTION.
@@ -430,7 +429,6 @@ public class VariableElimination extends InferenceAlgorithm {
 	
 	
 	/**
-	 * @throws NotEnoughMemoryException
 	 * @throws IncompatibleEvidenceException
 	 *             Resolves the network: Computes the optimized policies and the
 	 *             global utility. The new state is POSTRESOLUTION.
@@ -880,7 +878,6 @@ public class VariableElimination extends InferenceAlgorithm {
 
 	/**
 	 * Resolves the network if the inference algorithm is in the PRERESOLUTION state
-	 * @throws NotEnoughMemoryException
 	 * @throws IncompatibleEvidenceException
 	 * @throws UnexpectedInferenceException
 	 */
@@ -939,7 +936,6 @@ public class VariableElimination extends InferenceAlgorithm {
 	 * calculated.
 	 * 
 	 * @throws IncompatibleEvidenceException
-	 * @throws NotEnoughMemoryException
 	 * @throws UnexpectedInferenceException
 	 * 
 	 */
@@ -1056,7 +1052,6 @@ public class VariableElimination extends InferenceAlgorithm {
 	 * 
 	 * @param net
 	 * @param evidence
-	 * @throws NotEnoughMemoryException
 	 * @throws IncompatibleEvidenceException
 	 * @throws UnexpectedInferenceException
 	 */
@@ -1088,7 +1083,6 @@ public class VariableElimination extends InferenceAlgorithm {
 	 *         <code>key = String</code> (variable name) and
 	 *         <code>value = Potential</code> identified by its name.
 	 * @throws NormalizeNullVectorException
-	 * @throws NotEnoughMemoryException
 	 * @throws UnexpectedInferenceException
 	 * @throws IncompatibleEvidenceException
 	 */
@@ -1125,7 +1119,6 @@ public class VariableElimination extends InferenceAlgorithm {
 	 * @param variable
 	 * @param evidence
 	 * @return A PotentialTable with 1.0 in the evidence state and 0.0 in the rest.
-	 * @throws NotEnoughMemoryException
 	 */
 	private TablePotential constructPotentialTableEvidence(Variable variable,EvidenceCase evidence)
 	{
@@ -1161,7 +1154,6 @@ public class VariableElimination extends InferenceAlgorithm {
 	 *            <code>EvidenceCase</code>.
 	 * @return One potential with the <code>variablesOfInterest</code>
 	 *         probability table.
-	 * @throws NotEnoughMemoryException
 	 * @throws UnexpectedInferenceException
 	 * @throws IncompatibleEvidenceException
 	 */

@@ -43,7 +43,7 @@ public class CRemoveChanceNodeVEEdit extends CRemoveNodeVEEdit {
 
 	/*@Override
 	protected TablePotential auxMarginalizePotentials(ArrayList<Potential> arrayListPotentials)
-			throws NotEnoughMemoryException {
+  {
 		ArrayList<Variable> variablesToKeep = new ArrayList<Variable>();
 		for (Potential auxPot:arrayListPotentials){
 			ArrayList<Variable> auxArrayVariables = auxPot.getVariables();

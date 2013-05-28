@@ -290,7 +290,6 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
 
     /**
      * @param utilityPotentialsVariable2
-     * @throws NotEnoughMemoryException
      * 
      */
     protected PotentialsAfterElimination multiplyAndEliminatePotentials(InferencePurpose purpose,
@@ -436,12 +435,11 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
      * 
      * }
      * 
-     * } catch (NotEnoughMemoryException e) { logger.fatal(e); } }
      */
 
     /*
      * private TablePotential marginalizePotentials( Variable variableToDelete2,
-     * Potential... potentials) throws NotEnoughMemoryException{
+     * Potential... potentials){
      * 
      * ArrayList<Potential> arrayListPotentials; arrayListPotentials = new
      * ArrayList<Potential>(); for (Potential auxPot:potentials){
@@ -459,7 +457,6 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
      * @param utilityPotentials
      *            <code>List</code> of <code>Potential</code>s.
      * @return utilityPotential <code>Potential</code>.
-     * @throws NotEnoughMemoryException
      */
     protected TablePotential calculateUtilityPotential(List<TablePotential> utilityPotentials) {
         TablePotential utilityPotential = null;

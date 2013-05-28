@@ -55,7 +55,6 @@ public class VariableEliminationTests extends InferenceAlgorithmTests {
 	 * @throws ParserException
 	 * @throws IOException
 	 * @throws FileNotFoundException
-	 * @throws NotEnoughMemoryException
 	 * @throws ProbNodeNotFoundException
 	 * @throws ConstraintViolationException
 	 * @throws NotEvaluableNetworkException
