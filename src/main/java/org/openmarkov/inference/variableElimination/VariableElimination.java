@@ -99,8 +99,6 @@ public class VariableElimination extends InferenceAlgorithm {
 	// ** OUTPUTS OF THE RESOLUTION PHASE **//
 	private HashMap<Variable, Potential> strategy;
 	private TablePotential globalUtility;
-	//Auxiliar output corresponding to a decision
-	private TablePotential expectedUtility;
 
 	/** Set of network types where the algorithm can be applied. */
 	private List<NetworkType> networkTypesApplicable;
@@ -444,9 +442,6 @@ public class VariableElimination extends InferenceAlgorithm {
 		if (purpose== InferencePurpose.STRATEGY_AND_MEU){
 			globalUtility = auxGlobalUtility;
 		}
-		else{
-			expectedUtility = auxGlobalUtility;
-		}
 		
 		inferenceState = InferenceState.POSTRESOLUTION;
 
@@ -462,7 +457,8 @@ public class VariableElimination extends InferenceAlgorithm {
 	 * @param network
 	 * @throws WrongCriterionException
 	 */
-	private TablePotential performInference(ProbNet network, InferencePurpose purpose,
+	@SuppressWarnings("unchecked")
+    private TablePotential performInference(ProbNet network, InferencePurpose purpose,
 	                                        List<Variable> queryVariables, EvidenceCase evidence)
 			throws UnexpectedInferenceException,
 			IncompatibleEvidenceException {
@@ -578,7 +574,7 @@ public class VariableElimination extends InferenceAlgorithm {
 		    List<? extends Potential> remainingPotentials = markovNetworkInference.getPotentials();
 		    List<Variable> emptyList = new ArrayList<Variable>();
 			TablePotential multiplyAndEliminate = (TablePotential) DiscretePotentialOperations
-					.multiplyAndEliminate((ArrayList<TablePotential>) remainingPotentials, emptyList);
+					.multiplyAndEliminate((List<TablePotential>) remainingPotentials, emptyList);
 
 			if (purpose == InferencePurpose.POSTERIOR_PROB) {
 				try {
@@ -640,15 +636,10 @@ public class VariableElimination extends InferenceAlgorithm {
 		
 		if (firstVariable!=decision){
 			int posDecision = variables.indexOf(decision);
-			List<Variable> newVariables =  new ArrayList<>(variables);
-			newVariables.set(0, decision);
-			newVariables.set(posDecision, firstVariable);
-			newPotential = new TablePotential(newVariables,potential.getPotentialRole());
-			
-			int size = newPotential.getTableSize();
-			for (int i=0;i<size;i++){
-				newPotential.values[i] = potential.getValue(newVariables,newPotential.getConfiguration(i));
-			}
+			List<Variable> reorderedVariables =  new ArrayList<>(variables);
+			reorderedVariables.set(0, decision);
+			reorderedVariables.set(posDecision, firstVariable);
+			newPotential = DiscretePotentialOperations.reorder(potential, reorderedVariables);
 		}
 		else{
 			newPotential = potential;
@@ -710,7 +701,8 @@ public class VariableElimination extends InferenceAlgorithm {
 	 * @param variableToDelete
 	 * @param markovNetworkInference 
 	 */
-	private boolean stopVariableElimination(Variable variableToDelete, List<Variable> queryVariables,InferencePurpose purpose) {
+	@SuppressWarnings("unused")
+    private boolean stopVariableElimination(Variable variableToDelete, List<Variable> queryVariables,InferencePurpose purpose) {
 		//return ((variableToDelete== null)||
 			//	((queryVariables!=null)&&(queryVariables.size()>0)&&(queryVariables.get(0)==variableToDelete)&&(purpose==InferencePurpose.EXPECTED_UTIL)));
 		return (variableToDelete== null);
