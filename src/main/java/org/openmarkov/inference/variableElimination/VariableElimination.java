@@ -326,7 +326,7 @@ public class VariableElimination extends InferenceAlgorithm {
 				// Remove decision
 				auxNet.removeProbNode(decision);
 				// Create a chance node for the same variable
-				auxNet.addVariable(varDecision, NodeType.CHANCE);
+				auxNet.addProbNode(varDecision, NodeType.CHANCE);
 
 				// Add the links to the children (chance) of decision node
 				List<ProbNode> probNodesChildrenOfDecision = ProbNet
