@@ -38,37 +38,8 @@ public class CRemoveChanceNodeVEEdit extends CRemoveNodeVEEdit {
 		return new String("CRemoveChanceNodeVEEdit: " +	variable);
 	}
 
-
-
-
-	/*@Override
-	protected TablePotential auxMarginalizePotentials(ArrayList<Potential> arrayListPotentials)
-  {
-		ArrayList<Variable> variablesToKeep = new ArrayList<Variable>();
-		for (Potential auxPot:arrayListPotentials){
-			ArrayList<Variable> auxArrayVariables = auxPot.getVariables();
-			for (Variable auxVar:auxArrayVariables){
-				if (!variablesToKeep.contains(auxVar)){
-					variablesToKeep.add(auxVar);
-				}
-			}
-		}
-		
-		variablesToKeep.remove(variable);
-		ArrayList<Variable> variablesToEliminate =new ArrayList<Variable>();
-		variablesToEliminate.add(variable);
-				
-
-				TablePotential marginalizedPotential = 
-					(TablePotential) DiscretePotentialOperations
-					.multiplyAndMarginalize(
-							arrayListPotentials, variablesToKeep, variablesToEliminate);
-				
-				return marginalizedPotential;
-	}*/
-
 	@Override
-    protected TablePotential auxMarginalizePotentials(List<TablePotential> potentials) {
+    protected TablePotential marginalizePotentials(List<TablePotential> potentials) {
 
 	    TablePotential marginalizedPotential = null;
 	    try

@@ -1,6 +1,7 @@
 package org.openmarkov.inference.variableElimination.action;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import org.apache.log4j.Logger;
@@ -123,16 +124,15 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
             this.utilityPotential = utilityPotential;
         }
 
-        public ArrayList<TablePotential> getListOfProbAndUtilityPotentials() {
-            ArrayList<TablePotential> array;
-            array = new ArrayList<TablePotential>();
+        public List<TablePotential> getListOfProbAndUtilityPotentials() {
+            List<TablePotential> list = new ArrayList<TablePotential>();
             if (probabilityPotential != null) {
-                array.add(probabilityPotential);
+                list.add(probabilityPotential);
             }
             if (utilityPotential != null) {
-                array.add(utilityPotential);
+                list.add(utilityPotential);
             }
-            return array;
+            return list;
         }
 
         /**
@@ -142,26 +142,33 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
          */
         public void removeConstantPotentials()
                 throws IncompatibleEvidenceException {
-            boolean addToConstantPotentials;
-            boolean includeInMDN;
 
-            // Probability potential
-            includeInMDN = VariableElimination.checkIfIncludeInMarkovDecisionNetwork(probabilityPotential);
-            if (!includeInMDN) {
+        	// Probability potential
+            if (!VariableElimination.checkIfIncludeInMarkovDecisionNetwork(probabilityPotential)) {
                 probabilityPotential = null;
             }
 
             // Utility potential
-            addToConstantPotentials = VariableElimination.checkIfAddToConstantPotentials(utilityPotential);
-            includeInMDN = VariableElimination.checkIfIncludeInMarkovDecisionNetwork(utilityPotential);
-            if (addToConstantPotentials) {
+            if (VariableElimination.checkIfAddToConstantPotentials(utilityPotential)) {
                 constantPotentials.add(utilityPotential);
             }
-            if (!includeInMDN) {
-                utilityPotential = null;
+            if (!VariableElimination.checkIfIncludeInMarkovDecisionNetwork(utilityPotential)) {
+            	utilityPotential = null;
             }
 
         }
+
+		@Override
+		public String toString() {
+			StringBuffer sb = new StringBuffer();
+			sb.append("Probability potential= ");
+			sb.append(probabilityPotential == null?  "null" : probabilityPotential.toShortString());
+			sb.append("; Utility potentials= ");
+			sb.append(utilityPotential == null ? "null" : utilityPotential.toShortString());
+			return  sb.toString();
+		}
+        
+        
 
     }
 
@@ -191,9 +198,6 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
 
     @SuppressWarnings("unchecked")
     public void generateEdits() {
-        PotentialsAfterElimination newPotentials;
-        List<TablePotential> potentialsContainingVariable;
-
         ProbNode probNode = probNet.getProbNode(variable);
         Node node = probNode.getNode();
 
@@ -206,11 +210,11 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
         List<? extends Potential> utilityPotentialsVariable = probNet.getUtilityPotentials(variable);
 
         // ... multiply and eliminate the variable
-        newPotentials = multiplyAndEliminatePotentials(inferencePurpose,
+        PotentialsAfterElimination newPotentials = multiplyAndEliminatePotentials(inferencePurpose,
                 (List<TablePotential>) probPotentialsVariable,
                 (List<TablePotential>) utilityPotentialsVariable);
 
-        potentialsContainingVariable = new ArrayList<TablePotential>((List<TablePotential>) probPotentialsVariable);
+        List<TablePotential>  potentialsContainingVariable = new ArrayList<TablePotential>((List<TablePotential>) probPotentialsVariable);
         for (Potential auxPot : utilityPotentialsVariable) {
             potentialsContainingVariable.add((TablePotential) auxPot);
         }
@@ -245,7 +249,6 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
 
         for (Node sibling : siblings) {
             Variable siblingVariable = ((ProbNode) sibling.getObject()).getVariable();
-            Variable variable = probNode.getVariable();
             addEdit(new RemoveLinkEdit(probNet, siblingVariable, variable, false, false));
         }
 
@@ -289,30 +292,21 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
     }
 
     /**
-     * @param utilityPotentialsVariable2
      * 
+     * @param purpose
+     * @param probPotentialsVariable
+     * @param utilityPotentialsVariable
+     * @return
      */
     protected PotentialsAfterElimination multiplyAndEliminatePotentials(InferencePurpose purpose,
             List<TablePotential> probPotentialsVariable,
             List<TablePotential> utilityPotentialsVariable) {
-        PotentialsAfterElimination newPotentials;
-        boolean isNullNewMarginalizedProbPotential;
-        TablePotential normalizedProbPotential;
-        boolean utilitiesDependOnVariable;
-        boolean isUnityNewMarginalizedProbPotential;
-        TablePotential newMarginalizedProbPotential;
-        TablePotential joinProb;
-
-        newPotentials = new PotentialsAfterElimination();
-
-        // computes the sum of the utility potentials
-        TablePotential utilityPotential = calculateUtilityPotential(utilityPotentialsVariable);
-
-        utilitiesDependOnVariable = utilityPotential != null;
-        newMarginalizedProbPotential = null;
-
-        joinProb = null;
-        isUnityNewMarginalizedProbPotential = true;
+        PotentialsAfterElimination newPotentials = new PotentialsAfterElimination();
+        boolean isNullNewMarginalizedProbPotential; 
+        boolean utilitiesDependOnVariable = !utilityPotentialsVariable.isEmpty();
+        boolean isUnityNewMarginalizedProbPotential = true;
+        TablePotential newMarginalizedProbPotential = null;
+        TablePotential jointProb = null;
 
         if (purpose == InferencePurpose.POSTERIOR_PROB) {
             // Optimize for the case of Bayesian networks
@@ -326,12 +320,12 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
             isNullNewMarginalizedProbPotential = false;
         } else {
             // computes the new probability potential in two steps
-            joinProb = DiscretePotentialOperations.multiply(probPotentialsVariable);
+            jointProb = DiscretePotentialOperations.multiply(probPotentialsVariable);
 
-            isNullNewMarginalizedProbPotential = (joinProb == null);
+            isNullNewMarginalizedProbPotential = (jointProb == null);
 
             if (!isNullNewMarginalizedProbPotential) {
-                newMarginalizedProbPotential = marginalizePotential(joinProb);
+                newMarginalizedProbPotential = marginalizePotential(jointProb);
             }
         }
 
@@ -344,22 +338,24 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
         }
 
         if (utilitiesDependOnVariable) {
-
-            TablePotential newUtilityPotential;
-            List<TablePotential> potentialsToMarginalize = new ArrayList<TablePotential>();
-            potentialsToMarginalize.add(utilityPotential);
+            TablePotential utilityPotential = calculateUtilityPotential(utilityPotentialsVariable);
+        	TablePotential normalizedProbPotential = null;
             if (!isNullNewMarginalizedProbPotential) {
                 // Normalize the potential for the computation with utility
                 // potential
-                normalizedProbPotential = !isUnityNewMarginalizedProbPotential ? (TablePotential) DiscretePotentialOperations.divide(joinProb,
+            	normalizedProbPotential = !isUnityNewMarginalizedProbPotential ? (TablePotential) DiscretePotentialOperations.divide(jointProb,
                         newMarginalizedProbPotential)
-                        : joinProb;
-                potentialsToMarginalize.add(normalizedProbPotential);
+                        : jointProb;
             }
-            newUtilityPotential = marginalizePotentials(potentialsToMarginalize);
+            List<TablePotential> potentialsToMarginalize = new ArrayList<TablePotential>();
+            potentialsToMarginalize.add(utilityPotential);
+            if(normalizedProbPotential != null)
+            {
+            	 potentialsToMarginalize.add(normalizedProbPotential);	            	
+            }
+            TablePotential newUtilityPotential = marginalizePotentials(potentialsToMarginalize);
             newUtilityPotential.setUtilityVariable(utilityPotential.getUtilityVariable());
-            newPotentials.setUtilityPotential(newUtilityPotential);
-
+        	newPotentials.setUtilityPotential(newUtilityPotential);
         }
 
         return newPotentials;
@@ -370,86 +366,12 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
         return ((pot == null) || ((pot.getVariables().size() == 0) && (pot.values[0] == 1.0)));
     }
 
-    private TablePotential marginalizePotentials(List<TablePotential> potentials) {
-
-        List<TablePotential> potentialList = new ArrayList<TablePotential>();
-        for (TablePotential auxPot : potentials) {
-            potentialList.add(auxPot);
-        }
-        return auxMarginalizePotentials(potentialList);
-
-    }
 
     private TablePotential marginalizePotential(TablePotential potential) {
-
-        ArrayList<TablePotential> arrayListPotentials;
-        arrayListPotentials = new ArrayList<TablePotential>();
-        arrayListPotentials.add(potential);
-        return marginalizePotentials(arrayListPotentials);
-
+        return marginalizePotentials(Arrays.asList(potential));
     }
 
-    /*
-     * private void addEditsUtilityPotentials() { try { // computes the new
-     * probability potentials TablePotential joinProb =
-     * DiscretePotentialOperations.multiply(probPotentialsVariable);
-     * 
-     * boolean isNullNewMarginalizedProbPotential = (joinProb == null);
-     * 
-     * normalizedProbPotential = new TablePotential(new
-     * ArrayList<Variable>(),PotentialRole.CONDITIONAL_PROBABILITY);
-     * 
-     * if (!isNullNewMarginalizedProbPotential){ TablePotential
-     * newMarginalizedProbPotential = marginalizePotentials(variable,joinProb);
-     * //Add the new probability potential if
-     * (newMarginalizedProbPotential.getVariables().size()>0){ if
-     * (!isLastVariable){ edits.add(new AddPotentialEdit(probNet,
-     * newMarginalizedProbPotential)); } //Normalize the potential for the
-     * computation with utility potentials normalizedProbPotential =
-     * (TablePotential) DiscretePotentialOperations .divide(joinProb,
-     * newMarginalizedProbPotential); } else{ normalizedProbPotential =
-     * joinProb; } }
-     * 
-     * 
-     * //Add the new utility potential if (utilityPotential!=null){
-     * TablePotential newUtilityPotential;
-     * 
-     * if (!isNullNewMarginalizedProbPotential){ //Multiply and marginalize
-     * newUtilityPotential =
-     * marginalizePotentials(variable,normalizedProbPotential,utilityPotential);
-     * } else{ newUtilityPotential =
-     * marginalizePotentials(variable,utilityPotential); }
-     * 
-     * newUtilityPotential.setUtilityVariable(utilityPotential.getUtilityVariable
-     * ());
-     * 
-     * if (!isLastVariable){ //Add the new utility potential edits.add(new
-     * AddPotentialEdit(probNet,newUtilityPotential)); } else{
-     * varElimination.setGlobalUtility(newUtilityPotential); }
-     * 
-     * //Update attribute utilityTables when a decision is removed
-     * updateUtilityTablesIfNecessary
-     * (normalizedProbPotential,utilityPotentials,!
-     * isNullNewMarginalizedProbPotential);
-     * 
-     * 
-     * }
-     * 
-     */
-
-    /*
-     * private TablePotential marginalizePotentials( Variable variableToDelete2,
-     * Potential... potentials){
-     * 
-     * ArrayList<Potential> arrayListPotentials; arrayListPotentials = new
-     * ArrayList<Potential>(); for (Potential auxPot:potentials){
-     * arrayListPotentials.add(auxPot); } return
-     * auxMarginalizePotentials(variableToDelete2,arrayListPotentials);
-     * 
-     * }
-     */
-
-    protected abstract TablePotential auxMarginalizePotentials(List<TablePotential> potentialList);
+    protected abstract TablePotential marginalizePotentials(List<TablePotential> potentialList);
 
     /**
      * Adds <code>utilityPotentials</code> received.
@@ -459,16 +381,7 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
      * @return utilityPotential <code>Potential</code>.
      */
     protected TablePotential calculateUtilityPotential(List<TablePotential> utilityPotentials) {
-        TablePotential utilityPotential = null;
-        int numUtilityPotentials = utilityPotentials.size();
-        if (numUtilityPotentials > 0) {
-            if (numUtilityPotentials == 1) {
-                utilityPotential = utilityPotentials.get(0);
-            } else {
-                utilityPotential = DiscretePotentialOperations.sum(utilityPotentials);
-            }
-        }
-        return utilityPotential;
+        return utilityPotentials.isEmpty()? null : DiscretePotentialOperations.sum(utilityPotentials);
     }
 
 }

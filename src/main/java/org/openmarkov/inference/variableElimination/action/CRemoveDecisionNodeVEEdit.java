@@ -37,29 +37,17 @@ public class CRemoveDecisionNodeVEEdit extends CRemoveNodeVEEdit {
 
 
 	@Override
-	protected TablePotential auxMarginalizePotentials(List<TablePotential> potentials) {	
-		
-		TablePotential[] newPotentials = DiscretePotentialOperations
-			    .multiplyAndMaximizeUniformly(potentials, variable);
-			TablePotential newPotential = 
-				newPotentials[0];
-		if (DiscretePotentialOperations.isThereAUtilityPotential(potentials)){
-			//Save the policy
+	protected TablePotential marginalizePotentials(List<TablePotential> potentials) {
+
+		TablePotential[] newPotentials = DiscretePotentialOperations.multiplyAndMaximizeUniformly(
+				potentials, variable);
+		TablePotential newPotential = newPotentials[0];
+		if (DiscretePotentialOperations.isThereAUtilityPotential(potentials)) {
+			// Save the policy
 			policy = newPotentials[1];
 		}
 		return newPotential;
-	
 	}
-	
-	/*private boolean isThereAUtilityPotential(
-			ArrayList<Potential> arrayListPotentials) {
-		boolean isThere = false;
-		for (int i=0;(i<arrayListPotentials.size())&&!isThere;i++){
-			isThere = arrayListPotentials.get(i).getPotentialRole()==PotentialRole.UTILITY;
-		}
-		return isThere;
-	}
-*/
 
 
 }
