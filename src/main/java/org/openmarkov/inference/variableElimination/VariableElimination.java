@@ -40,7 +40,6 @@ import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.ProbNetOperations;
 import org.openmarkov.core.model.network.ProbNode;
 import org.openmarkov.core.model.network.Variable;
-import org.openmarkov.core.model.network.constraint.NoMixedParents;
 import org.openmarkov.core.model.network.constraint.OnlyChanceNodes;
 import org.openmarkov.core.model.network.constraint.PNConstraint;
 import org.openmarkov.core.model.network.potential.Potential;
@@ -119,7 +118,7 @@ public class VariableElimination extends InferenceAlgorithm {
 	 */
 	protected static List<PNConstraint> initializeAdditionalConstraints() {
 		List<PNConstraint> constraints = new ArrayList<PNConstraint>();
-		constraints.add(new NoMixedParents());
+		//constraints.add(new NoMixedParents());
 		return constraints;
 	}
 
@@ -911,7 +910,7 @@ public class VariableElimination extends InferenceAlgorithm {
 		
 		performInference(net, InferencePurpose.POSTERIOR_UTIL, terminalUtilityVariables, evidence);
 		for (TablePotential utilityPotential : utilityPotentials) {
-			if(utilityPotential.getUtilityVariable()!= null)
+			if(utilityPotential.getUtilityVariable()!= null && interestVariables.contains(utilityPotential.getUtilityVariable()))
 			{
 				individualProbabilities.put(utilityPotential.getUtilityVariable(), utilityPotential);
 			}
