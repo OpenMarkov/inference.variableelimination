@@ -1,7 +1,5 @@
 package org.openmarkov.inference.variableElimination.action;
 
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 import org.openmarkov.core.model.network.ProbNet;
@@ -23,7 +21,7 @@ public class CRemoveChanceNodeVEEdit extends CRemoveNodeVEEdit {
 	
 	public CRemoveChanceNodeVEEdit(ProbNet probNet,List<TablePotential> constantPotentials,InferencePurpose purpose, 
 			Variable variableToDelete, VariableElimination varElimination,boolean isLastVariable,InferenceState inferenceState) {
-		super(probNet,constantPotentials,purpose,variableToDelete,varElimination,isLastVariable,inferenceState);
+		super(probNet,constantPotentials,purpose,variableToDelete,varElimination,CRemoveChanceNodeVEEdit.class,isLastVariable,inferenceState);
 	
 	}
 
@@ -41,34 +39,19 @@ public class CRemoveChanceNodeVEEdit extends CRemoveNodeVEEdit {
 	}
 
 	@Override
-    protected List<TablePotential> marginalizeVariableFromPotentials(TablePotential probabilityPotential, List<TablePotential> utilityPotentials) {
+    protected TablePotential marginalizePotentials(List<TablePotential> potentials) {
 
-	    List<TablePotential> marginalizedPotentials = null;
-	    if(probabilityPotential != null)
+	    TablePotential marginalizedPotential = null;
+	    try
 	    {
-	    	marginalizedPotentials = new ArrayList<>();
-	    	if(!utilityPotentials.isEmpty())
-	    	{
-			    for(TablePotential utilityPotential: utilityPotentials)
-			    {
-			    	List<TablePotential> potentials = Arrays.asList(probabilityPotential, utilityPotential);
-		            TablePotential marginalizedPotential = DiscretePotentialOperations.multiplyAndMarginalize(
-		            		potentials, variable);
-		            marginalizedPotential.setUtilityVariable(utilityPotential.getUtilityVariable());
-		            marginalizedPotentials.add(marginalizedPotential);
-			    }
-	    	}else
-	    	{
-	            TablePotential marginalizedPotential = DiscretePotentialOperations.multiplyAndMarginalize(
-	            		Arrays.asList(probabilityPotential), variable);
-	            marginalizedPotentials.add(marginalizedPotential);
-	    	}
-	    }else
+            marginalizedPotential = DiscretePotentialOperations.multiplyAndMarginalize(
+                    potentials, variable);
+	    }catch(ArrayIndexOutOfBoundsException e)
 	    {
-	    	marginalizedPotentials = new ArrayList<>(utilityPotentials);
+	        e.printStackTrace();
 	    }
 
-        return marginalizedPotentials;
+        return marginalizedPotential;
     }
 
 	
