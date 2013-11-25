@@ -56,7 +56,6 @@
 			<groupId>org.openmarkov</groupId>
 			<artifactId>org.openmarkov.core</artifactId>
 			<version>0.1.4-SNAPSHOT</version>
-             <type>test-jar</type>
 		</dependency>
 
 		<dependency>
