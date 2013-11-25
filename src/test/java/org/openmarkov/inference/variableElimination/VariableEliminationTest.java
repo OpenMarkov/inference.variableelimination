@@ -38,15 +38,6 @@ import org.openmarkov.inference.heuristic.simpleElimination.SimpleElimination;
 
 public class VariableEliminationTest extends InferenceAlgorithmTests {
 	
-	// Initialization
-	@Before
-	public void setUp() throws Exception {
-
-		super.setUp();
-		maxError = 1E-6;
-	}
-
-	
 	@Override
 	public InferenceAlgorithm buildInferenceAlgorithm(ProbNet probNet) throws NotEvaluableNetworkException {
 		
