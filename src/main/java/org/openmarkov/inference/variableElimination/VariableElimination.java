@@ -52,7 +52,6 @@ import org.openmarkov.core.model.network.type.BayesianNetworkType;
 import org.openmarkov.core.model.network.type.InfluenceDiagramType;
 import org.openmarkov.core.model.network.type.MPADType;
 import org.openmarkov.core.model.network.type.NetworkType;
-import org.openmarkov.inference.heuristic.simpleElimination.SimpleElimination;
 import org.openmarkov.inference.variableElimination.action.CRemoveChanceNodeVEEdit;
 import org.openmarkov.inference.variableElimination.action.CRemoveDecisionNodeVEEdit;
 import org.openmarkov.inference.variableElimination.action.CRemoveNodeVEEdit;
@@ -404,13 +403,12 @@ public class VariableElimination extends InferenceAlgorithm {
 	 */
 	private EliminationHeuristic factoryHeuristic(ProbNet markovNetworkInference,
 			List<Variable> queryVariables, List<Variable> evidenceVariables,
-			List<Variable> conditioningVariables, PartialOrder partialOrder) {
+			List<Variable> conditioningVariables, PartialOrder partialOrder) 
+	{
 		List<List<Variable>> projectedOrderVariables = partialOrder.projectPartialOrder(
 				queryVariables, evidenceVariables, conditioningVariables);
 
-		EliminationHeuristic heuristic = new SimpleElimination(markovNetworkInference,
-				projectedOrderVariables);
-		return heuristic;
+		return heuristicFactory.getHeuristic(markovNetworkInference, projectedOrderVariables);
 	}
 
 	/**

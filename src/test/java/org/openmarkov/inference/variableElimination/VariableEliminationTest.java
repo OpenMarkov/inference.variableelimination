@@ -15,6 +15,7 @@ import static org.junit.Assert.assertEquals;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.List;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -24,12 +25,15 @@ import org.openmarkov.core.exception.ParserException;
 import org.openmarkov.core.exception.ProbNodeNotFoundException;
 import org.openmarkov.core.inference.InferenceAlgorithm;
 import org.openmarkov.core.inference.InferenceAlgorithmTests;
+import org.openmarkov.core.inference.heuristic.EliminationHeuristic;
+import org.openmarkov.core.inference.heuristic.HeuristicFactory;
 import org.openmarkov.core.model.network.NetsFactory;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.UniformPotential;
+import org.openmarkov.inference.heuristic.simpleElimination.SimpleElimination;
 
 
 public class VariableEliminationTest extends InferenceAlgorithmTests {
@@ -46,7 +50,15 @@ public class VariableEliminationTest extends InferenceAlgorithmTests {
 	@Override
 	public InferenceAlgorithm buildInferenceAlgorithm(ProbNet probNet) throws NotEvaluableNetworkException {
 		
-		return new VariableElimination(probNet);
+		InferenceAlgorithm inferenceAlgorithm = new VariableElimination(probNet);
+		inferenceAlgorithm.setHeuristicFactory(new HeuristicFactory() {
+			
+			@Override
+			public EliminationHeuristic getHeuristic(ProbNet probNet, List<List<Variable>> variables) {
+				return new SimpleElimination(probNet, variables);
+			}
+		});
+		return inferenceAlgorithm;
 	}
 
 	
