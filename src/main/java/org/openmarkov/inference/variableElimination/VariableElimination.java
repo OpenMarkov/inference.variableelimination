@@ -32,6 +32,7 @@ import org.openmarkov.core.inference.InferenceAlgorithm;
 import org.openmarkov.core.inference.PartialOrder;
 import org.openmarkov.core.inference.annotation.InferenceAnnotation;
 import org.openmarkov.core.inference.heuristic.EliminationHeuristic;
+import org.openmarkov.core.inference.heuristic.HeuristicFactory;
 import org.openmarkov.core.model.graph.Node;
 import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.MarkovDecisionNetwork;
@@ -52,6 +53,7 @@ import org.openmarkov.core.model.network.type.BayesianNetworkType;
 import org.openmarkov.core.model.network.type.InfluenceDiagramType;
 import org.openmarkov.core.model.network.type.MPADType;
 import org.openmarkov.core.model.network.type.NetworkType;
+import org.openmarkov.inference.heuristic.simpleElimination.SimpleElimination;
 import org.openmarkov.inference.variableElimination.action.CRemoveChanceNodeVEEdit;
 import org.openmarkov.inference.variableElimination.action.CRemoveDecisionNodeVEEdit;
 import org.openmarkov.inference.variableElimination.action.CRemoveNodeVEEdit;
@@ -216,7 +218,12 @@ public class VariableElimination extends InferenceAlgorithm {
 		initializeEvidences();
 		setInferenceStateAndInitializeStructures(InferenceState.PRERESOLUTION);
 		setConditioningVariables(new ArrayList<Variable>());
-
+		setHeuristicFactory(new HeuristicFactory() {
+			@Override
+			public EliminationHeuristic getHeuristic(ProbNet probNet, List<List<Variable>> variables) {
+				return new SimpleElimination(probNet, variables);
+			}
+		});
 	}
 
 	/**
