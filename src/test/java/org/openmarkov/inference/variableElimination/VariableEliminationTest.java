@@ -32,7 +32,7 @@ import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.UniformPotential;
 
 
-public class VariableEliminationTests extends InferenceAlgorithmTests {
+public class VariableEliminationTest extends InferenceAlgorithmTests {
 	
 	// Initialization
 	@Before
