@@ -46,8 +46,8 @@ import org.openmarkov.core.model.network.constraint.OnlyChanceNodes;
 import org.openmarkov.core.model.network.constraint.PNConstraint;
 import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.PotentialRole;
-import org.openmarkov.core.model.network.potential.PotentialType;
 import org.openmarkov.core.model.network.potential.TablePotential;
+import org.openmarkov.core.model.network.potential.UniformPotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
 import org.openmarkov.core.model.network.type.BayesianNetworkType;
 import org.openmarkov.core.model.network.type.InfluenceDiagramType;
@@ -708,7 +708,7 @@ public class VariableElimination extends InferenceAlgorithm {
 	private void removeUniformPotentials(ProbNet prunedProbNet) {
 		for (ProbNode node : prunedProbNet.getProbNodes()) {
 			for (Potential potential : node.getPotentials()) {
-				if (potential.getPotentialType() == PotentialType.UNIFORM
+				if (potential instanceof UniformPotential
 						&& potential.getPotentialRole() != PotentialRole.UTILITY) {
 					node.removePotential(potential);
 				}
