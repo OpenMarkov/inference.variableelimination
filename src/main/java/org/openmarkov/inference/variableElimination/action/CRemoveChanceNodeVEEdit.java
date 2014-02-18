@@ -6,54 +6,38 @@ import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
-import org.openmarkov.inference.variableElimination.VariableElimination;
 import org.openmarkov.inference.variableElimination.VariableElimination.InferencePurpose;
 import org.openmarkov.inference.variableElimination.VariableElimination.InferenceState;
-
-
 
 @SuppressWarnings("serial")
 /** Removes a chance node in a variable elimination algorithm.
  * This Edit class is valid for Bayesian networks and influence diagrams.
  * */
 public class CRemoveChanceNodeVEEdit extends CRemoveNodeVEEdit {
-	
-	
-	public CRemoveChanceNodeVEEdit(ProbNet probNet,List<TablePotential> constantPotentials,InferencePurpose purpose, 
-			Variable variableToDelete, VariableElimination varElimination,boolean isLastVariable,InferenceState inferenceState) {
-		super(probNet,constantPotentials,purpose,variableToDelete,varElimination,CRemoveChanceNodeVEEdit.class,isLastVariable,inferenceState);
-	
+
+	public CRemoveChanceNodeVEEdit(ProbNet probNet, List<TablePotential> constantPotentials,
+			InferencePurpose purpose, Variable variableToDelete, boolean isLastVariable,
+			InferenceState inferenceState) {
+
+		super(probNet, constantPotentials, purpose, variableToDelete, isLastVariable,
+				inferenceState);
 	}
 
-	
-	public CRemoveChanceNodeVEEdit(ProbNet probNet,List<TablePotential> constantPotentials,InferencePurpose purpose, 
-			Variable variableToDelete, VariableElimination varElimination,InferenceState inferenceState) {
-		this(probNet,constantPotentials,purpose,variableToDelete,varElimination,false,inferenceState);
-	
-	}
+	public CRemoveChanceNodeVEEdit(ProbNet probNet, List<TablePotential> constantPotentials,
+			InferencePurpose purpose, Variable variableToDelete, InferenceState inferenceState) {
 
-
-	/** @return <code>String</code> */
-	public String toString() {
-		return new String("CRemoveChanceNodeVEEdit: " +	variable);
+		this(probNet, constantPotentials, purpose, variableToDelete, false, inferenceState);
 	}
 
 	@Override
-    protected TablePotential marginalizePotentials(List<TablePotential> potentials) {
+	protected TablePotential marginalizePotentials(List<TablePotential> potentials) {
 
-	    TablePotential marginalizedPotential = null;
-	    try
-	    {
-            marginalizedPotential = DiscretePotentialOperations.multiplyAndMarginalize(
-                    potentials, variable);
-	    }catch(ArrayIndexOutOfBoundsException e)
-	    {
-	        e.printStackTrace();
-	    }
+		return DiscretePotentialOperations.multiplyAndMarginalize(potentials, variable);
+	}
 
-        return marginalizedPotential;
-    }
-
-	
+	@Override
+	public String toString() {
+		return new String("CRemoveChanceNodeVEEdit: " + variable);
+	}
 
 }

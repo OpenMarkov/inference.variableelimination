@@ -6,48 +6,39 @@ import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
-import org.openmarkov.inference.variableElimination.VariableElimination;
 import org.openmarkov.inference.variableElimination.VariableElimination.InferencePurpose;
 import org.openmarkov.inference.variableElimination.VariableElimination.InferenceState;
 
-
-@SuppressWarnings("serial")
-/** Removes a decision node in a variable elimination algorithm.
+/** 
+ * Removes a decision node in a variable elimination algorithm.
  * This Edit class is valid for Bayesian networks and influence diagrams.
  * */
+@SuppressWarnings("serial")
 public class CRemoveDecisionNodeVEEdit extends CRemoveNodeVEEdit {
 
-	public CRemoveDecisionNodeVEEdit(ProbNet probNet,
-	                                 List<TablePotential> constantPotentials,
-			InferencePurpose purpose, Variable variableToDelete,
-			VariableElimination varElimination, boolean isLastVariable,
+	public CRemoveDecisionNodeVEEdit(ProbNet probNet, List<TablePotential> constantPotentials,
+			InferencePurpose purpose, Variable variableToDelete, boolean isLastVariable,
 			InferenceState inferenceState) {
-		super(probNet, constantPotentials, purpose, variableToDelete,
-				varElimination, CRemoveDecisionNodeVEEdit.class,
-				isLastVariable, inferenceState);
-
+		
+		super(probNet, constantPotentials, purpose, variableToDelete, isLastVariable, inferenceState);
 	}
 
-	
-	public CRemoveDecisionNodeVEEdit(ProbNet probNet,List<TablePotential> constantPotentials,InferencePurpose purpose, 
-			Variable variableToDelete, VariableElimination varElimination,InferenceState inferenceState) {
-		this(probNet,constantPotentials,purpose,variableToDelete,varElimination,false,inferenceState);
-	
+	public CRemoveDecisionNodeVEEdit(ProbNet probNet, List<TablePotential> constantPotentials,
+			InferencePurpose purpose, Variable variableToDelete, InferenceState inferenceState) {
+		
+		this(probNet, constantPotentials, purpose, variableToDelete, false, inferenceState);
 	}
-
 
 	@Override
 	protected TablePotential marginalizePotentials(List<TablePotential> potentials) {
 
 		TablePotential[] newPotentials = DiscretePotentialOperations.multiplyAndMaximizeUniformly(
 				potentials, variable);
-		TablePotential newPotential = newPotentials[0];
 		if (DiscretePotentialOperations.isThereAUtilityPotential(potentials)) {
 			// Save the policy
 			policy = newPotentials[1];
 		}
-		return newPotential;
+		return newPotentials[0];
 	}
-
 
 }
