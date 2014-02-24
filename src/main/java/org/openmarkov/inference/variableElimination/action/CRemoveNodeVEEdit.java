@@ -47,7 +47,7 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
 	/**
 	 * Posterior utility for a utility node
 	 */
-	private TablePotential posteriorUtility;
+	private TablePotential utilityPotential;
 
     /**
      * List of constant potentials used in the inference. Probability constant
@@ -148,12 +148,8 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
         super.undo();
     }
 
-    public TablePotential getPosteriorUtility() {
-        return posteriorUtility;
-    }
-
-    public void setPosteriorUtility(TablePotential posteriorUtility) {
-        this.posteriorUtility = posteriorUtility;
+    public TablePotential getUtility() {
+        return utilityPotential;
     }
 
     public TablePotential getPolicy() {
@@ -238,7 +234,7 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
                 // add edit to add the new potentials
                 addNewPotentials = true;
             } else {
-                // globalUtility = newPotentials.utilityPotential;
+                utilityPotential = newPotentials.getUtilityPotential();
             }
         } else {// POSTRESOLUTION
             if ((inferencePurpose == InferencePurpose.POSTERIOR_PROB)
@@ -246,7 +242,7 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
                     || (!isLastVariable)) {
                 addNewPotentials = true;
             } else {
-                posteriorUtility = newPotentials.getUtilityPotential();
+                utilityPotential = newPotentials.getUtilityPotential();
             }
         }
 

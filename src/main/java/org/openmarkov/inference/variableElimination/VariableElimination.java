@@ -736,7 +736,7 @@ public class VariableElimination extends InferenceAlgorithm {
 		if (nodeType == NodeType.DECISION && edit.getPolicy() != null) {
 			strategy.put(variableToDelete, edit.getPolicy());
 		}
-		return edit.getPosteriorUtility();
+		return edit.getUtility();
 	}
 
 	@Override
