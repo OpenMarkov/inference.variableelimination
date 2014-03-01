@@ -102,7 +102,7 @@ public class PartialTemporalOrder {
 						Node nodeI = childrenOfDec.get(i);
 						for (int j=0;j<childrenOfDec.size();j++){
 							Node nodeJ = childrenOfDec.get(j);
-							if ((nodeI!=nodeJ)&&isDescendant(nodeJ,nodeI)){
+							if ((nodeI!=nodeJ)&&orderGraph.existsPath(nodeI,nodeJ,true)){
 								linksToRemove.add(orderGraph.getLink(decNode, nodeJ,true));
 							}
 						}
@@ -113,30 +113,5 @@ public class PartialTemporalOrder {
 				}
 			System.out.println(order.toString());
 		}
-	
-	
-/**
- * @param x
- * @param y
- * @return True if and only if x is a descendant of y
- */
-boolean isDescendant(Node x, Node y){
-	boolean isDesc = false;
-	List<Node> children = y.getChildren();
-	int numChildren = children.size();
-	if (numChildren==0){
-		isDesc = false;
-	}
-	else{
-		for (int i=0;(i<numChildren)&&!isDesc;i++){
-			Node auxChild = children.get(i);
-			isDesc = (x==auxChild) || isDescendant(x,auxChild);
-		}
-	}
-	return isDesc;
-	 
-}
-
-
 
 }
