@@ -24,6 +24,8 @@ import org.openmarkov.core.model.network.ProbNode;
  * This class represents the Hasse diagram of the partial temporal order induced by the DAN.
  */
 public class PartialTemporalOrder {
+	
+	
 	ProbNet order;
 	
 	public ProbNet getOrder() {

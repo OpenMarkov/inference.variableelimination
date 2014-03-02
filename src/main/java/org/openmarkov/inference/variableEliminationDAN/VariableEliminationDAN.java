@@ -28,6 +28,7 @@ public class VariableEliminationDAN extends VariableElimination {
 			throws NotEvaluableNetworkException, ProbNodeNotFoundException {
 		super(probNet);
 		PartialTemporalOrder order = new PartialTemporalOrder(probNet);
+		Skeleton skeleton = new Skeleton(probNet,order);
 	}
 
 }
