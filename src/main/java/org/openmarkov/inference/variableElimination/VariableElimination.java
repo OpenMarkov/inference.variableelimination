@@ -380,9 +380,10 @@ public class VariableElimination extends InferenceAlgorithm {
 	 * @param conditioningVariables
 	 * @return <code>EliminationHeuristic</code>
 	 */
-	private EliminationHeuristic factoryHeuristic(ProbNet markovNetworkInference,
+	private EliminationHeuristic heuristicFactory(MarkovDecisionNetwork markovNetworkInference,
 			List<Variable> queryVariables, List<Variable> evidenceVariables,
-			List<Variable> conditioningVariables, PartialOrder partialOrder) {
+			List<Variable> conditioningVariables) {
+		PartialOrder partialOrder = markovNetworkInference.getPartialOrder();
 		List<List<Variable>> projectedOrderVariables = partialOrder.projectPartialOrder(
 				queryVariables, evidenceVariables, conditioningVariables);
 
@@ -436,16 +437,14 @@ public class VariableElimination extends InferenceAlgorithm {
 			List<Variable> queryVariables, EvidenceCase evidence)
 			throws UnexpectedInferenceException, IncompatibleEvidenceException {
 		
-		ProbNet markovNetworkInference = null;
+		MarkovDecisionNetwork markovNetworkInference = null;
 		ProbNet prunedProbNet = null;
-		PartialOrder partialOrder = null;
 		List<TablePotential> projectedTablePotentials;
 		TablePotential posteriorProbOrUtil = null;
 		TablePotential posteriorUtility = null;
 		EliminationHeuristic heuristic;
 		boolean isLastVariable;
 		List<TablePotential> constantPotentials;
-		List<Variable> queryVariablesForPrune;
 		List<Variable> informationalPredecessors = null;
 
 		if (purpose == InferencePurpose.EXPECTED_UTIL) {
@@ -465,7 +464,7 @@ public class VariableElimination extends InferenceAlgorithm {
 			// TODO Study how to prune the influence diagram when we want to
 			// calculate a posterior utility of a utility node.
 
-			queryVariablesForPrune = (purpose != InferencePurpose.EXPECTED_UTIL) ? queryVariables
+			List<Variable> queryVariablesForPrune = (purpose != InferencePurpose.EXPECTED_UTIL) ? queryVariables
 					: null;
 
 			prunedProbNet = (purpose == InferencePurpose.POSTERIOR_PROB) ? ProbNetOperations
@@ -491,7 +490,14 @@ public class VariableElimination extends InferenceAlgorithm {
 		
 		// Build equivalent Markov network with the TablePotentials obtained when projecting
 		// the potentials of the ProbNet according to the evidence 
-		markovNetworkInference = new MarkovDecisionNetwork(network, projectedTablePotentials);
+		try {
+			markovNetworkInference = new MarkovDecisionNetwork(prunedProbNet, projectedTablePotentials);
+		} catch (WrongGraphStructureException e) {
+			throw new UnexpectedInferenceException(e.getMessage());
+		}
+		
+		// Conditioning variables
+		List<Variable> conditioningVariables = getConditioningVariables();		
 		
 		// Build list of variables to eliminate
 		List<Variable> variablesToEliminate = prunedProbNet.getChanceAndDecisionVariables();
@@ -503,20 +509,11 @@ public class VariableElimination extends InferenceAlgorithm {
 			variablesToEliminate.removeAll(queryVariables);
 		}
 		variablesToEliminate.removeAll(evidence.getVariables());
-		List<Variable> conditioningVariables = getConditioningVariables();
 		variablesToEliminate.removeAll(conditioningVariables);
 		
-		// Build partial order
-		try {
-			partialOrder = new PartialOrder(prunedProbNet);
-		} catch (WrongGraphStructureException e) {
-			e.printStackTrace();
-		}
-		((MarkovDecisionNetwork) markovNetworkInference).setPartialOrder(partialOrder);
-		
 		// Create heuristic instance
-		heuristic = factoryHeuristic(markovNetworkInference, queryVariables,
-				evidence.getVariables(), conditioningVariables, partialOrder);
+		heuristic = heuristicFactory(markovNetworkInference, queryVariables,
+				evidence.getVariables(), conditioningVariables);
 
 		// Calculate number of variables to eliminate
 		int numVariablesToEliminate = variablesToEliminate.size();
@@ -683,7 +680,7 @@ public class VariableElimination extends InferenceAlgorithm {
 	private List<TablePotential> getUtilityPotentials(List<TablePotential> potentials) {
 		List<TablePotential> utilityPotentials = new ArrayList<TablePotential>();
 		for (TablePotential potential : potentials) {
-			if (potential.getPotentialRole() == PotentialRole.UTILITY) {
+			if (potential.isUtility()) {
 				utilityPotentials.add(potential);
 			}
 		}
