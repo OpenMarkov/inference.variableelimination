@@ -8,8 +8,10 @@
 */
 package org.openmarkov.inference.variableEliminationDAN;
 
+import org.openmarkov.core.exception.NodeNotFoundException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.ProbNodeNotFoundException;
+import org.openmarkov.core.inference.PartialOrderDAN;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.inference.variableElimination.VariableElimination;
 
@@ -27,8 +29,19 @@ public class VariableEliminationDAN extends VariableElimination {
 	public VariableEliminationDAN(ProbNet probNet)
 			throws NotEvaluableNetworkException, ProbNodeNotFoundException {
 		super(probNet);
-		PartialTemporalOrder order = new PartialTemporalOrder(probNet);
-		Skeleton skeleton = new Skeleton(probNet,order);
+		PartialOrderDAN order = null;
+		try {
+			order = new PartialOrderDAN(probNet);
+		} catch (NodeNotFoundException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		}
+		try {
+			Skeleton skeleton = new Skeleton(probNet,order);
+		} catch (NodeNotFoundException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		}
 	}
 
 }
