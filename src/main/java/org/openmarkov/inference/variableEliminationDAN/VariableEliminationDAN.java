@@ -6,6 +6,7 @@
 * Unless required by applicable law, this code is distributed
 * on an "AS IS" basis, WITHOUT WARRANTIES OF ANY KIND.
 */
+
 package org.openmarkov.inference.variableEliminationDAN;
 
 import org.openmarkov.core.exception.NodeNotFoundException;

@@ -1,35 +1,58 @@
+/*
+ * Copyright 2011 CISIAD, UNED, Spain
+ *
+ * Licensed under the European Union Public Licence, version 1.1 (EUPL)
+ *
+ * Unless required by applicable law, this code is distributed
+ * on an "AS IS" basis, WITHOUT WARRANTIES OF ANY KIND.
+ */
+
 package org.openmarkov.inference.variableEliminationDAN;
 
-import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.Iterator;
+import java.util.Set;
 
 import org.openmarkov.core.model.network.ProbNode;
 
 class SkeletonNode {
 	
 	
-	public SkeletonNode(HashSet<ProbNode> decsWithoutObsDescendant, HashSet<ProbNode> futureMinusProbNodes) {
+	private boolean artificial;
+
+	public SkeletonNode(Set<ProbNode> decsWithoutObsDescendant, Set<ProbNode> futureMinusProbNodes) {
+		this( decsWithoutObsDescendant, futureMinusProbNodes,false);
+	}
+	
+	public SkeletonNode(Set<ProbNode> decsWithoutObsDescendant, Set<ProbNode> futureMinusProbNodes,boolean artificial) {
 		this.probNodes = decsWithoutObsDescendant;
 		this.futureMinusProbNodes =  futureMinusProbNodes;
 		children = new HashSet<>();
 		parents = new HashSet<>();
+		this.artificial = artificial;
 	}
-	public HashSet<ProbNode> getProbNodes() {
+	
+	public Set<ProbNode> getProbNodes() {
 		return probNodes;
 	}
-	public HashSet<SkeletonNode> getChildren() {
+	public Set<SkeletonNode> getChildren() {
 		return children;
 	}
 	
-	public HashSet<SkeletonNode> getParents() {
+	public Set<SkeletonNode> getParents() {
 		return parents;
 	}
-	HashSet<ProbNode> probNodes;
-	HashSet<SkeletonNode> children;
-	HashSet<ProbNode> futureMinusProbNodes;
-	private HashSet<SkeletonNode> parents;
+	Set<ProbNode> probNodes;
+	Set<SkeletonNode> children;
+	Set<ProbNode> futureMinusProbNodes;
+	private Set<SkeletonNode> parents;
+	private int distanceToSink;
 	
-	public HashSet<ProbNode> getFuture(){
+	public int getDistanceToSink() {
+		return distanceToSink;
+	}
+
+	public Set<ProbNode> getFuture(){
 		HashSet<ProbNode> future;
 		
 		future = new HashSet<>();
@@ -46,10 +69,85 @@ class SkeletonNode {
 		children.add(child);
 	}
 	
-	public boolean isEqualNode(SkeletonNode node){
-		return (equals(probNodes.equals(node.getProbNodes()))&&equals(futureMinusProbNodes.equals(node.getFutureMinusProbNodes())));
+	public void removeParent(SkeletonNode parent) {
+		parents.remove(parent);
+		
 	}
-	private HashSet<ProbNode> getFutureMinusProbNodes() {
+	public void removeChild(SkeletonNode child) {
+		children.remove(child);
+	}
+	
+	public boolean isEqualNode(SkeletonNode node){
+		return probNodes.equals(node.getProbNodes())&&futureMinusProbNodes.equals(node.getFutureMinusProbNodes());
+	}
+	protected Set<ProbNode> getFutureMinusProbNodes() {
 		return futureMinusProbNodes;
+	}
+	
+	public Set<SkeletonNode> getDescendantNodes(){
+		
+		Set<SkeletonNode> desc = new HashSet<SkeletonNode>();
+		
+		for (SkeletonNode child:children){
+			desc.add(child);
+			Set<SkeletonNode> auxDescChild = child.getDescendantNodes();
+			for (SkeletonNode auxDesc:auxDescChild){
+				desc.add(auxDesc);
+			}
+		}
+		return desc;
+		
+	}
+	
+public Set<SkeletonNode> getAscendantNodes(){
+		
+		Set<SkeletonNode> asc = new HashSet<SkeletonNode>();
+		
+		for (SkeletonNode parent:parents){
+			asc.add(parent);
+			Set<SkeletonNode> auxAscParent = parent.getAscendantNodes();
+			for (SkeletonNode auxAsc:auxAscParent){
+				asc.add(auxAsc);
+			}
+		}
+		return asc;
+		
+	}
+	
+	public String getStrProbNodes() {
+		String str = "";
+		Iterator<ProbNode> iter = probNodes.iterator();
+		while (iter.hasNext()){
+			str = str + iter.next().getVariable();
+			if (iter.hasNext()){
+				str = str + ",";
+			}
+		}
+		return str;
+		
+	}
+	
+	/**
+	 * @return An artificial node is a node without probNodes. It can be a source or sink node, or a branch node.
+	 */
+	public boolean isArtificial(){
+		return artificial;
+	}
+
+	public void setDistanceToSink(int i) {
+		distanceToSink = i;
+		
+	}
+
+	public void updateDistanceToSinkWithChildren() {
+		int minDistChild=Integer.MAX_VALUE;
+		
+		for (SkeletonNode child:children){
+			minDistChild = Math.min(minDistChild, child.getDistanceToSink());
+		}
+		distanceToSink = 1+minDistChild;
+		
+		
+		
 	}
 }
