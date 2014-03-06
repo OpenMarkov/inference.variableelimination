@@ -1,7 +1,9 @@
 package org.openmarkov.inference.variableEliminationDAN;
 
 import java.util.HashSet;
+import java.util.LinkedList;
 import java.util.PriorityQueue;
+import java.util.Queue;
 import java.util.Set;
 
 import org.openmarkov.core.exception.NodeNotFoundException;
@@ -15,49 +17,91 @@ public class GSDAG extends Skeleton{
 	public GSDAG(ProbNet probNet) throws NodeNotFoundException, ProbNodeNotFoundException {
 		super(probNet);
 		
-		convertSkeletonToGSDAG();
+		convertSkeletonNodesToGSDAGNodes();
+		
+		addChanceVariablesToGSDAG();
 	}
 
-	private void convertSkeletonToGSDAG() {
-			
+	/**
+	 * 
+	 */
+	private void convertSkeletonNodesToGSDAGNodes() {
+		// TODO Auto-generated method stub
+		Set<SkeletonNode> skNodes = getNodes();
+		
+		for (SkeletonNode auxSkNode:skNodes)
+		{
+				GSDAGNode newGSDAGNode = convertSkNodeToGSDAGNode(auxSkNode);
+				if  (auxSkNode==this.root){
+					root = newGSDAGNode;
+				}
+				else if (auxSkNode == this.sink){
+					sink = newGSDAGNode;
+				}
+		}
+		
+		
+	}
 
-		PriorityQueue<SkeletonNode> skNodesToProcess;
-		skNodesToProcess = new PriorityQueue<>();
-		skNodesToProcess.add(root);
+	private void addChanceVariablesToGSDAG() {
+		Queue<GSDAGNode> skNodesToProcess;
+		skNodesToProcess = new LinkedList<>();
+		skNodesToProcess.add((GSDAGNode) root);
 		
 		while (!skNodesToProcess.isEmpty())
 		{
-			SkeletonNode nodeToProcess = skNodesToProcess.poll();
+			GSDAGNode nodeToProcess = skNodesToProcess.poll();
 			Set<ProbNode> nodeToProcessFuture = nodeToProcess.getFuture();
-			for (SkeletonNode child:nodeToProcess.getChildren()){
-				Set<ProbNode> released = new HashSet<>();
-				released.addAll(nodeToProcessFuture);
-				released.removeAll(child.getFuture());
-				if (released.size()>0){
-					Set<ProbNode> newNodeFutureMinusLabel = new HashSet<>();
-					newNodeFutureMinusLabel.addAll(nodeToProcessFuture);
-					newNodeFutureMinusLabel.removeAll(released);
-					GSDAGNode newNode = new GSDAGNode(released,newNodeFutureMinusLabel);
-					createLink(newNode,child);
-					newNode.setDistanceToSink(child.getDistanceToSink()+1);
-					newNode.setType(GSDAGNodeType.CHANCE);
-					createLink(nodeToProcess,newNode);
-					removeLink(nodeToProcess,child);
+			Set<ProbNode> nodeToProcessFutureMinusProbNodes = nodeToProcess.getFutureMinusProbNodes();
+			Set<ProbNode> nodeToProcessProbNodes = nodeToProcess.getProbNodes();
+			HashSet<SkeletonNode> copyChildren = new HashSet<SkeletonNode>();
+			
+			copyChildren.addAll(nodeToProcess.getChildren());
+			for (SkeletonNode child:copyChildren){
+				if (nodeToProcess.getType()!=GSDAGNodeType.CHANCE){
+					Set<ProbNode> released = new HashSet<>();
+					released.addAll(nodeToProcessFuture);
+					released.removeAll(nodeToProcessProbNodes);
+					released.removeAll(child.getFuture());
+					if (released.size()>0){
+						Set<ProbNode> newNodeFutureMinusLabel = new HashSet<>();
+						newNodeFutureMinusLabel.addAll(nodeToProcessFutureMinusProbNodes);
+						newNodeFutureMinusLabel.removeAll(released);
+						GSDAGNode newNode = new GSDAGNode(released,newNodeFutureMinusLabel);
+						createLink(nodeToProcess,newNode);
+						createLink(newNode,child);
+						newNode.setType(GSDAGNodeType.CHANCE);
+						removeLink(nodeToProcess,child);
+					}
 				}
+				skNodesToProcess.add((GSDAGNode) child);
 				
 			}
-			GSDAGNode newNodeToProcess = convertSkNodeToGSDAGNode(nodeToProcess);
-			newNodeToProcess.updateDistanceToSinkWithChildren();
-			newNodeToProcess.setType(newNodeToProcess.isArtificial()?GSDAGNodeType.BRANCH:GSDAGNodeType.DECISION);
 				
 			}
+		
 			
 		}
- //TODO Implement
+
 	private GSDAGNode convertSkNodeToGSDAGNode(SkeletonNode node) {
 		GSDAGNode newNode;
 		
 		newNode = new GSDAGNode(node.getProbNodes(),node.getFutureMinusProbNodes());
+		
+		Set<SkeletonNode> copyParents = new HashSet<>();
+		copyParents.addAll(node.getParents());
+		for (SkeletonNode parent:copyParents){
+			this.removeLink(parent, node);
+			this.createLink(parent, newNode);
+		}
+		Set<SkeletonNode> copyChildren = new HashSet<>();
+		copyChildren.addAll(node.getChildren());
+		for (SkeletonNode child:copyChildren){
+			this.removeLink(node,child);
+			this.createLink(newNode, child);
+		}
+		
+		newNode.setType(node.isArtificial()?GSDAGNodeType.BRANCH:GSDAGNodeType.DECISION);
 		
 		return newNode;
 	}

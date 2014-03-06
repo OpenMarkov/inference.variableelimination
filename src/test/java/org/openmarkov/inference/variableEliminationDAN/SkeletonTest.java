@@ -19,7 +19,8 @@ public class SkeletonTest {
 		//ProbNet dan = NetsFactory.buildDiabetesDAN();
 		//ProbNet dan = NetsFactory.buildThreePhasesOfTestsDAN();
 		//ProbNet dan = NetsFactory.buildTwoPhasesOfTestsDAN(2);
-		ProbNet dan = NetsFactory.buildNTestsDAN(3);
+		//ProbNet dan = NetsFactory.buildNTestsDAN(4);
+		ProbNet dan = NetsFactory.buildDatingDAN();
 	
 		PartialOrderDAN order = new PartialOrderDAN(dan);
 		
@@ -27,13 +28,13 @@ public class SkeletonTest {
 		
 		Skeleton skeleton = new Skeleton(dan,order);
 		
-		//saveToFile(skeleton.toStringForGraphviz(),"/home/manolo/skeleton.dot");
+		saveToFile(skeleton.toStringForGraphviz(),"/home/manolo/skeleton.dot");
 		
 	}
 	
 	
 	
-	private void saveToFile(String content,String pathFile){
+	static void saveToFile(String content,String pathFile){
 	DataOutputStream out=null;
 		
 		try {

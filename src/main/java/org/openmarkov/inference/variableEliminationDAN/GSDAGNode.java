@@ -25,5 +25,24 @@ public class GSDAGNode extends SkeletonNode {
 		super(decsWithoutObsDescendant, futureMinusProbNodes);
 		// TODO Auto-generated constructor stub
 	}
+	
+	/**
+	 * @return
+	 */
+	public String toStringShapeForGraphviz() {
+		String string = null;
+		switch (type){
+		case DECISION:
+			string = "decision";
+			break;
+		case CHANCE:
+			string = "ellipse";
+			break;
+		case BRANCH:
+			string = "diamond";
+			break;
+		}
+		return string;
+	}
 
 }

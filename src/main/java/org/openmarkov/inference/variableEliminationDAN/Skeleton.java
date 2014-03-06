@@ -18,14 +18,17 @@ import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.ProbNetOperations;
 import org.openmarkov.core.model.network.ProbNode;
 import org.openmarkov.core.model.network.Variable;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Hashtable;
 import java.util.Iterator;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.PriorityQueue;
+import java.util.Queue;
 import java.util.Set;
 import java.util.Comparator;
 
@@ -44,7 +47,7 @@ public class Skeleton {
 	Set<ProbNode> observable;
 
 
-	public class ComparatorSkeletonConstruction implements Comparator<SkeletonNode>
+	/*public class ComparatorSkeletonConstruction implements Comparator<SkeletonNode>
 	{
 	    @Override
 	    public int compare(SkeletonNode x, SkeletonNode y)
@@ -67,7 +70,7 @@ public class Skeleton {
 	    }
 
 	}
-	
+	*/
 	public class OutputElementFindParents {
 		Set<ProbNode> releasedDescendants;
 		
@@ -93,7 +96,7 @@ public class Skeleton {
 		Set<ProbNode> decsWithoutObsDescendant = getDecisionsWithoutObservableDescendants(order);
 		
 		sink = new SkeletonNode(decsWithoutObsDescendant,new HashSet<ProbNode>());
-		sink.setDistanceToSink(0);
+		//sink.setDistanceToSink(0);
 		
 		generateSkeleton();
 		
@@ -104,7 +107,7 @@ public class Skeleton {
 		for (SkeletonNode parent:parentless){
 			createLink(root,parent);
 		}
-		root.setDistanceToSink(auxNode.getDistanceToSink()+1);
+		//root.setDistanceToSink(auxNode.getDistanceToSink()+1);
 		
 	
 		
@@ -133,7 +136,8 @@ public class Skeleton {
 
 private void generateSkeleton() {
 	//We priorize to expand nodes that are closer to the sink node. That guarantees the coalescence is more easily detected.
-		PriorityQueue<SkeletonNode> skNodesToProcess = new PriorityQueue<SkeletonNode>(11,new ComparatorSkeletonConstruction());
+		//PriorityQueue<SkeletonNode> skNodesToProcess = new PriorityQueue<SkeletonNode>(11,new ComparatorSkeletonConstruction());
+		Queue<SkeletonNode> skNodesToProcess = new LinkedList<SkeletonNode>();
 		skNodesToProcess.add(sink);
 		//int i=0;
 	
@@ -162,7 +166,7 @@ private void generateSkeleton() {
 		 				parentToLink = existingNodeEqualotSkNode;
 		 			}
 		 			createLink(parentToLink,nodeToProcess);
-		 			parentToLink.updateDistanceToSinkWithChildren();
+		 			//parentToLink.updateDistanceToSinkWithChildren();
 		 						
 		 		}
 		 		//addParentForNodesIdenticalFuture(skNodesToProcess);
@@ -202,7 +206,7 @@ private void generateSkeleton() {
 		}
 	}*/
 
-private SkeletonNode getNodeToProcessSameFuture(PriorityQueue<SkeletonNode> skNodesToProcess,
+private SkeletonNode getNodeToProcessSameFuture(Queue<SkeletonNode> skNodesToProcess,
 		SkeletonNode nodeToProcess) {
 		Iterator<SkeletonNode> iter = skNodesToProcess.iterator();
 		SkeletonNode nodeSameFuture = null;
@@ -220,24 +224,24 @@ private SkeletonNode getNodeToProcessSameFuture(PriorityQueue<SkeletonNode> skNo
 		return nodeSameFuture;
 }
 
-private void groupNodesSameFuture(PriorityQueue<SkeletonNode> skNodesToProcess,
+private void groupNodesSameFuture(Queue<SkeletonNode> skNodesToProcess,
 		SkeletonNode nodeToProcess, SkeletonNode nodeSameFuture) {
 	boolean isArtificialNodeSameFuture=nodeSameFuture.isArtificial();
 	boolean isArtificialNodeToProcess=nodeToProcess.isArtificial();
 	if (isArtificialNodeSameFuture&&!isArtificialNodeToProcess){
 		createLink(nodeSameFuture,nodeToProcess);
-		nodeSameFuture.updateDistanceToSinkWithChildren();
+		//nodeSameFuture.updateDistanceToSinkWithChildren();
 	}
 	else if  (!isArtificialNodeSameFuture&&isArtificialNodeToProcess){
 		createLink(nodeToProcess,nodeSameFuture);
-		nodeToProcess.updateDistanceToSinkWithChildren();
+		//nodeToProcess.updateDistanceToSinkWithChildren();
 		skNodesToProcess.add(nodeToProcess);
 	}
 	else if (!isArtificialNodeSameFuture&&!isArtificialNodeToProcess){
 		SkeletonNode artificial = new SkeletonNode(new HashSet<ProbNode>(),nodeToProcess.getFuture(),true);
 		createLink(artificial,nodeSameFuture);
 		createLink(artificial,nodeToProcess);
-		artificial.updateDistanceToSinkWithChildren();
+		//artificial.updateDistanceToSinkWithChildren();
 		skNodesToProcess.add(artificial);
 		
 	}
@@ -248,7 +252,7 @@ private void groupNodesSameFuture(PriorityQueue<SkeletonNode> skNodesToProcess,
 			removeLink(nodeToProcess,child);
 			createLink(nodeSameFuture,child);
 		}
-		nodeSameFuture.updateDistanceToSinkWithChildren();
+		//nodeSameFuture.updateDistanceToSinkWithChildren();
 	}
 	if (!isArtificialNodeSameFuture)
 	{
@@ -482,7 +486,7 @@ private Set<ProbNode> getObservableDescendants(ProbNode dec) {
 			int i = 0;
 			for (SkeletonNode skNode:nodes){
 				idNode.put(skNode, i);
-				content = content + i+" [label=\""+skNode.getStrProbNodes()+"\",shape=decision];\n";
+				content = content + i+" [label=\""+skNode.getStrProbNodes()+"\",shape="+skNode.toStringShapeForGraphviz()+"];\n";
 				i = i + 1;
 			}
 		

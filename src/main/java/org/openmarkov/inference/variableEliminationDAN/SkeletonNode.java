@@ -46,11 +46,11 @@ class SkeletonNode {
 	Set<SkeletonNode> children;
 	Set<ProbNode> futureMinusProbNodes;
 	private Set<SkeletonNode> parents;
-	private int distanceToSink;
+	//private int distanceToSink;
 	
-	public int getDistanceToSink() {
+	/*public int getDistanceToSink() {
 		return distanceToSink;
-	}
+	}*/
 
 	public Set<ProbNode> getFuture(){
 		HashSet<ProbNode> future;
@@ -134,12 +134,19 @@ public Set<SkeletonNode> getAscendantNodes(){
 		return artificial;
 	}
 
-	public void setDistanceToSink(int i) {
-		distanceToSink = i;
-		
+	/**
+	 * @return
+	 */
+	public String toStringShapeForGraphviz() {
+		return "decision";
 	}
 
-	public void updateDistanceToSinkWithChildren() {
+	/*public void setDistanceToSink(int i) {
+		distanceToSink = i;
+		
+	}*/
+
+	/*void updateDistanceToSinkWithChildren() {
 		int minDistChild=Integer.MAX_VALUE;
 		
 		for (SkeletonNode child:children){
@@ -149,5 +156,5 @@ public Set<SkeletonNode> getAscendantNodes(){
 		
 		
 		
-	}
+	}*/
 }
