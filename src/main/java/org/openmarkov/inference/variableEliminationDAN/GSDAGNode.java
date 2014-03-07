@@ -1,13 +1,49 @@
 package org.openmarkov.inference.variableEliminationDAN;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 
+import org.openmarkov.core.exception.IncompatibleEvidenceException;
+import org.openmarkov.core.exception.NormalizeNullVectorException;
+import org.openmarkov.core.exception.UnexpectedInferenceException;
+import org.openmarkov.core.exception.WrongCriterionException;
+import org.openmarkov.core.inference.heuristic.EliminationHeuristic;
+import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.MarkovDecisionNetwork;
+import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.ProbNode;
+import org.openmarkov.core.model.network.Variable;
+import org.openmarkov.core.model.network.potential.Potential;
+import org.openmarkov.core.model.network.potential.PotentialRole;
+import org.openmarkov.core.model.network.potential.TablePotential;
+import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
+import org.openmarkov.inference.variableElimination.VariableElimination.InferencePurpose;
+import org.openmarkov.inference.variableElimination.VariableElimination.InferenceState;
 
 public class GSDAGNode extends SkeletonNode {
 	
+	boolean isEvaluated;
 	
+	TablePotential posteriorUtility;
+	
+	
+	public TablePotential getPosteriorUtility() {
+		return posteriorUtility;
+	}
+
+	public void setPosteriorUtility(TablePotential posteriorUtility) {
+		this.posteriorUtility = posteriorUtility;
+	}
+
+	public boolean isEvaluated() {
+		return isEvaluated;
+	}
+
+	public void setEvaluated(boolean isEvaluated) {
+		this.isEvaluated = isEvaluated;
+	}
+
 	public enum GSDAGNodeType {
 			CHANCE,DECISION,BRANCH;
 	}
@@ -47,5 +83,16 @@ public class GSDAGNode extends SkeletonNode {
 	}
 	
 	MarkovDecisionNetwork potentials;
+
+	public MarkovDecisionNetwork getPotentials() {
+		return potentials;
+	}
+
+	public void setPotentials(MarkovDecisionNetwork potentials) {
+		this.potentials = potentials;
+	}
+	
+	
+	
 
 }

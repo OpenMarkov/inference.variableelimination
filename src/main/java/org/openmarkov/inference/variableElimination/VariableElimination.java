@@ -253,7 +253,7 @@ public class VariableElimination extends InferenceAlgorithm {
 	 *         kept.
 	 * 
 	 */
-	private ProbNet constructCooperPolicyNetwork(ProbNet network, InferencePurpose purpose,
+	protected ProbNet constructCooperPolicyNetwork(ProbNet network, InferencePurpose purpose,
 			List<Variable> informationalPredecessors, List<Variable> utilityVariables) {
 		ProbNet cooperNet = null;
 		boolean includeUtilities;
@@ -432,8 +432,7 @@ public class VariableElimination extends InferenceAlgorithm {
 	 * @param network
 	 * @throws WrongCriterionException
 	 */
-	@SuppressWarnings("unchecked")
-	private TablePotential performInference(ProbNet network, InferencePurpose purpose,
+	protected TablePotential performInference(ProbNet network, InferencePurpose purpose,
 			List<Variable> queryVariables, EvidenceCase evidence)
 			throws UnexpectedInferenceException, IncompatibleEvidenceException {
 		
@@ -508,6 +507,67 @@ public class VariableElimination extends InferenceAlgorithm {
 		} else {
 			variablesToEliminate.removeAll(queryVariables);
 		}
+		posteriorUtility = performVariableEliminationScheme(purpose, queryVariables, evidence,
+				constantPotentials, conditioningVariables, variablesToEliminate, markovNetworkInference);
+			
+		posteriorProbOrUtil = calculatePosteriorProbOrUtil(purpose,markovNetworkInference,posteriorUtility,constantPotentials,queryVariables);
+
+
+		if (purpose == InferencePurpose.STRATEGY_AND_MEU) {
+			completeStrategyWithUniformPoliciesIfNecessary();
+		}
+		return posteriorProbOrUtil;
+	}
+
+	protected TablePotential calculatePosteriorProbOrUtil(InferencePurpose purpose, ProbNet markovNetworkInference, TablePotential posteriorUtility, List<TablePotential> constantPotentials, List<Variable> queryVariables) throws IncompatibleEvidenceException {
+		TablePotential posteriorProbOrUtil = null;
+		
+		if (inferenceState == InferenceState.POSTRESOLUTION
+				&& purpose == InferencePurpose.POSTERIOR_PROB) {
+			List<? extends Potential> remainingPotentials = markovNetworkInference.getPotentials();
+			TablePotential multipliedPotential = (TablePotential) DiscretePotentialOperations
+					.multiplyAndEliminate((List<TablePotential>) remainingPotentials, new ArrayList<Variable>());
+			multipliedPotential.setPotentialRole(PotentialRole.JOINT_PROBABILITY);
+			try {
+				posteriorProbOrUtil = DiscretePotentialOperations.normalize(multipliedPotential);
+			} catch (NormalizeNullVectorException e) {
+				throw new IncompatibleEvidenceException("Incompatible Evidence");
+			}
+		}
+		
+		switch (purpose) {
+		case POSTERIOR_UTIL:
+		case STRATEGY_AND_MEU:
+		case EXPECTED_UTIL:
+			List<TablePotential> utilityPotentials = new ArrayList<>();
+			for (Potential pot : markovNetworkInference.getPotentialsByRole(PotentialRole.UTILITY)) {
+				utilityPotentials.add((TablePotential) pot);
+			}
+
+			if (posteriorUtility != null) {
+				utilityPotentials.add(posteriorUtility);
+			}
+			utilityPotentials.addAll(getUtilityPotentials(constantPotentials));
+			posteriorProbOrUtil = DiscretePotentialOperations.sum(utilityPotentials);
+			if (purpose == InferencePurpose.EXPECTED_UTIL) {
+				posteriorProbOrUtil = putDecisionVariableFirst(posteriorProbOrUtil,
+						queryVariables.get(0));
+			}
+			break;
+		default:
+			break;
+		}
+		return posteriorProbOrUtil;
+	}
+
+	protected TablePotential performVariableEliminationScheme(InferencePurpose purpose,
+			List<Variable> queryVariables, EvidenceCase evidence, List<TablePotential> constantPotentials,
+			List<Variable> conditioningVariables, List<Variable> variablesToEliminate,
+			MarkovDecisionNetwork markovNetworkInference)
+			throws IncompatibleEvidenceException {
+		TablePotential posteriorUtility = null;
+		EliminationHeuristic heuristic;
+		boolean isLastVariable;
 		variablesToEliminate.removeAll(evidence.getVariables());
 		variablesToEliminate.removeAll(conditioningVariables);
 		
@@ -532,47 +592,7 @@ public class VariableElimination extends InferenceAlgorithm {
 		}
 		// Unsuscribe heuristic from PNESupport
 		markovNetworkInference.getPNESupport().removeUndoableEditListener(heuristic);
-
-		if (inferenceState == InferenceState.POSTRESOLUTION
-				&& purpose == InferencePurpose.POSTERIOR_PROB) {
-			List<? extends Potential> remainingPotentials = markovNetworkInference.getPotentials();
-			TablePotential multipliedPotential = (TablePotential) DiscretePotentialOperations
-					.multiplyAndEliminate((List<TablePotential>) remainingPotentials, new ArrayList<Variable>());
-			multipliedPotential.setPotentialRole(PotentialRole.JOINT_PROBABILITY);
-			try {
-				posteriorProbOrUtil = DiscretePotentialOperations.normalize(multipliedPotential);
-			} catch (NormalizeNullVectorException e) {
-				throw new IncompatibleEvidenceException("Incompatible Evidence");
-			}
-		}
-
-		switch (purpose) {
-		case POSTERIOR_UTIL:
-		case STRATEGY_AND_MEU:
-		case EXPECTED_UTIL:
-			List<TablePotential> utilityPotentials = new ArrayList<>();
-			for (Potential pot : markovNetworkInference.getPotentialsByRole(PotentialRole.UTILITY)) {
-				utilityPotentials.add((TablePotential) pot);
-			}
-
-			if (posteriorUtility != null) {
-				utilityPotentials.add(posteriorUtility);
-			}
-			utilityPotentials.addAll(getUtilityPotentials(constantPotentials));
-			posteriorProbOrUtil = DiscretePotentialOperations.sum(utilityPotentials);
-			if (purpose == InferencePurpose.EXPECTED_UTIL) {
-				posteriorProbOrUtil = putDecisionVariableFirst(posteriorProbOrUtil,
-						queryVariables.get(0));
-			}
-			break;
-		default:
-			break;
-		}
-
-		if (purpose == InferencePurpose.STRATEGY_AND_MEU) {
-			completeStrategyWithUniformPoliciesIfNecessary();
-		}
-		return posteriorProbOrUtil;
+		return posteriorUtility;
 	}
 
 	/**
@@ -677,7 +697,7 @@ public class VariableElimination extends InferenceAlgorithm {
 	 * @param potentials
 	 * @return The list of utility potentials from a list of potentials
 	 */
-	private List<TablePotential> getUtilityPotentials(List<TablePotential> potentials) {
+	protected List<TablePotential> getUtilityPotentials(List<TablePotential> potentials) {
 		List<TablePotential> utilityPotentials = new ArrayList<TablePotential>();
 		for (TablePotential potential : potentials) {
 			if (potential.isUtility()) {
@@ -986,7 +1006,7 @@ public class VariableElimination extends InferenceAlgorithm {
 	 *         projectedTablePotentials
 	 * @throws IncompatibleEvidenceException
 	 */
-	private List<TablePotential> removeConstantPotentials(
+	protected List<TablePotential> removeConstantPotentials(
 			Collection<TablePotential> projectedTablePotentials, InferencePurpose purpose)
 			throws IncompatibleEvidenceException {
 		boolean addToConstantPotentials;
