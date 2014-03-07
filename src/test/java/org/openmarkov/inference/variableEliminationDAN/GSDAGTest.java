@@ -8,14 +8,9 @@
 */
 package org.openmarkov.inference.variableEliminationDAN;
 
-import java.io.DataOutputStream;
-import java.io.FileOutputStream;
-import java.io.IOException;
-
 import org.junit.Test;
 import org.openmarkov.core.exception.NodeNotFoundException;
 import org.openmarkov.core.exception.ProbNodeNotFoundException;
-import org.openmarkov.core.inference.PartialOrderDAN;
 import org.openmarkov.core.model.network.NetsFactory;
 import org.openmarkov.core.model.network.ProbNet;
 
@@ -29,11 +24,11 @@ public class GSDAGTest {
 	@Test
 	public void testSkeletonDecideTestDAN() throws NodeNotFoundException, ProbNodeNotFoundException {
 		
-		//ProbNet dan = NetsFactory.buildDecideTestDAN();
+		ProbNet dan = NetsFactory.buildDecideTestDAN();
 		//ProbNet dan = NetsFactory.buildDiabetesDAN();
 		//ProbNet dan = NetsFactory.buildThreePhasesOfTestsDAN();
 		//ProbNet dan = NetsFactory.buildTwoPhasesOfTestsDAN(2);
-		ProbNet dan = NetsFactory.buildNTestsDAN(4);
+		//ProbNet dan = NetsFactory.buildNTestsDAN(3);
 		//ProbNet dan = NetsFactory.buildDatingDAN();
 	
 		//PartialOrderDAN order = new PartialOrderDAN(dan);

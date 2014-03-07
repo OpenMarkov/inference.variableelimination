@@ -2,6 +2,7 @@ package org.openmarkov.inference.variableEliminationDAN;
 
 import java.util.HashSet;
 import java.util.LinkedList;
+import java.util.List;
 import java.util.PriorityQueue;
 import java.util.Queue;
 import java.util.Set;
@@ -9,6 +10,7 @@ import java.util.Set;
 import org.openmarkov.core.exception.NodeNotFoundException;
 import org.openmarkov.core.exception.ProbNodeNotFoundException;
 import org.openmarkov.core.model.network.ProbNet;
+import org.openmarkov.core.model.network.ProbNetOperations;
 import org.openmarkov.core.model.network.ProbNode;
 import org.openmarkov.inference.variableEliminationDAN.GSDAGNode.GSDAGNodeType;
 
@@ -79,7 +81,23 @@ public class GSDAG extends Skeleton{
 			}
 				
 			}
-		
+		List<ProbNode> neverObserved = ProbNetOperations.getNeverObservedVariables(probNet);
+		Set<ProbNode> setNeverObserved = new HashSet<>();
+		setNeverObserved.addAll(neverObserved);
+		for (SkeletonNode auxNode:this.getNodes()){
+			if (auxNode!=sink){
+				auxNode.getFutureMinusProbNodes().addAll(setNeverObserved);
+			}
+		}
+		GSDAGNode neverObsNode = new GSDAGNode(setNeverObserved,new HashSet<ProbNode>());
+		neverObsNode.setType(GSDAGNodeType.CHANCE);
+		Set<SkeletonNode> copyParentsSink = new HashSet<>();
+		copyParentsSink.addAll(sink.getParents());
+		for (SkeletonNode auxNode:copyParentsSink){
+			this.removeLink(auxNode, sink);
+			this.createLink(auxNode, neverObsNode);
+		}
+		this.createLink(neverObsNode, sink);
 			
 		}
 

@@ -2,6 +2,7 @@ package org.openmarkov.inference.variableEliminationDAN;
 
 import java.util.Set;
 
+import org.openmarkov.core.model.network.MarkovDecisionNetwork;
 import org.openmarkov.core.model.network.ProbNode;
 
 public class GSDAGNode extends SkeletonNode {
@@ -44,5 +45,7 @@ public class GSDAGNode extends SkeletonNode {
 		}
 		return string;
 	}
+	
+	MarkovDecisionNetwork potentials;
 
 }
