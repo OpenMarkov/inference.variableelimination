@@ -24,12 +24,12 @@ public class GSDAGTest {
 	@Test
 	public void testSkeletonDecideTestDAN() throws NodeNotFoundException, ProbNodeNotFoundException {
 		
-		ProbNet dan = NetsFactory.buildDecideTestDAN();
+		//ProbNet dan = NetsFactory.buildDecideTestDAN();
 		//ProbNet dan = NetsFactory.buildDiabetesDAN();
 		//ProbNet dan = NetsFactory.buildThreePhasesOfTestsDAN();
 		//ProbNet dan = NetsFactory.buildTwoPhasesOfTestsDAN(2);
 		//ProbNet dan = NetsFactory.buildNTestsDAN(3);
-		//ProbNet dan = NetsFactory.buildDatingDAN();
+		ProbNet dan = NetsFactory.buildDatingDAN();
 	
 		//PartialOrderDAN order = new PartialOrderDAN(dan);
 		
@@ -39,7 +39,7 @@ public class GSDAGTest {
 		
 		GSDAG gsdag = new GSDAG(dan);
 		
-		SkeletonTest.saveToFile(gsdag.toStringForGraphviz(),"/home/manolo/gsdag.dot");
+		//SkeletonTest.saveToFile(gsdag.toStringForGraphviz(),"/home/manolo/gsdag.dot");
 		
 	}
 	
