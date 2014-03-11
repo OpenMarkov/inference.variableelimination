@@ -62,6 +62,9 @@ public class VariableEliminationDAN extends VariableElimination {
 	
 	
 	private GSDAG gsdag;
+	
+
+
 
 	/**
 	 * @param probNet
@@ -99,10 +102,13 @@ public class VariableEliminationDAN extends VariableElimination {
         List<Variable> origTopologicalOrder = ProbNetOperations.sortTopologically(origNet,origNet.getVariables());
         for (Variable origVariable:origTopologicalOrder){
 			Map<Variable,Set<State>> contextTotalRestriction;
-			contextTotalRestriction = getParentsContextRestrictTotally(newNet,origNet,origVariable,dummyStates);
+			ProbNode origProbNode = origNet.getProbNode(origVariable);
+			//contextTotalRestriction = getParentsContextRestrictTotally(newNet,origNet,origVariable,dummyStates);
+			TablePotential jointPotentialRestrictions = combineRestrictionsAndRevelationConditions(origProbNode,origNet);
+			contextTotalRestriction = null;
 			boolean requiresDegenerateTable = requiresDegenerateTable(contextTotalRestriction);
         	Variable newVariable = createNewVariable(origVariable,requiresDegenerateTable);
-         	ProbNode origProbNode = origNet.getProbNode(origVariable);
+         	
          	NodeType nodeType = origProbNode.getNodeType();
          	if ((nodeType==NodeType.CHANCE)||(nodeType==NodeType.UTILITY)){
                		setNewProbOrUtilityPotential(nodeType,contextTotalRestriction,requiresDegenerateTable,origProbNode,origVariable,newVariable,origNet,newNet);
@@ -121,6 +127,65 @@ public class VariableEliminationDAN extends VariableElimination {
 		
 	}
 	
+	private static TablePotential combineRestrictionsAndRevelationConditions(ProbNode origProbNode,
+			ProbNet origNet) throws NonProjectablePotentialException, WrongCriterionException {
+		
+		List<TablePotential> restrictions = new ArrayList<>();
+		
+		Node node = origProbNode.getNode();
+		for (Link link:origNet.getGraph().getLinks()){
+			if (link.getNode2()==node){
+				 if (link.hasRestrictions()){
+					 restrictions.add((TablePotential) (link.getRestrictionsPotential()).tableProject(null, null));
+				 }
+				 if (link.hasRevealingConditions()){
+					 restrictions.add(constructPotential(origProbNode,(ProbNode)link.getNode2().getObject(),link.getRevealingStates()));
+				 }
+			}
+		}
+		TablePotential product = DiscretePotentialOperations.multiply(restrictions);
+		ArrayList<Variable> newOrderVariables = new ArrayList<Variable>();
+		Variable origProbNodeVariable = origProbNode.getVariable();
+		newOrderVariables.add(origProbNodeVariable);
+		for (Variable var:product.getVariables()){
+			if (var!=origProbNodeVariable){
+				newOrderVariables.add(var);
+			}
+		}
+		return DiscretePotentialOperations.reorder(product, newOrderVariables);
+		
+		
+	}
+
+	private static TablePotential constructPotential(ProbNode childNode, ProbNode parentNode,
+			List<State> revealingStates) {
+		List<Variable> variables;
+		variables = new ArrayList<>();
+		variables.add(childNode.getVariable());
+		Variable parentVariable = parentNode.getVariable();
+		variables.add(parentVariable);
+		TablePotential newPotential = new TablePotential(variables,PotentialRole.CONDITIONAL_PROBABILITY);
+		double []newValues;
+		int numConfigurations = newPotential.getTableSize();
+		
+		newValues = new double[numConfigurations];
+		
+		for (int i=0;i<numConfigurations;i++){
+			int [] conf = newPotential.getConfiguration(i);
+			State[] parentVariableStates = parentVariable.getStates();
+			newValues[i] = (revealingStates.contains(parentVariableStates[conf[1]]))?1:0;
+		}
+		newPotential.setValues(newValues);
+		
+		return newPotential;
+	}
+
+	private static TablePotential calculateJointPotentialIncomingRestrictions(ProbNet origNet,
+			Variable origVariable) {
+		// TODO Auto-generated method stub
+		return null;
+	}
+
 	/**
 	 * @param nodeType 
 	 * @param contextTotalRestriction
