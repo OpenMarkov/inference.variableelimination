@@ -17,6 +17,8 @@ import org.openmarkov.core.exception.NonProjectablePotentialException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.ProbNodeNotFoundException;
 import org.openmarkov.core.exception.WrongCriterionException;
+import org.openmarkov.core.inference.InferenceAlgorithm;
+import org.openmarkov.core.inference.InferenceAlgorithmDANTests;
 import org.openmarkov.core.model.network.NetsFactory;
 import org.openmarkov.core.model.network.ProbNet;
 
@@ -24,9 +26,9 @@ import org.openmarkov.core.model.network.ProbNet;
  * @author manolo
  *
  */
-public class VariableEliminationDANTest {
+public class VariableEliminationDANTest extends InferenceAlgorithmDANTests {
 	
-	@Test
+/*	@Test
 	public void testVariableEliminationDAN() throws NodeNotFoundException, ProbNodeNotFoundException, NotEvaluableNetworkException {
 		
 		ProbNet dan = NetsFactory.buildDecideTestDAN();
@@ -51,6 +53,22 @@ public class VariableEliminationDANTest {
 		
 		
 		
+	}*/
+
+	/* (non-Javadoc)
+	 * @see org.openmarkov.core.inference.InferenceAlgorithmDANTests#buildInferenceAlgorithm(org.openmarkov.core.model.network.ProbNet)
+	 */
+	@Override
+	public InferenceAlgorithm buildInferenceAlgorithm(ProbNet probNet)
+			throws NotEvaluableNetworkException {
+		VariableEliminationDAN alg = null;
+		try {
+			alg = new VariableEliminationDAN(probNet);
+		} catch (NonProjectablePotentialException | WrongCriterionException
+				| IncompatibleEvidenceException | ProbNodeNotFoundException e) {
+			e.printStackTrace();
+		}
+		return alg;
 	}
 
 }

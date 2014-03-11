@@ -10,46 +10,37 @@
 package org.openmarkov.inference.variableEliminationDAN;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Hashtable;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-
-import javax.naming.Context;
-
 import org.openmarkov.core.exception.ConstraintViolationException;
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.InvalidStateException;
 import org.openmarkov.core.exception.NodeNotFoundException;
 import org.openmarkov.core.exception.NonProjectablePotentialException;
-import org.openmarkov.core.exception.NormalizeNullVectorException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.ProbNodeNotFoundException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.exception.WrongCriterionException;
 import org.openmarkov.core.exception.WrongGraphStructureException;
-import org.openmarkov.core.inference.PartialOrderDAN;
-import org.openmarkov.core.inference.heuristic.EliminationHeuristic;
+import org.openmarkov.core.model.graph.Graph;
 import org.openmarkov.core.model.graph.Link;
 import org.openmarkov.core.model.graph.Node;
 import org.openmarkov.core.model.network.EvidenceCase;
-import org.openmarkov.core.model.network.Finding;
 import org.openmarkov.core.model.network.MarkovDecisionNetwork;
 import org.openmarkov.core.model.network.NodeType;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.ProbNetOperations;
 import org.openmarkov.core.model.network.ProbNode;
 import org.openmarkov.core.model.network.Variable;
-import org.openmarkov.core.model.network.VariableType;
-import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
 import org.openmarkov.inference.variableElimination.VariableElimination;
-import org.openmarkov.inference.variableElimination.VariableElimination.InferencePurpose;
-import org.openmarkov.inference.variableElimination.VariableElimination.InferenceState;
 
 /**
  * @author mluque
@@ -76,10 +67,16 @@ public class VariableEliminationDAN extends VariableElimination {
 	 * @throws NonProjectablePotentialException 
 	 */
 	public VariableEliminationDAN(ProbNet probNet)
-			throws NotEvaluableNetworkException, ProbNodeNotFoundException, NodeNotFoundException, NonProjectablePotentialException, WrongCriterionException, IncompatibleEvidenceException {
-		super(probNet);
-		//super(symmetrizeNetwork(probNet));
-		gsdag = new GSDAG(this.probNet);
+			throws NotEvaluableNetworkException, NonProjectablePotentialException, WrongCriterionException, IncompatibleEvidenceException, ProbNodeNotFoundException {
+		//super(probNet);
+		super(symmetrizeNetwork(probNet));
+		try {
+			gsdag = new GSDAG(this.probNet);
+		} catch (NodeNotFoundException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		}
+		SkeletonTest.saveToFile(gsdag.toStringForGraphviz(),"/home/manolo/gsdag.dot");
 	}
 	
 	private static ProbNet symmetrizeNetwork(ProbNet origNet) throws NonProjectablePotentialException, WrongCriterionException,
@@ -99,19 +96,36 @@ public class VariableEliminationDAN extends VariableElimination {
         Map<Variable,State> dummyStates = new Hashtable<Variable,State>();
         List<ProbNode> origProbNodes = origNet.getProbNodes();
         // Adds variables and create corresponding nodes. Also add potentials
-        List<Variable> origTopologicalOrder = ProbNetOperations.sortTopologically(origNet,origNet.getVariables());
+        List<Variable> variablesToOrder = getChanceDecisionAndOrdinaryUtilityVariables(origNet);        
+        List<Variable> origTopologicalOrder = ProbNetOperations.sortTopologically(origNet,variablesToOrder);
         for (Variable origVariable:origTopologicalOrder){
-			Map<Variable,Set<State>> contextTotalRestriction;
 			ProbNode origProbNode = origNet.getProbNode(origVariable);
-			//contextTotalRestriction = getParentsContextRestrictTotally(newNet,origNet,origVariable,dummyStates);
-			TablePotential jointPotentialRestrictions = combineRestrictionsAndRevelationConditions(origProbNode,origNet);
-			contextTotalRestriction = null;
-			boolean requiresDegenerateTable = requiresDegenerateTable(contextTotalRestriction);
-        	Variable newVariable = createNewVariable(origVariable,requiresDegenerateTable);
+			TablePotential jointProbNodePotential = null;
+			NodeType nodeType = origProbNode.getNodeType();
+			boolean isChanceOrUtility = (nodeType==NodeType.CHANCE)||(nodeType==NodeType.UTILITY);
+			boolean hasAParentDummy = hasAParentDummyState(origProbNode,dummyStates,newNet);
+			boolean requiresDummy = false;
+			if (isChanceOrUtility){
+				jointProbNodePotential = combineRestrictionsRevelationConditionsAndPotential(origProbNode,origNet);
+				requiresDummy = requiresDummyState(origProbNode,hasAParentDummy, dummyStates,jointProbNodePotential,newNet);
+			}
+			
+			
+        	Variable newVariable = createNewVariable(origVariable,requiresDummy);
+           	
          	
-         	NodeType nodeType = origProbNode.getNodeType();
-         	if ((nodeType==NodeType.CHANCE)||(nodeType==NodeType.UTILITY)){
-               		setNewProbOrUtilityPotential(nodeType,contextTotalRestriction,requiresDegenerateTable,origProbNode,origVariable,newVariable,origNet,newNet);
+         	//ProbNode newProbNode = new ProbNode(newNet,newVariable,nodeType);
+         	newNet.addProbNode(newVariable,nodeType);
+         	ProbNode newProbNode = newNet.getProbNode(newVariable);
+         	addLinksFromParents(newProbNode,newNet,origProbNode,origNet);
+         	
+         	
+			if (isChanceOrUtility){
+               		TablePotential newPotential = obtainNewProbOrUtilityPotential(nodeType,jointProbNodePotential,requiresDummy,hasAParentDummy,origProbNode,origVariable,newProbNode,origNet,newNet,dummyStates);
+               		newProbNode.setPotential(newPotential);
+               		if (nodeType == NodeType.UTILITY){
+            			newPotential.setUtilityVariable(newVariable);
+            		}
             }
          	else{//TODO DECISION
          		
@@ -121,29 +135,168 @@ public class VariableEliminationDAN extends VariableElimination {
         	
         }
 		return newNet;
-        	
-        
-        
 		
 	}
 	
-	private static TablePotential combineRestrictionsAndRevelationConditions(ProbNode origProbNode,
+	/**
+	 * @param origNet
+	 * @return
+	 */
+	private static List<Variable> getChanceDecisionAndOrdinaryUtilityVariables(
+			ProbNet origNet) {
+		List<Variable> variables;
+		
+		variables = new ArrayList<>();
+		for (Variable var:origNet.getVariables()){
+			ProbNode varProbNode = origNet.getProbNode(var);
+			NodeType nodeType = varProbNode.getNodeType();
+			boolean add = (nodeType==NodeType.CHANCE||(nodeType==NodeType.DECISION));
+			List<Node> parents = varProbNode.getNode().getParents();
+			add = add || (parents.size()==0)||(((ProbNode)parents.get(0).getObject()).getNodeType()!=NodeType.UTILITY);
+			if (add){
+				variables.add(var);
+			}
+		}
+		return variables;
+	}
+
+	/**
+	 * @param newProbNode
+	 * @param newNet
+	 * @param origProbNode
+	 * @param origNet
+	 * @throws ProbNodeNotFoundException 
+	 */
+	private static void addLinksFromParents(ProbNode newProbNode,
+			ProbNet newNet, ProbNode origProbNode, ProbNet origNet) throws ProbNodeNotFoundException {
+		
+		Node origNode = origProbNode.getNode();
+		List<Node> origParents = origNode.getParents();
+		Node newNode = newProbNode.getNode();
+		Graph origGraph = origNet.getGraph();
+		Graph newGraph = newNet.getGraph();
+		Variable newVariable = newProbNode.getVariable();
+		
+		for (Node origParent:origParents){
+			ProbNode newParentProbNode = newNet.getProbNode(getVariable(origParent).getName());
+			newNet.addLink(newParentProbNode,newProbNode,true);
+			Link origLink = origGraph.getLink(origParent,origNode, true);
+			if (origLink.hasRevealingConditions()){
+				boolean linkFound = false;
+				List<Link> newNetLinks = newNet.getGraph().getLinks();
+				for (int i=0;i<newNetLinks.size()&&!linkFound;i++){
+					Link auxLink = newNetLinks.get(i);
+					if ((auxLink.getNode1()==newParentProbNode.getNode())&&(auxLink.getNode2()==newNode)){
+						//Link newLink = newGraph.getLink(newParentProbNode.getNode(), newNode, true);
+						auxLink.setRevealingStates(Arrays.asList(newVariable.getStates()));
+						linkFound = true;
+					}
+				}
+			}
+		}
+	}
+	
+	
+	private static Variable getVariable(Node node){
+		return getProbNode(node).getVariable();
+	}
+	
+	
+	private static ProbNode getProbNode(Node node){
+		return (ProbNode)node.getObject();
+	}
+
+	/**
+	 * @param origProbNode
+	 * @param dummyStates
+	 * @param jointProbNodePotential
+	 * @param newNet 
+	 * @return
+	 * @throws ProbNodeNotFoundException 
+	 */
+	private static boolean requiresDummyState(ProbNode origProbNode,boolean hasAParentDummy,
+			Map<Variable, State> dummyStates,
+			TablePotential jointProbNodePotential, ProbNet newNet) throws ProbNodeNotFoundException {
+		boolean requiresDummy = false;
+		
+		if (origProbNode.getNodeType()==NodeType.CHANCE)
+		{
+			requiresDummy = hasAParentDummy;
+			
+			if (!requiresDummy)
+			{
+			//Check if there is a zero column
+				int numStatesOrigVariable = origProbNode.getVariable().getNumStates();
+				double []values = jointProbNodePotential.getValues();
+				for (int i=0;(i<values.length)&&!requiresDummy;i=i+numStatesOrigVariable){
+					requiresDummy = haveZeroMass(values,i,numStatesOrigVariable);
+				}
+			}			
+		}
+		else{
+			requiresDummy = false;
+		}
+		return requiresDummy;
+	}
+	
+	
+	private static boolean hasAParentDummyState(ProbNode origProbNode, Map<Variable, State> dummyStates, ProbNet newNet) throws ProbNodeNotFoundException{
+		boolean hasAParentDummyState = false;
+		// It requires dummy if a parent has dummy
+					List<Node> parents = origProbNode.getNode().getParents();
+					for (int i=0;(i<parents.size())&&!hasAParentDummyState;i++)
+					{
+						ProbNode probNodeParent = getProbNode(parents.get(i));
+						Variable probNodeParentVariable = probNodeParent.getVariable();
+						Variable newParentVariable = newNet.getVariable(probNodeParentVariable.getName());
+						hasAParentDummyState = dummyStates.containsKey(newParentVariable);
+					}
+					return hasAParentDummyState;
+	}
+
+	/**
+	 * @param values
+	 * @param i
+	 * @param numStatesOrigVariable
+	 * @return
+	 */
+	private static boolean haveZeroMass(double[] values, int basePosition,
+			int numValuesToCheck) {
+		double sum = 0.0;
+		double epsilon = 0.00000000001;
+		int limit = basePosition + numValuesToCheck;
+		for (int i=basePosition;i<limit;i++)
+		{
+			sum = sum + values[i];
+		}
+		return Math.abs(sum)<epsilon;
+	}
+
+	private static TablePotential combineRestrictionsRevelationConditionsAndPotential(ProbNode origProbNode,
 			ProbNet origNet) throws NonProjectablePotentialException, WrongCriterionException {
 		
-		List<TablePotential> restrictions = new ArrayList<>();
+		List<TablePotential> allProbNodePotentials = new ArrayList<>();
+		
+		TablePotential origProbOrUtilityPotential = (TablePotential) (origProbNode.getPotentials().get(0).tableProject(null, null)).get(0);
+		
+		allProbNodePotentials.add(origProbOrUtilityPotential);
 		
 		Node node = origProbNode.getNode();
 		for (Link link:origNet.getGraph().getLinks()){
-			if (link.getNode2()==node){
+			Node linkNode2 = link.getNode2();
+			if (linkNode2==node){
 				 if (link.hasRestrictions()){
-					 restrictions.add((TablePotential) (link.getRestrictionsPotential()).tableProject(null, null));
+					 allProbNodePotentials.add((TablePotential) ((link.getRestrictionsPotential()).tableProject(null, null)).get(0));
 				 }
 				 if (link.hasRevealingConditions()){
-					 restrictions.add(constructPotential(origProbNode,(ProbNode)link.getNode2().getObject(),link.getRevealingStates()));
+					 allProbNodePotentials.add(constructPotentialFromRevelationArc(origProbNode,getProbNode(link.getNode1()),link.getRevealingStates()));
 				 }
 			}
 		}
-		TablePotential product = DiscretePotentialOperations.multiply(restrictions);
+		TablePotential product = DiscretePotentialOperations.multiply(allProbNodePotentials);
+		
+		TablePotential newPotential;
+		if (origProbNode.getNodeType()==NodeType.CHANCE){
 		ArrayList<Variable> newOrderVariables = new ArrayList<Variable>();
 		Variable origProbNodeVariable = origProbNode.getVariable();
 		newOrderVariables.add(origProbNodeVariable);
@@ -152,12 +305,18 @@ public class VariableEliminationDAN extends VariableElimination {
 				newOrderVariables.add(var);
 			}
 		}
-		return DiscretePotentialOperations.reorder(product, newOrderVariables);
+		newPotential = DiscretePotentialOperations.reorder(product, newOrderVariables);
+		}
+		else{
+			newPotential = product;
+		}
+		return newPotential;
+		
 		
 		
 	}
 
-	private static TablePotential constructPotential(ProbNode childNode, ProbNode parentNode,
+	private static TablePotential constructPotentialFromRevelationArc(ProbNode childNode, ProbNode parentNode,
 			List<State> revealingStates) {
 		List<Variable> variables;
 		variables = new ArrayList<>();
@@ -180,30 +339,26 @@ public class VariableEliminationDAN extends VariableElimination {
 		return newPotential;
 	}
 
-	private static TablePotential calculateJointPotentialIncomingRestrictions(ProbNet origNet,
-			Variable origVariable) {
-		// TODO Auto-generated method stub
-		return null;
-	}
 
 	/**
 	 * @param nodeType 
-	 * @param contextTotalRestriction
+	 * @param jointProbNodePotential
 	 * @param requiresDegenerateTable 
 	 * @param origProbNode
-	 * @param newVariable 
+	 * @param newProbNode 
 	 * @param origNet
 	 * @param newNet
+	 * @param dummyStates 
 	 * @throws WrongCriterionException 
 	 * @throws NonProjectablePotentialException 
 	 * @throws ProbNodeNotFoundException 
 	 */
-	private static void setNewProbOrUtilityPotential(
-			NodeType nodeType, Map<Variable, Set<State>> contextTotalRestriction,
-			boolean requiresDegenerateTable, ProbNode origProbNode, Variable origVariable,
-			Variable newVariable, ProbNet origNet, ProbNet newNet) throws NonProjectablePotentialException, WrongCriterionException, ProbNodeNotFoundException {
+	private static TablePotential obtainNewProbOrUtilityPotential(
+			NodeType nodeType, TablePotential jointProbNodePotential,
+			boolean requiresDummy,boolean hasAParentDummy, ProbNode origProbNode, Variable origVariable,
+			ProbNode newProbNode, ProbNet origNet, ProbNet newNet, Map<Variable, State> dummyStates) throws NonProjectablePotentialException, WrongCriterionException, ProbNodeNotFoundException {
 		//Map<State,TablePotential> oldPotentials = new HashMap<>();
-		TablePotential origPotential = (TablePotential) origProbNode.getPotentials().get(0).tableProject(null, null);
+		TablePotential origPotential = (TablePotential) (origProbNode.getPotentials().get(0).tableProject(null, null)).get(0);
 		List<Variable> newVariables = new ArrayList<>();
 		double [] newValues;
 		
@@ -212,10 +367,12 @@ public class VariableEliminationDAN extends VariableElimination {
 		for (Variable var:origVariables){
 				newVariables.add(newNet.getVariable(var.getName()));
 		}
+		
 		TablePotential newPotential = new TablePotential(newVariables, origPotential.getPotentialRole());
 		double [] origValues = origPotential.values;
+		boolean requiresDegenerateTable = requiresDummy || hasAParentDummy;
 		if (requiresDegenerateTable){
-			int indexDummyState = newVariable.getNumStates()-1;
+			int indexDummyState = newProbNode.getVariable().getNumStates()-1;
 			int numConfigurations = newPotential.getTableSize();
 			
 			newValues = new double[numConfigurations];
@@ -230,7 +387,7 @@ public class VariableEliminationDAN extends VariableElimination {
 				boolean chanceValueIsDummy;
 				chanceValueIsDummy = isChance&&conf[indexOrigVariable]==indexDummyState;
 				
-				if (areActiveTotalConstraintsOverChanceOrUtilityNode(contextTotalRestriction,newVariables,conf)){
+				if (isAParentTakingDummyValue(newVariables,dummyStates,conf)){
 					auxNewValue = chanceValueIsDummy?1.0:0.0;
 				}
 				else{
@@ -244,28 +401,31 @@ public class VariableEliminationDAN extends VariableElimination {
 		}
 			
 		newPotential.setValues(newValues);
+		newPotential.setPotentialRole(origPotential.getPotentialRole());
 		
+		return newPotential;
 	}
 
 	/**
-	 * @param contextTotalRestriction
 	 * @param newVariables
+	 * @param dummyStates
 	 * @param conf
 	 * @return
 	 */
-	private static boolean areActiveTotalConstraintsOverChanceOrUtilityNode(
-			Map<Variable, Set<State>> contextTotalRestriction,
-			List<Variable> variables, int[] conf) {
-		boolean areActive = false;
+	private static boolean isAParentTakingDummyValue(
+			List<Variable> newVariables, Map<Variable, State> dummyStates,
+			int[] conf) {
 		
-		for (int i=0;i<variables.size()&&!areActive;i++){
-			Variable var = variables.get(i);
-			if (contextTotalRestriction.containsKey(var)){
-				areActive = contextTotalRestriction.get(var).contains(var.getStates()[conf[variables.indexOf(var)]]);
-			}
+		boolean isTakingDummy = false;
+		
+		for (int i=0;(i<newVariables.size())&&!isTakingDummy;i++){
+			Variable var = newVariables .get(i);
+			isTakingDummy = dummyStates.containsKey(var)&&
+					var.getStates()[conf[newVariables.indexOf(var)]]==dummyStates.get(var);
+			
 		}
 		
-		return areActive;
+		return isTakingDummy;
 	}
 
 	/**
@@ -273,30 +433,26 @@ public class VariableEliminationDAN extends VariableElimination {
 	 * @param origVariable 
 	 * @return
 	 */
-	private static Variable createNewVariable(Variable origVariable, boolean requiresDegenerateTable) {
+	private static Variable createNewVariable(Variable origVariable, boolean requiresDummy) {
 		State [] newStates;
     	State [] origStates;
     	Variable newVariable;
     	origStates = origVariable.getStates();
-    	if ((origVariable.getVariableType()==VariableType.NUMERIC)||!requiresDegenerateTable){
+    	if (!requiresDummy)
+    	{
     		newVariable = new Variable(origVariable);
     	}
-    	else{
+    	else
+    	{
 	    	int origStatesLength = origStates.length;
 	    	int lengthNewStates = origStatesLength+1;
 	    	newStates = new State[lengthNewStates];
 	    	copyStatesFromTo(origStates,newStates);
 	    	newVariable = new Variable(origVariable);
-	    	if (requiresDegenerateTable){
-				String nameDummyState = null;
-				try {
-					nameDummyState = obtainNameDummyState(newVariable, origStatesLength);
-				} catch (InvalidStateException e) {
-					e.printStackTrace();
-				}
-				newStates[lengthNewStates-1] = new State(nameDummyState);
-			}				
-	    	newVariable.setStates(newStates);
+	    	String nameDummyState = null;
+			nameDummyState = obtainNameDummyState(newVariable, origStatesLength);
+			newStates[lengthNewStates-1] = new State(nameDummyState);
+			newVariable.setStates(newStates);
     	}
     	return newVariable;
 	}
@@ -311,14 +467,7 @@ public class VariableEliminationDAN extends VariableElimination {
 		}		
 	}
 
-	/**
-	 * @param contextTotalRestriction
-	 * @return
-	 */
-	private static boolean requiresDegenerateTable(
-			Map<Variable, Set<State>> contextTotalRestriction) {
-		return contextTotalRestriction.size()>0;
-	}
+
 
 	private static Map<Variable,Set<State>> getParentsContextRestrictTotally(ProbNet newNet,ProbNet origNet,Variable origVariable, Map<Variable,State> dummyStates) throws ProbNodeNotFoundException{
 	
@@ -329,7 +478,7 @@ public class VariableEliminationDAN extends VariableElimination {
 			Link link = origNet.getGraph().getLink(parentNodeOrigVariable, nodeOrigVariable,true);
 			Set<State> statesTotalRestriction = link.getStatesRestrictTotally();
 			Variable parentNewVariable;
-			parentNewVariable = newNet.getVariable(((ProbNode)parentNodeOrigVariable.getObject()).getVariable().getName());
+			parentNewVariable = newNet.getVariable(getVariable(parentNodeOrigVariable).getName());
 			State auxDummy = dummyStates.get(parentNewVariable);
 			if (auxDummy!=null){
 				statesTotalRestriction.add(auxDummy);
@@ -397,15 +546,19 @@ public class VariableEliminationDAN extends VariableElimination {
 		return null;
 	}
 */
-	private static String obtainNameDummyState(Variable variable, int numStatesB)
-			throws InvalidStateException {
+	private static String obtainNameDummyState(Variable variable, int numStatesB) {
 		String prefixCandidateName = "dummyState"+ variable.getName();
 		boolean isValidName = false;
 		String candidateName = prefixCandidateName;
 		int i = 0;
 		while (!isValidName){
-			int indexCandidateName = variable.getStateIndex(candidateName);
-			isValidName = !((indexCandidateName>=0)&&(indexCandidateName<numStatesB));
+			int indexCandidateName;
+			try {
+				indexCandidateName = variable.getStateIndex(candidateName);
+			} catch (InvalidStateException e) {
+				isValidName = true;
+			}
+			//isValidName = !((indexCandidateName>=0)&&(indexCandidateName<numStatesB));
 			if (!isValidName){
 				candidateName = prefixCandidateName + i;
 				i = i + 1;
@@ -473,7 +626,7 @@ public class VariableEliminationDAN extends VariableElimination {
 	@Override
 	protected ProbNet constructCooperPolicyNetwork(ProbNet network, InferencePurpose purpose,
 			List<Variable> informationalPredecessors, List<Variable> utilityVariables) {
-		return null;
+		return network;
 	}
 	
 	@Override
@@ -510,7 +663,7 @@ public class VariableEliminationDAN extends VariableElimination {
 		
 		performInferenceInGSDAGNode(sink, purpose,queryVariables,evidence, constantPotentials);
 			
-		posteriorProbOrUtil = calculatePosteriorProbOrUtil(purpose,markovNetworkInference,((GSDAGNode) gsdag.root).getPosteriorUtility(),constantPotentials,queryVariables);
+		posteriorProbOrUtil = calculatePosteriorProbOrUtil(purpose, ((GSDAGNode) gsdag.root).getPotentials(),((GSDAGNode) gsdag.root).getPosteriorUtility(),constantPotentials,queryVariables);
 		
 		return posteriorProbOrUtil;
 		
