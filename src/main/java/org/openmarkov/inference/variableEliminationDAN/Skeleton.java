@@ -93,9 +93,17 @@ public class Skeleton {
 		this.probNet = probNet;
 		observable = ProbNetOperations.getObservableVariables(probNet);
 			
-		Set<ProbNode> decsWithoutObsDescendant = getDecisionsWithoutObservableDescendants(order);
+		/*Set<ProbNode> decsWithoutObsDescendant = getDecisionsWithoutObservableDescendants(order);
 		
-		sink = new SkeletonNode(decsWithoutObsDescendant,new HashSet<ProbNode>());
+		
+		sink = new SkeletonNode(decsWithoutObsDescendant,new HashSet<ProbNode>());*/
+		
+		//Set<ProbNode> decsWithoutObsDescendant = getDecisionsWithoutObservableDescendants(order);
+		
+		
+		sink = new SkeletonNode(new HashSet<ProbNode>(),new HashSet<ProbNode>());
+		
+		
 		//sink.setDistanceToSink(0);
 		
 		generateSkeleton();
@@ -405,7 +413,7 @@ private void groupNodesSameFuture(Queue<SkeletonNode> skNodesToProcess,
 	 		ProbNode decProbNode = probNet.getProbNode(decToProcess);
 	 		while (iterator.hasNext()&&withoutObsDec)
 	 		{
-	 			withoutObsDec = probNet.existsPath(decProbNode,iterator.next(),true);
+	 			withoutObsDec = !probNet.existsPath(decProbNode,iterator.next(),true);
 	 		}
 	 		if (withoutObsDec)
 	 		{

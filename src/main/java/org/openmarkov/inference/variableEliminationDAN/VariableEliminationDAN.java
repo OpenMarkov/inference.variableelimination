@@ -11,12 +11,15 @@ package org.openmarkov.inference.variableEliminationDAN;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Hashtable;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+
 import org.openmarkov.core.exception.ConstraintViolationException;
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.InvalidStateException;
@@ -37,6 +40,7 @@ import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.ProbNetOperations;
 import org.openmarkov.core.model.network.ProbNode;
 import org.openmarkov.core.model.network.Variable;
+import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
@@ -53,7 +57,6 @@ public class VariableEliminationDAN extends VariableElimination {
 	
 	
 	private GSDAG gsdag;
-	
 
 
 
@@ -122,6 +125,10 @@ public class VariableEliminationDAN extends VariableElimination {
          	
 			if (isChanceOrUtility){
                		TablePotential newPotential = obtainNewProbOrUtilityPotential(nodeType,jointProbNodePotential,requiresDummy,hasAParentDummy,origProbNode,origVariable,newProbNode,origNet,newNet,dummyStates);
+               		if (nodeType == NodeType.CHANCE){
+               			normalizeOrImposeProbabilityOneInDummyIfNecessary(newPotential,newVariable);
+               			newProbNode.setAlwaysObserved(origProbNode.isAlwaysObserved());
+               		}
                		newProbNode.setPotential(newPotential);
                		if (nodeType == NodeType.UTILITY){
             			newPotential.setUtilityVariable(newVariable);
@@ -138,6 +145,48 @@ public class VariableEliminationDAN extends VariableElimination {
 		
 	}
 	
+	/**
+	 * @param newPotential
+	 * @param newVariable 
+	 */
+	private static void normalizeOrImposeProbabilityOneInDummyIfNecessary(
+			TablePotential newPotential, Variable newVariable) {
+		double[] values = newPotential.values;
+		
+		int numStates = newVariable.getNumStates();
+		
+		for (int i=0;i<values.length;i=i+numStates)
+		{
+			double sum = sum(values,i,numStates);
+			if (areEqualDouble(sum,0.0))
+			{
+				values[i+numStates-1]=1.0;
+			}
+			else if (!areEqualDouble(sum,1.0))
+			{
+					for (int j=i;j<i+numStates;j++)
+					{
+						values[j] = values[j] / sum;
+					}
+			}
+		}
+	}
+	
+	
+	private static boolean areEqualDouble(double x,double y){
+		return  Math.abs(x-y)<DiscretePotentialOperations.maxRoundErrorAllowed;
+	}
+
+	/**
+	 * @param values
+	 * @param i
+	 * @param numStates
+	 */
+	private static void normalize(double[] values, int i, int numStates) {
+		// TODO Auto-generated method stub
+		
+	}
+
 	/**
 	 * @param origNet
 	 * @return
@@ -262,15 +311,40 @@ public class VariableEliminationDAN extends VariableElimination {
 	 */
 	private static boolean haveZeroMass(double[] values, int basePosition,
 			int numValuesToCheck) {
+		return isSumEqualToX(0.0,values,basePosition,numValuesToCheck);
+	}
+	
+	
+	private static double sum(double[] values, int basePosition,
+			int numValuesToCheck){
 		double sum = 0.0;
-		double epsilon = 0.00000000001;
+		
 		int limit = basePosition + numValuesToCheck;
 		for (int i=basePosition;i<limit;i++)
 		{
 			sum = sum + values[i];
 		}
-		return Math.abs(sum)<epsilon;
+		return sum;
 	}
+	
+	/**
+	 * @param values
+	 * @param i
+	 * @param numStatesOrigVariable
+	 * @return
+	 */
+	private static boolean isSumEqualToX(double x,double[] values, int basePosition,
+			int numValuesToCheck) {
+		double sum = 0.0;
+		
+		int limit = basePosition + numValuesToCheck;
+		for (int i=basePosition;i<limit;i++)
+		{
+			sum = sum + values[i];
+		}
+		return Math.abs(sum-x)<DiscretePotentialOperations.maxRoundErrorAllowed;
+	}
+	
 
 	private static TablePotential combineRestrictionsRevelationConditionsAndPotential(ProbNode origProbNode,
 			ProbNet origNet) throws NonProjectablePotentialException, WrongCriterionException {
@@ -679,6 +753,7 @@ public class VariableEliminationDAN extends VariableElimination {
 	 * 
 	 * @param network
 	 * @param constantPotentials 
+	 * @throws WrongGraphStructureException 
 	 * @throws WrongCriterionException
 	 */
 	private void performInferenceInGSDAGNode(GSDAGNode gsdagNode,InferencePurpose purpose,
@@ -687,7 +762,11 @@ public class VariableEliminationDAN extends VariableElimination {
 		
 		switch (gsdagNode.type) {
 		case BRANCH:
-			gsdagNode.setEvaluated(collectResultPotentialsFromChildren());
+			boolean areAllChildrenEvaluated = gsdagNode.areAllChildrenEvaluated();
+			if (areAllChildrenEvaluated){
+				combineResultPotentialsFromChildren(gsdagNode);
+			}
+			gsdagNode.setEvaluated(areAllChildrenEvaluated);
 			break;
 		case CHANCE:
 		case DECISION:
@@ -700,8 +779,18 @@ public class VariableEliminationDAN extends VariableElimination {
 			variablesToEliminate.removeAll(queryVariables);
 		
 			MarkovDecisionNetwork potentials = gsdagNode.getPotentials();
-			gsdagNode.setPosteriorUtility(performVariableEliminationScheme(purpose, queryVariables, evidence,
-				constantPotentials, conditioningVariables, variablesToEliminate, potentials));
+			potentials.resetPartialOrderToTrivial();
+			
+			//newQueryVariables = potentials.getChanceAndDecisionVariables();
+			//newQueryVariables.removeAll(variablesToEliminate);
+			boolean isLastElimOfChanceOrDecision = isLastElimOfChanceOrDecisions(gsdagNode);
+			TablePotential posteriorUtility = performVariableEliminationScheme(purpose, queryVariables, evidence,
+				constantPotentials, conditioningVariables, variablesToEliminate, potentials, isLastElimOfChanceOrDecision);
+			
+			//if (posteriorUtility!=null){
+				//potentials.addPotential(posteriorUtility);
+			//}
+			gsdagNode.setPosteriorUtility(posteriorUtility);
 			gsdagNode.setEvaluated(true);
 		}
 		
@@ -713,8 +802,86 @@ public class VariableEliminationDAN extends VariableElimination {
 			
 	}
 
-	private boolean collectResultPotentialsFromChildren() {
-		return false;
+	/**
+	 * @param gsdagNode
+	 * @return
+	 */
+	private boolean isLastElimOfChanceOrDecisions(GSDAGNode gsdagNode) {
+		boolean isLast;
+		Set<SkeletonNode> parents = gsdagNode.getParents();
+		if (parents.size()==0){
+			isLast = true;
+		}
+		else{
+			GSDAGNode auxParent = (GSDAGNode) parents.iterator().next();
+			isLast = auxParent.hasEmptyProbNodes()&&isLastElimOfChanceOrDecisions(auxParent);
+		}
+		return isLast;
+	}
+
+	private void combineResultPotentialsFromChildren(GSDAGNode gsdagNode) {
+		Set<SkeletonNode> children = gsdagNode.children;
+		int sizeChildren = children.size();
+		Iterator<SkeletonNode> iterChildren = children.iterator();
+		MarkovDecisionNetwork mdnResult = null;
+		GSDAGNode firstChild = ((GSDAGNode)iterChildren.next());
+		mdnResult = firstChild.getPotentials();
+		//Obtain common utility relations
+		if (sizeChildren>1)
+		{
+			Set<Potential> commonUtilityPotentials = obtainCommonUtilityRelations(gsdagNode);
+			if (commonUtilityPotentials.size()<firstChild.getUtilityPotentials().size())
+			{
+				Set<TablePotential> differentUtilityPotentials = obtainDifferentUtilityPotentials(gsdagNode,commonUtilityPotentials);
+				TablePotential maximum = DiscretePotentialOperations.maximize(differentUtilityPotentials);
+				mdnResult.removePotentials(differentUtilityPotentials);
+				mdnResult.addPotential(maximum);
+			}
+		}
+		gsdagNode.setPotentials(mdnResult);
+	}
+
+	/**
+	 * @param gsdagNode
+	 * @param commonUtilityRelations
+	 * @param firstChild 
+	 * @return
+	 */
+	private Set<TablePotential> obtainDifferentUtilityPotentials(GSDAGNode gsdagNode,
+			Set<Potential> commonUtilityPotentials)
+			{
+		
+		Set<TablePotential> differentUtilityRelations = new HashSet<>();
+		
+		for (SkeletonNode child:gsdagNode.children)
+		{
+			List<Potential> auxElemDiffPot = new ArrayList<Potential>(); 
+			List<Potential> childPotentials = ((GSDAGNode)child).getUtilityPotentials();
+			auxElemDiffPot.addAll(childPotentials);
+			auxElemDiffPot.removeAll(commonUtilityPotentials);
+			List<TablePotential> auxElemDiffTablePot = new ArrayList<TablePotential>();
+			for (Potential pot:auxElemDiffPot)
+			{
+				auxElemDiffTablePot.add((TablePotential) pot);
+			}
+			differentUtilityRelations.add(DiscretePotentialOperations.sum(auxElemDiffTablePot));
+		}
+		return differentUtilityRelations;
+	}
+
+	/**
+	 * @param gsdagNode
+	 * @return
+	 */
+	private Set<Potential> obtainCommonUtilityRelations(GSDAGNode gsdagNode) {
+		Set<SkeletonNode> children = gsdagNode.children;
+		Iterator<SkeletonNode> iterChildren = children.iterator();
+		SkeletonNode child0 = iterChildren.next();
+		SkeletonNode child1 = iterChildren.next();
+		Set<Potential> intersection = new HashSet<>();
+		intersection.addAll(((GSDAGNode) child0).getUtilityPotentials());
+		intersection.removeAll(((GSDAGNode) child1).getUtilityPotentials());
+		return intersection;		
 	}
 
 

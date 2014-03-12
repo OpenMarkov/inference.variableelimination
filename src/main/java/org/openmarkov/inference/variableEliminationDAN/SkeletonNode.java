@@ -35,6 +35,10 @@ class SkeletonNode {
 	public Set<ProbNode> getProbNodes() {
 		return probNodes;
 	}
+	
+	public boolean hasEmptyProbNodes(){
+		return probNodes.size()==0;
+	}
 	public Set<SkeletonNode> getChildren() {
 		return children;
 	}

@@ -378,14 +378,15 @@ public class VariableElimination extends InferenceAlgorithm {
 	 *            <code>MarkovDecisionNetwork</code>
 	 * @param queryVariables
 	 * @param conditioningVariables
+	 * @param variablesToEliminate 
 	 * @return <code>EliminationHeuristic</code>
 	 */
 	private EliminationHeuristic heuristicFactory(MarkovDecisionNetwork markovNetworkInference,
 			List<Variable> queryVariables, List<Variable> evidenceVariables,
-			List<Variable> conditioningVariables) {
+			List<Variable> conditioningVariables, List<Variable> variablesToEliminate) {
 		PartialOrder partialOrder = markovNetworkInference.getPartialOrder();
 		List<List<Variable>> projectedOrderVariables = partialOrder.projectPartialOrder(
-				queryVariables, evidenceVariables, conditioningVariables);
+				queryVariables, evidenceVariables, conditioningVariables,variablesToEliminate);
 
 		return heuristicFactory.getHeuristic(markovNetworkInference, projectedOrderVariables);
 	}
@@ -508,7 +509,7 @@ public class VariableElimination extends InferenceAlgorithm {
 			variablesToEliminate.removeAll(queryVariables);
 		}
 		posteriorUtility = performVariableEliminationScheme(purpose, queryVariables, evidence,
-				constantPotentials, conditioningVariables, variablesToEliminate, markovNetworkInference);
+				constantPotentials, conditioningVariables, variablesToEliminate, markovNetworkInference,true);
 			
 		posteriorProbOrUtil = calculatePosteriorProbOrUtil(purpose,markovNetworkInference,posteriorUtility,constantPotentials,queryVariables);
 
@@ -563,7 +564,7 @@ public class VariableElimination extends InferenceAlgorithm {
 	protected TablePotential performVariableEliminationScheme(InferencePurpose purpose,
 			List<Variable> queryVariables, EvidenceCase evidence, List<TablePotential> constantPotentials,
 			List<Variable> conditioningVariables, List<Variable> variablesToEliminate,
-			MarkovDecisionNetwork markovNetworkInference)
+			MarkovDecisionNetwork markovNetworkInference,boolean allowToFinishVE)
 			throws IncompatibleEvidenceException {
 		TablePotential posteriorUtility = null;
 		EliminationHeuristic heuristic;
@@ -573,7 +574,7 @@ public class VariableElimination extends InferenceAlgorithm {
 		
 		// Create heuristic instance
 		heuristic = heuristicFactory(markovNetworkInference, queryVariables,
-				evidence.getVariables(), conditioningVariables);
+				evidence.getVariables(), conditioningVariables,variablesToEliminate);
 
 		// Calculate number of variables to eliminate
 		int numVariablesToEliminate = variablesToEliminate.size();
@@ -585,7 +586,7 @@ public class VariableElimination extends InferenceAlgorithm {
 		Variable variableToDelete = heuristic.getVariableToDelete();
 		while (variableToDelete != null && numEliminatedVariables < numVariablesToEliminate) {
 			isLastVariable = numVariablesToEliminate - numEliminatedVariables == 1;
-			posteriorUtility = eliminateVariable(variableToDelete, purpose, isLastVariable,
+			posteriorUtility = eliminateVariable(variableToDelete, purpose, isLastVariable&&allowToFinishVE,
 					markovNetworkInference, constantPotentials);
 			++numEliminatedVariables;
 			variableToDelete = heuristic.getVariableToDelete();

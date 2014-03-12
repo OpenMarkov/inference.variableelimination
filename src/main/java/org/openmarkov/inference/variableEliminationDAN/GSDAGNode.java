@@ -1,6 +1,7 @@
 package org.openmarkov.inference.variableEliminationDAN;
 
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 
@@ -91,7 +92,24 @@ public class GSDAGNode extends SkeletonNode {
 	public void setPotentials(MarkovDecisionNetwork potentials) {
 		this.potentials = potentials;
 	}
+
+	/**
+	 * @return
+	 */
+	public boolean areAllChildrenEvaluated() {
+		boolean allEvaluated = true;
+		Iterator<SkeletonNode> iter = children.iterator();
+		while (allEvaluated&&iter.hasNext()){
+			allEvaluated = ((GSDAGNode) iter.next()).isEvaluated();
+		}
+		return allEvaluated;
+	}
 	
+	
+	
+	public List<Potential> getUtilityPotentials(){
+		return potentials.getPotentialsByRole(PotentialRole.UTILITY);
+	}
 	
 	
 

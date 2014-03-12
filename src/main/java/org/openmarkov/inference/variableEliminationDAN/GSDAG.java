@@ -19,6 +19,8 @@ public class GSDAG extends Skeleton{
 	public GSDAG(ProbNet probNet) throws NodeNotFoundException, ProbNodeNotFoundException {
 		super(probNet);
 		
+		SkeletonTest.saveToFile(this.toStringForGraphviz(),"/home/manolo/skeleton.dot");
+		
 		convertSkeletonNodesToGSDAGNodes();
 		
 		addChanceVariablesToGSDAG();
@@ -41,8 +43,6 @@ public class GSDAG extends Skeleton{
 					sink = newGSDAGNode;
 				}
 		}
-		
-		
 	}
 
 	private void addChanceVariablesToGSDAG() {
@@ -81,6 +81,7 @@ public class GSDAG extends Skeleton{
 			}
 				
 			}
+		//Place never observed variables
 		List<ProbNode> neverObserved = ProbNetOperations.getNeverObservedVariables(probNet);
 		Set<ProbNode> setNeverObserved = new HashSet<>();
 		setNeverObserved.addAll(neverObserved);
@@ -98,6 +99,21 @@ public class GSDAG extends Skeleton{
 			this.createLink(auxNode, neverObsNode);
 		}
 		this.createLink(neverObsNode, sink);
+		
+		//Place always observed variables
+		Set<ProbNode> alwaysObserved = new HashSet<>();
+		alwaysObserved.addAll(ProbNetOperations.getAlwaysObservedVariables(probNet));
+		Set<ProbNode> alwaysObsFutureMinusProbNodes = new HashSet<>();
+		alwaysObsFutureMinusProbNodes.addAll(root.children.iterator().next().getFuture());
+		GSDAGNode alwaysObsNode = new GSDAGNode(alwaysObserved,alwaysObsFutureMinusProbNodes);
+		alwaysObsNode.setType(GSDAGNodeType.CHANCE);
+		Set<SkeletonNode> copyChildrenRoot = new HashSet<>();
+		copyChildrenRoot.addAll(root.getChildren());
+		for (SkeletonNode auxNode:copyChildrenRoot){
+			this.removeLink(root,auxNode);
+			this.createLink(alwaysObsNode,auxNode);
+		}
+		this.createLink(root,alwaysObsNode);
 			
 		}
 
