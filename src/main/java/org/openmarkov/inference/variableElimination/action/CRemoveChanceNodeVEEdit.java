@@ -2,6 +2,7 @@ package org.openmarkov.inference.variableElimination.action;
 
 import java.util.List;
 
+import org.openmarkov.core.model.network.MarkovDecisionNetwork;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.TablePotential;
@@ -15,18 +16,17 @@ import org.openmarkov.inference.variableElimination.VariableElimination.Inferenc
  * */
 public class CRemoveChanceNodeVEEdit extends CRemoveNodeVEEdit {
 
-	public CRemoveChanceNodeVEEdit(ProbNet probNet, List<TablePotential> constantPotentials,
+	public CRemoveChanceNodeVEEdit(MarkovDecisionNetwork probNet, 
 			InferencePurpose purpose, Variable variableToDelete, boolean isLastVariable,
 			InferenceState inferenceState) {
 
-		super(probNet, constantPotentials, purpose, variableToDelete, isLastVariable,
+		super(probNet, purpose, variableToDelete, isLastVariable,
 				inferenceState);
 	}
 
-	public CRemoveChanceNodeVEEdit(ProbNet probNet, List<TablePotential> constantPotentials,
-			InferencePurpose purpose, Variable variableToDelete, InferenceState inferenceState) {
+	public CRemoveChanceNodeVEEdit(MarkovDecisionNetwork probNet, InferencePurpose purpose, Variable variableToDelete, InferenceState inferenceState) {
 
-		this(probNet, constantPotentials, purpose, variableToDelete, false, inferenceState);
+		this(probNet, purpose, variableToDelete, false, inferenceState);
 	}
 
 	@Override

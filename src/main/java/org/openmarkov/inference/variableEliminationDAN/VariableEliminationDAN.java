@@ -79,7 +79,7 @@ public class VariableEliminationDAN extends VariableElimination {
 			// TODO Auto-generated catch block
 			e.printStackTrace();
 		}
-		SkeletonTest.saveToFile(gsdag.toStringForGraphviz(),"/home/manolo/gsdag.dot");
+		//SkeletonTest.saveToFile(gsdag.toStringForGraphviz(),"/home/manolo/gsdag.dot");
 	}
 	
 	private static ProbNet symmetrizeNetwork(ProbNet origNet) throws NonProjectablePotentialException, WrongCriterionException,
@@ -97,7 +97,6 @@ public class VariableEliminationDAN extends VariableElimination {
         }
         
         Map<Variable,State> dummyStates = new Hashtable<Variable,State>();
-        List<ProbNode> origProbNodes = origNet.getProbNodes();
         // Adds variables and create corresponding nodes. Also add potentials
         List<Variable> variablesToOrder = getChanceDecisionAndOrdinaryUtilityVariables(origNet);        
         List<Variable> origTopologicalOrder = ProbNetOperations.sortTopologically(origNet,variablesToOrder);
@@ -112,17 +111,13 @@ public class VariableEliminationDAN extends VariableElimination {
 				jointProbNodePotential = combineRestrictionsRevelationConditionsAndPotential(origProbNode,origNet);
 				requiresDummy = requiresDummyState(origProbNode,hasAParentDummy, dummyStates,jointProbNodePotential,newNet);
 			}
-			
-			
         	Variable newVariable = createNewVariable(origVariable,requiresDummy);
-           	
-         	
+       	
          	//ProbNode newProbNode = new ProbNode(newNet,newVariable,nodeType);
          	newNet.addProbNode(newVariable,nodeType);
          	ProbNode newProbNode = newNet.getProbNode(newVariable);
          	addLinksFromParents(newProbNode,newNet,origProbNode,origNet);
-         	
-         	
+        	
 			if (isChanceOrUtility){
                		TablePotential newPotential = obtainNewProbOrUtilityPotential(nodeType,jointProbNodePotential,requiresDummy,hasAParentDummy,origProbNode,origVariable,newProbNode,origNet,newNet,dummyStates);
                		if (nodeType == NodeType.CHANCE){
@@ -351,7 +346,9 @@ public class VariableEliminationDAN extends VariableElimination {
 		
 		List<TablePotential> allProbNodePotentials = new ArrayList<>();
 		
-		TablePotential origProbOrUtilityPotential = (TablePotential) (origProbNode.getPotentials().get(0).tableProject(null, null)).get(0);
+		List<Potential> origProbNodePotentials = origProbNode.getPotentials();
+		Potential firstPotOrigProbNodePotentials = origProbNodePotentials.get(0);
+		TablePotential origProbOrUtilityPotential = (TablePotential) firstPotOrigProbNodePotentials.tableProject(null, null).get(0);
 		
 		allProbNodePotentials.add(origProbOrUtilityPotential);
 		
@@ -711,7 +708,6 @@ public class VariableEliminationDAN extends VariableElimination {
 		ProbNet prunedProbNet = null;
 		List<TablePotential> projectedTablePotentials;
 		TablePotential posteriorProbOrUtil = null;
-		List<TablePotential> constantPotentials;
 
 		prunedProbNet = network;
 
@@ -722,22 +718,15 @@ public class VariableEliminationDAN extends VariableElimination {
 					+ e1.getMessage());
 		}
 
-		// Remove constant potentials
-		constantPotentials = removeConstantPotentials(projectedTablePotentials, purpose);
+		markovNetworkInference = createMarkovDecisionNetwork(prunedProbNet,projectedTablePotentials,purpose);
 		
-		// Build equivalent Markov network by projecting the potentials of the ProbNet according to the evidence 
-		try {
-			markovNetworkInference = new MarkovDecisionNetwork(prunedProbNet, projectedTablePotentials,true);
-		} catch (WrongGraphStructureException e) {
-			throw new UnexpectedInferenceException(e.getMessage());
-		}
 		GSDAGNode sink = (GSDAGNode) gsdag.sink;
 		
 		sink.setPotentials(markovNetworkInference);
 		
-		performInferenceInGSDAGNode(sink, purpose,queryVariables,evidence, constantPotentials);
+		performInferenceInGSDAGNode(sink, purpose,queryVariables,evidence);
 			
-		posteriorProbOrUtil = calculatePosteriorProbOrUtil(purpose, ((GSDAGNode) gsdag.root).getPotentials(),((GSDAGNode) gsdag.root).getPosteriorUtility(),constantPotentials,queryVariables);
+		posteriorProbOrUtil = calculatePosteriorProbOrUtil(purpose, ((GSDAGNode) gsdag.root).getPotentials(),((GSDAGNode) gsdag.root).getPosteriorUtility(),queryVariables);
 		
 		return posteriorProbOrUtil;
 		
@@ -752,13 +741,13 @@ public class VariableEliminationDAN extends VariableElimination {
 	 * probabilities and utilities.
 	 * 
 	 * @param network
-	 * @param constantPotentials 
 	 * @throws WrongGraphStructureException 
 	 * @throws WrongCriterionException
 	 */
 	private void performInferenceInGSDAGNode(GSDAGNode gsdagNode,InferencePurpose purpose,
-			List<Variable> queryVariables, EvidenceCase evidence, List<TablePotential> constantPotentials)
+			List<Variable> queryVariables, EvidenceCase evidence)
 			throws UnexpectedInferenceException, IncompatibleEvidenceException {
+		
 		
 		switch (gsdagNode.type) {
 		case BRANCH:
@@ -770,6 +759,12 @@ public class VariableEliminationDAN extends VariableElimination {
 			break;
 		case CHANCE:
 		case DECISION:
+			Set<SkeletonNode> children = gsdagNode.children;
+			if (!children.isEmpty())
+			{
+				GSDAGNode uniqueChild = (GSDAGNode)children.iterator().next();
+				gsdagNode.setPotentials((MarkovDecisionNetwork) uniqueChild.getPotentials().copy());
+			}
 			List<Variable> variablesToEliminate = new ArrayList<Variable>();
 			// Build list of variables to eliminate
 			for (ProbNode probNode : gsdagNode.getProbNodes()) {
@@ -785,7 +780,7 @@ public class VariableEliminationDAN extends VariableElimination {
 			//newQueryVariables.removeAll(variablesToEliminate);
 			boolean isLastElimOfChanceOrDecision = isLastElimOfChanceOrDecisions(gsdagNode);
 			TablePotential posteriorUtility = performVariableEliminationScheme(purpose, queryVariables, evidence,
-				constantPotentials, conditioningVariables, variablesToEliminate, potentials, isLastElimOfChanceOrDecision);
+				conditioningVariables, variablesToEliminate, potentials, isLastElimOfChanceOrDecision);
 			
 			//if (posteriorUtility!=null){
 				//potentials.addPotential(posteriorUtility);
@@ -793,11 +788,12 @@ public class VariableEliminationDAN extends VariableElimination {
 			gsdagNode.setPosteriorUtility(posteriorUtility);
 			gsdagNode.setEvaluated(true);
 		}
-		
-		for(SkeletonNode parent:gsdagNode.getParents()){
-			GSDAGNode gsdagNodeParent = (GSDAGNode) parent;
-			gsdagNodeParent.setPotentials((MarkovDecisionNetwork) gsdagNode.getPotentials().copy());
-			performInferenceInGSDAGNode(gsdagNodeParent,purpose,queryVariables,evidence,constantPotentials);
+		if (gsdagNode.isEvaluated()){
+			for(SkeletonNode parent:gsdagNode.getParents()){
+				GSDAGNode gsdagNodeParent = (GSDAGNode) parent;
+				//gsdagNodeParent.setPotentials((MarkovDecisionNetwork) gsdagNode.getPotentials().copy());
+				performInferenceInGSDAGNode(gsdagNodeParent,purpose,queryVariables,evidence);
+			}
 		}
 			
 	}
@@ -825,7 +821,7 @@ public class VariableEliminationDAN extends VariableElimination {
 		Iterator<SkeletonNode> iterChildren = children.iterator();
 		MarkovDecisionNetwork mdnResult = null;
 		GSDAGNode firstChild = ((GSDAGNode)iterChildren.next());
-		mdnResult = firstChild.getPotentials();
+		mdnResult = firstChild.getPotentials().copy();
 		//Obtain common utility relations
 		if (sizeChildren>1)
 		{
@@ -856,7 +852,7 @@ public class VariableEliminationDAN extends VariableElimination {
 		for (SkeletonNode child:gsdagNode.children)
 		{
 			List<Potential> auxElemDiffPot = new ArrayList<Potential>(); 
-			List<Potential> childPotentials = ((GSDAGNode)child).getUtilityPotentials();
+			Set<Potential> childPotentials = ((GSDAGNode)child).getUtilityPotentials();
 			auxElemDiffPot.addAll(childPotentials);
 			auxElemDiffPot.removeAll(commonUtilityPotentials);
 			List<TablePotential> auxElemDiffTablePot = new ArrayList<TablePotential>();
@@ -879,8 +875,14 @@ public class VariableEliminationDAN extends VariableElimination {
 		SkeletonNode child0 = iterChildren.next();
 		SkeletonNode child1 = iterChildren.next();
 		Set<Potential> intersection = new HashSet<>();
-		intersection.addAll(((GSDAGNode) child0).getUtilityPotentials());
-		intersection.removeAll(((GSDAGNode) child1).getUtilityPotentials());
+		Set<Potential> child1UtilPotentials = ((GSDAGNode) child1).getUtilityPotentials();
+		for (Potential pot:((GSDAGNode) child0).getUtilityPotentials())
+		{
+			if (child1UtilPotentials.contains(pot))
+			{
+				intersection.add(pot);
+			}
+		}			
 		return intersection;		
 	}
 

@@ -63,6 +63,7 @@ public class GSDAGTest {
 		dans.add(NetsFactory.buildReactorDAN());
 		dans.add(NetsFactory.buildNTestsDAN(3));
 		dans.add(NetsFactory.buildTwoPhasesOfTestsDAN(3));
+		dans.add(NetsFactory.buildNTestsDAN(4));
 		
 		for (ProbNet auxDan:dans){
 			try {

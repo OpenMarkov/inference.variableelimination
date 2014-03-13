@@ -1,6 +1,7 @@
 package org.openmarkov.inference.variableEliminationDAN;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
@@ -107,8 +108,17 @@ public class GSDAGNode extends SkeletonNode {
 	
 	
 	
-	public List<Potential> getUtilityPotentials(){
-		return potentials.getPotentialsByRole(PotentialRole.UTILITY);
+	public Set<Potential> getUtilityPotentials(){
+		Set<Potential> util = new HashSet<>();
+		util.addAll(potentials.getPotentialsByRole(PotentialRole.UTILITY));
+		for (Potential pot:potentials.getConstantPotentials()){
+			if (pot.getPotentialRole()==PotentialRole.UTILITY)
+			{
+				util.add(pot);
+			}
+			
+		}
+		return util;
 	}
 	
 	
