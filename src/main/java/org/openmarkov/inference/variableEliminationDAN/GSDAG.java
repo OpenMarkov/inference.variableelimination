@@ -25,7 +25,7 @@ public class GSDAG extends Skeleton{
 		
 		addChanceVariablesToGSDAG();
 		
-		SkeletonTest.saveToFile(this.toStringForGraphviz(),"/home/manolo/gsdag.dot");
+		//SkeletonTest.saveToFile(this.toStringForGraphviz(),"/home/manolo/gsdag.dot");
 	}
 
 	/**
