@@ -7,20 +7,19 @@
 * on an "AS IS" basis, WITHOUT WARRANTIES OF ANY KIND.
 */
 package org.openmarkov.inference.variableEliminationDAN;
-
 import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
-import org.openmarkov.core.exception.NodeNotFoundException;
 import org.openmarkov.core.exception.NonProjectablePotentialException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.ProbNodeNotFoundException;
+import org.openmarkov.core.exception.WriterException;
 import org.openmarkov.core.exception.WrongCriterionException;
 import org.openmarkov.core.inference.InferenceAlgorithm;
 import org.openmarkov.core.inference.InferenceAlgorithmDANTests;
-import org.openmarkov.core.model.network.NetsFactory;
 import org.openmarkov.core.model.network.ProbNet;
+import org.openmarkov.io.probmodel.PGMXWriter;
 
 /**
  * @author manolo
@@ -36,6 +35,16 @@ public class VariableEliminationDANTest extends InferenceAlgorithmDANTests {
 	public InferenceAlgorithm buildInferenceAlgorithm(ProbNet probNet)
 			throws NotEvaluableNetworkException {
 		VariableEliminationDAN alg = null;
+		
+		PGMXWriter writer;
+		writer = new PGMXWriter();
+		try {
+			writer.writeProbNet("/home/manolo/probNet.pgmx",probNet);
+		} catch (WriterException e1) {
+			// TODO Auto-generated catch block
+			e1.printStackTrace();
+		}
+		
 		try {
 			alg = new VariableEliminationDAN(probNet);
 		} catch (NonProjectablePotentialException | WrongCriterionException
@@ -44,5 +53,41 @@ public class VariableEliminationDANTest extends InferenceAlgorithmDANTests {
 		}
 		return alg;
 	}
+	
+	
+	/*@Test
+	public void testSymmetrize(){
+		
+		ProbNet dan;
+		try {
+			dan = NetsFactory.buildDatingDAN();
+			AsymmetricRecursiveEvaluation asymDan = new AsymmetricRecursiveEvaluation(dan);
+			ProbNet symDan = VariableEliminationDAN.symmetrizeNetwork(dan);
+			AsymmetricRecursiveEvaluation asymSymDan = new AsymmetricRecursiveEvaluation(symDan);
+			assertEquals(asymDan.getGlobalUtility().values[0],asymSymDan.getGlobalUtility().values[0],maxError);
+		} catch (NodeNotFoundException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		} catch (NotEvaluableNetworkException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		} catch (NonProjectablePotentialException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		} catch (WrongCriterionException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		} catch (IncompatibleEvidenceException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		} catch (ProbNodeNotFoundException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		} catch (UnexpectedInferenceException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		}
+		
+	}*/
 
 }

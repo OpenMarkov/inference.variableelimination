@@ -568,7 +568,7 @@ public class VariableElimination extends InferenceAlgorithm {
 			if (posteriorUtility != null) {
 				utilityPotentials.add(posteriorUtility);
 			}
-			utilityPotentials.addAll(getUtilityPotentials(markovNetworkInference.getConstantPotentials()));
+			//utilityPotentials.addAll(getUtilityPotentials(markovNetworkInference.getConstantPotentials()));
 			posteriorProbOrUtil = DiscretePotentialOperations.sum(utilityPotentials);
 			if (purpose == InferencePurpose.EXPECTED_UTIL) {
 				posteriorProbOrUtil = putDecisionVariableFirst(posteriorProbOrUtil,
