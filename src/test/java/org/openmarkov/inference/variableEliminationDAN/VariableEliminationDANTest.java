@@ -19,7 +19,6 @@ import org.openmarkov.core.exception.WrongCriterionException;
 import org.openmarkov.core.inference.InferenceAlgorithm;
 import org.openmarkov.core.inference.InferenceAlgorithmDANTests;
 import org.openmarkov.core.model.network.ProbNet;
-import org.openmarkov.io.probmodel.PGMXWriter;
 
 /**
  * @author manolo
@@ -36,14 +35,14 @@ public class VariableEliminationDANTest extends InferenceAlgorithmDANTests {
 			throws NotEvaluableNetworkException {
 		VariableEliminationDAN alg = null;
 		
-		PGMXWriter writer;
+		/*PGMXWriter writer;
 		writer = new PGMXWriter();
 		try {
 			writer.writeProbNet("/home/manolo/probNet.pgmx",probNet);
 		} catch (WriterException e1) {
 			// TODO Auto-generated catch block
 			e1.printStackTrace();
-		}
+		}*/
 		
 		try {
 			alg = new VariableEliminationDAN(probNet);

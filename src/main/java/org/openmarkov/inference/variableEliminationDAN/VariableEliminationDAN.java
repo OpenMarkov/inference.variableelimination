@@ -51,8 +51,6 @@ import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
 import org.openmarkov.inference.variableElimination.VariableElimination;
-import org.openmarkov.io.probmodel.PGMXReader;
-import org.openmarkov.io.probmodel.PGMXWriter;
 
 /**
  * @author mluque
@@ -85,27 +83,7 @@ public class VariableEliminationDAN extends VariableElimination {
 		super(symmetrizeNetwork(probNet));
 		boolean readAndWrite = true;
 		
-		if (readAndWrite){
-			PGMXWriter writer;
-			writer = new PGMXWriter();
-			try {
-				writer.writeProbNet("/home/manolo/originalDAN.pgmx",probNet);
-				writer.writeProbNet("/home/manolo/symmetrized.pgmx",this.probNet);
-			} catch (WriterException e1) {
-				// TODO Auto-generated catch block
-				e1.printStackTrace();
-			}
-			
-			ProbNet readProbNet;
-			PGMXReader reader = new PGMXReader();
-			try {
-				readProbNet = reader.loadProbNet("/home/manolo/symmetrized.pgmx").getProbNet();
-			} catch (ParserException e1) {
-				// TODO Auto-generated catch block
-				e1.printStackTrace();
-			}
-		}
-		
+	
 		try {
 			gsdag = new GSDAG(this.probNet);
 		} catch (NodeNotFoundException e) {
