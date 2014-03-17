@@ -15,11 +15,7 @@ public class SkeletonTest {
 	@Test
 	public void testSkeletonDecideTestDAN() throws NodeNotFoundException, ProbNodeNotFoundException {
 		
-		//ProbNet dan = NetsFactory.buildDecideTestDAN();
-		//ProbNet dan = NetsFactory.buildDiabetesDAN();
-		//ProbNet dan = NetsFactory.buildThreePhasesOfTestsDAN();
-		//ProbNet dan = NetsFactory.buildTwoPhasesOfTestsDAN(2);
-		//ProbNet dan = NetsFactory.buildNTestsDAN(4);
+		
 		ProbNet dan = NetsFactory.buildDatingDAN();
 	
 		PartialOrderDAN order = new PartialOrderDAN(dan);
@@ -28,7 +24,7 @@ public class SkeletonTest {
 		
 		Skeleton skeleton = new Skeleton(dan,order);
 		
-		saveToFile(skeleton.toStringForGraphviz(),"/home/manolo/skeleton.dot");
+		//saveToFile(skeleton.toStringForGraphviz(),"/home/manolo/skeleton.dot");
 		
 	}
 	

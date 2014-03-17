@@ -7,14 +7,11 @@
 * on an "AS IS" basis, WITHOUT WARRANTIES OF ANY KIND.
 */
 package org.openmarkov.inference.variableEliminationDAN;
-import static org.junit.Assert.assertEquals;
 
-import org.junit.Test;
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.NonProjectablePotentialException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.ProbNodeNotFoundException;
-import org.openmarkov.core.exception.WriterException;
 import org.openmarkov.core.exception.WrongCriterionException;
 import org.openmarkov.core.inference.InferenceAlgorithm;
 import org.openmarkov.core.inference.InferenceAlgorithmDANTests;

@@ -81,8 +81,6 @@ public class VariableEliminationDAN extends VariableElimination {
 		//super(probNet);
 		
 		super(symmetrizeNetwork(probNet));
-		boolean readAndWrite = true;
-		
 	
 		try {
 			gsdag = new GSDAG(this.probNet);
@@ -90,7 +88,7 @@ public class VariableEliminationDAN extends VariableElimination {
 			e.printStackTrace();
 		}
 		
-		SkeletonTest.saveToFile(gsdag.toStringForGraphviz(),"/home/manolo/gsdag.dot");
+		//SkeletonTest.saveToFile(gsdag.toStringForGraphviz(),"/home/manolo/gsdag.dot");
 		
 		
 		

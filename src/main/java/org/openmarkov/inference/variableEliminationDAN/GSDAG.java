@@ -19,7 +19,7 @@ public class GSDAG extends Skeleton{
 	public GSDAG(ProbNet probNet) throws NodeNotFoundException, ProbNodeNotFoundException {
 		super(probNet);
 		
-		SkeletonTest.saveToFile(this.toStringForGraphviz(),"/home/manolo/skeleton.dot");
+		//SkeletonTest.saveToFile(this.toStringForGraphviz(),"/home/manolo/skeleton.dot");
 		
 		convertSkeletonNodesToGSDAGNodes();
 		
