@@ -72,7 +72,7 @@ public class GSDAGTest {
 				// TODO Auto-generated catch block
 				e.printStackTrace();
 			}
-			SkeletonTest.saveToFile(auxGSDAG.toStringForGraphviz(),"/home/manolo/gsdag-"+auxDan.getName()+".dot");
+			//SkeletonTest.saveToFile(auxGSDAG.toStringForGraphviz(),"/home/manolo/gsdag-"+auxDan.getName()+".dot");
 			SkeletonNode sink = auxGSDAG.sink;
 			assertTrue(sink.hasEmptyProbNodes());
 			Set<SkeletonNode> sinkParents = sink.getParents();
