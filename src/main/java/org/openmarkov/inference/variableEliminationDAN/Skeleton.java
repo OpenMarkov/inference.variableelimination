@@ -494,7 +494,15 @@ private Set<ProbNode> getObservableDescendants(ProbNode dec) {
 			int i = 0;
 			for (SkeletonNode skNode:nodes){
 				idNode.put(skNode, i);
-				content = content + i+" [label=\""+skNode.getStrProbNodes()+"\",shape="+skNode.toStringShapeForGraphviz()+"];\n";
+				String strProbNodes;
+				
+				if (skNode.getProbNodes().size()>0){
+					strProbNodes = skNode.getStrProbNodes();
+				}
+				else{
+					strProbNodes = "OD";
+				}
+				content = content + i+" [label=\""+strProbNodes+"\",shape="+skNode.toStringShapeForGraphviz()+"];\n";
 				i = i + 1;
 			}
 		

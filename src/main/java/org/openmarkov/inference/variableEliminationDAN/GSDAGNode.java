@@ -78,7 +78,7 @@ public class GSDAGNode extends SkeletonNode {
 			string = "ellipse";
 			break;
 		case BRANCH:
-			string = "diamond";
+			string = "decision";
 			break;
 		}
 		return string;

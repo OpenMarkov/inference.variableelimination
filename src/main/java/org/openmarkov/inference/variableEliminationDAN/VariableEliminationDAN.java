@@ -63,7 +63,7 @@ public class VariableEliminationDAN extends VariableElimination {
 	
 	private GSDAG gsdag;
 	
-	private static double MINUS_INFINITY = -100000;
+	private static double MINUS_INFINITY = -100000000;
 
 
 
@@ -109,7 +109,7 @@ public class VariableEliminationDAN extends VariableElimination {
         newNet.setName(origNet.getName());
         addConstraints(origNet, newNet);
         
-        Map<Variable,State> dummyStates = new Hashtable<Variable,State>();
+        Map<String,State> dummyStates = new Hashtable<String,State>();
         // Adds variables and create corresponding nodes. Also add potentials
         variablesToOrder = getChanceDecisionAndOrdinaryUtilityVariables(origNet);        
         origTopologicalOrder = ProbNetOperations.sortTopologically(origNet,variablesToOrder);
@@ -333,7 +333,7 @@ public class VariableEliminationDAN extends VariableElimination {
 	 * @return
 	 * @throws ProbNodeNotFoundException 
 	 */
-	private static boolean requiresDummyState(ProbNode origProbNode,Map<Variable, State> dummyStates,
+	private static boolean requiresDummyState(ProbNode origProbNode,Map<String, State> dummyStates,
 			TablePotential jointProbNodePotential, ProbNet newNet) throws ProbNodeNotFoundException {
 		boolean requiresDummy = false;
 		NodeType nodeType = origProbNode.getNodeType();
@@ -372,7 +372,7 @@ public class VariableEliminationDAN extends VariableElimination {
 	}
 	
 	
-	private static boolean hasAParentDummyState(ProbNode origProbNode, Map<Variable, State> dummyStates, ProbNet newNet) throws ProbNodeNotFoundException{
+	private static boolean hasAParentDummyState(ProbNode origProbNode, Map<String, State> dummyStates, ProbNet newNet) throws ProbNodeNotFoundException{
 		boolean hasAParentDummyState = false;
 		// It requires dummy if a parent has dummy
 					List<Node> parents = origProbNode.getNode().getParents();
@@ -380,7 +380,7 @@ public class VariableEliminationDAN extends VariableElimination {
 					{
 						Variable newParentVariable = getNewParentVariable(
 								newNet, parents.get(i));
-						hasAParentDummyState = dummyStates.containsKey(newParentVariable);
+						hasAParentDummyState = dummyStates.containsKey(newParentVariable.getName());
 					}
 					return hasAParentDummyState;
 	}
@@ -567,7 +567,7 @@ public class VariableEliminationDAN extends VariableElimination {
 			Variable newVariable, NodeType nodeType, TablePotential jointProbNodePotential,
 			boolean requiresDummy, boolean hasAParentDummy,
 			ProbNode origProbNode, Variable origVariable, ProbNode newProbNode,
-			ProbNet origNet, ProbNet newNet, Map<Variable, State> dummyStates)
+			ProbNet origNet, ProbNet newNet, Map<String, State> dummyStates)
 			throws NonProjectablePotentialException, WrongCriterionException,
 			ProbNodeNotFoundException {
 		TablePotential newPotential;
@@ -647,7 +647,7 @@ public class VariableEliminationDAN extends VariableElimination {
 	 * @return
 	 */
 	private static double calculateNewValue(Variable newVariable, NodeType nodeType,
-			Map<Variable, State> dummyStates, TablePotential origPotential,
+			Map<String, State> dummyStates, TablePotential origPotential,
 			List<Variable> newVariables, double[] origValues,
 			int indexDummyState, int indexOrigVariable, int[] conf, boolean requiresDummy) {
 		double auxNewValue;
@@ -700,7 +700,7 @@ public class VariableEliminationDAN extends VariableElimination {
 	}
 	
 	
-	private static boolean correspondsToDummyState(Variable newVariable, List<Variable> newVariables, Map<Variable, State> dummyStates, int[] conf, NodeType nodeType){
+	private static boolean correspondsToDummyState(Variable newVariable, List<Variable> newVariables, Map<String, State> dummyStates, int[] conf, NodeType nodeType){
 		/*return ((nodeType==NodeType.CHANCE || nodeType==NodeType.UTILITY) && isAParentTakingDummyValue(newVariable,newVariables,dummyStates,conf))||
 				(nodeType==NodeType.DECISION && everyParentIsTakingDummyValue(newVariable,newVariables,dummyStates,conf));*/
 		return (isAParentTakingDummyValue(newVariable,newVariables,dummyStates,conf));
@@ -714,7 +714,7 @@ public class VariableEliminationDAN extends VariableElimination {
 	 * @return
 	 */
 	private static boolean isAParentTakingDummyValue(
-			Variable newVariable, List<Variable> newVariables, Map<Variable, State> dummyStates,
+			Variable newVariable, List<Variable> newVariables, Map<String, State> dummyStates,
 			int[] conf) {
 		
 		boolean isTakingDummy = false;
@@ -737,10 +737,10 @@ public class VariableEliminationDAN extends VariableElimination {
 	 * @return
 	 */
 	private static boolean parentTakesDummyValue(Variable newVariable,
-			List<Variable> newVariables, Map<Variable, State> dummyStates,
+			List<Variable> newVariables, Map<String, State> dummyStates,
 			int[] conf, Variable var) {
-		return var!=newVariable && dummyStates.containsKey(var)&&
-				var.getStates()[conf[newVariables.indexOf(var)]]==dummyStates.get(var);
+		return var!=newVariable && dummyStates.containsKey(var.getName())&&
+				var.getStates()[conf[newVariables.indexOf(var)]]==dummyStates.get(var.getName());
 	}
 				
 		/**
@@ -751,7 +751,7 @@ public class VariableEliminationDAN extends VariableElimination {
 		 * @return
 		 */
 		private static boolean everyParentIsTakingDummyValue(
-				Variable newVariable, List<Variable> newVariables, Map<Variable, State> dummyStates,
+				Variable newVariable, List<Variable> newVariables, Map<String, State> dummyStates,
 				int[] conf) {
 			
 			boolean everyTakingDummy = true;
@@ -770,7 +770,7 @@ public class VariableEliminationDAN extends VariableElimination {
 	 * @param dummyStates 
 	 * @return
 	 */
-	private static Variable createNewVariableAndSetDummyState(Variable origVariable, boolean requiresDummy, Map<Variable, State> dummyStates) {
+	private static Variable createNewVariableAndSetDummyState(Variable origVariable, boolean requiresDummy, Map<String, State> dummyStates) {
 		State [] newStates;
     	State [] origStates;
     	Variable newVariable;
@@ -790,7 +790,7 @@ public class VariableEliminationDAN extends VariableElimination {
 			nameDummyState = obtainNameDummyState(newVariable, origStatesLength);
 			State dummyState = new State(nameDummyState);
 			newStates[lengthNewStates-1] = dummyState;
-			dummyStates.put(newVariable, dummyState);
+			dummyStates.put(newVariable.getName(), dummyState);
 			newVariable.setStates(newStates);
     	}
     	return newVariable;
@@ -984,7 +984,14 @@ public class VariableEliminationDAN extends VariableElimination {
 			if (!children.isEmpty())
 			{
 				GSDAGNode uniqueChild = (GSDAGNode)children.iterator().next();
-				gsdagNode.setPotentials((MarkovDecisionNetwork) uniqueChild.getPotentials().copy());
+				MarkovDecisionNetwork pots; 
+				if (uniqueChild.getParents().size()==1){
+					pots =  (MarkovDecisionNetwork) uniqueChild.getPotentials();
+				}
+				else{
+					pots = (MarkovDecisionNetwork) uniqueChild.getPotentials().copy();
+				}
+				gsdagNode.setPotentials(pots);
 			}
 			List<Variable> variablesToEliminate = new ArrayList<Variable>();
 			// Build list of variables to eliminate
