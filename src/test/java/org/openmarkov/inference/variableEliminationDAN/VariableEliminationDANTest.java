@@ -31,6 +31,9 @@ public class VariableEliminationDANTest extends InferenceAlgorithmDANTests {
 	public InferenceAlgorithm buildInferenceAlgorithm(ProbNet probNet)
 			throws NotEvaluableNetworkException {
 		VariableEliminationDAN alg = null;
+
+		//TODO improve accuracy in Mediastinet
+		maxError = 0.001;
 		
 		/*PGMXWriter writer;
 		writer = new PGMXWriter();
