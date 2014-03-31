@@ -9,16 +9,6 @@
 
 package org.openmarkov.inference.variableEliminationDAN;
 
-import org.openmarkov.core.exception.NodeNotFoundException;
-import org.openmarkov.core.exception.ProbNodeNotFoundException;
-import org.openmarkov.core.inference.PartialOrderDAN;
-import org.openmarkov.core.model.graph.Node;
-import org.openmarkov.core.model.network.NodeType;
-import org.openmarkov.core.model.network.ProbNet;
-import org.openmarkov.core.model.network.ProbNetOperations;
-import org.openmarkov.core.model.network.ProbNode;
-import org.openmarkov.core.model.network.Variable;
-
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -27,10 +17,17 @@ import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
-import java.util.PriorityQueue;
 import java.util.Queue;
 import java.util.Set;
-import java.util.Comparator;
+
+import org.openmarkov.core.exception.NodeNotFoundException;
+import org.openmarkov.core.exception.ProbNodeNotFoundException;
+import org.openmarkov.core.inference.PartialOrderDAN;
+import org.openmarkov.core.model.network.Node;
+import org.openmarkov.core.model.network.NodeType;
+import org.openmarkov.core.model.network.ProbNet;
+import org.openmarkov.core.model.network.ProbNetOperations;
+import org.openmarkov.core.model.network.Variable;
 
 public class Skeleton {
 	
@@ -44,7 +41,7 @@ public class Skeleton {
 	
 	ProbNet probNet;
 	
-	Set<ProbNode> observable;
+	Set<Node> observable;
 
 
 	/*public class ComparatorSkeletonConstruction implements Comparator<SkeletonNode>
@@ -72,20 +69,20 @@ public class Skeleton {
 	}
 	*/
 	public class OutputElementFindParents {
-		Set<ProbNode> releasedDescendants;
+		Set<Node> releasedDescendants;
 		
-		public OutputElementFindParents(ProbNode dec, Set<ProbNode> obsDescReleasedDec) {
-			decisions = new HashSet<ProbNode>();
+		public OutputElementFindParents(Node dec, Set<Node> obsDescReleasedDec) {
+			decisions = new HashSet<Node>();
 			decisions.add(dec);
 			releasedDescendants = obsDescReleasedDec;
 			
 		}
 
-		public Set<ProbNode> getReleasedDescendants() {
+		public Set<Node> getReleasedDescendants() {
 			return releasedDescendants;
 		}
 
-		Set<ProbNode> decisions;
+		Set<Node> decisions;
 	}
 	
 	public Skeleton(ProbNet probNet, PartialOrderDAN order) throws NodeNotFoundException, ProbNodeNotFoundException {
@@ -101,7 +98,7 @@ public class Skeleton {
 		//Set<ProbNode> decsWithoutObsDescendant = getDecisionsWithoutObservableDescendants(order);
 		
 		
-		sink = new SkeletonNode(new HashSet<ProbNode>(),new HashSet<ProbNode>());
+		sink = new SkeletonNode(new HashSet<Node>(),new HashSet<Node>());
 		
 		
 		//sink.setDistanceToSink(0);
@@ -110,7 +107,7 @@ public class Skeleton {
 		
 		Set<SkeletonNode> parentless = getParentlessNodes();
 		SkeletonNode auxNode = parentless.iterator().next();
-		root = new SkeletonNode(new HashSet<ProbNode>(),auxNode.getFuture());
+		root = new SkeletonNode(new HashSet<Node>(),auxNode.getFuture());
 		
 		for (SkeletonNode parent:parentless){
 			createLink(root,parent);
@@ -158,8 +155,8 @@ private void generateSkeleton() {
 	 			Set<OutputElementFindParents> parents = findParents(nodeToProcess,probNet);
 		 		for (OutputElementFindParents parent:parents)
 		 		{
-		 			Set<ProbNode> futureMinusLabel = parent.getReleasedDescendants();
-		 			for (ProbNode auxNode:nodeToProcess.getFuture())
+		 			Set<Node> futureMinusLabel = parent.getReleasedDescendants();
+		 			for (Node auxNode:nodeToProcess.getFuture())
 		 			{
 		 				futureMinusLabel.add(auxNode);
 		 			}
@@ -218,7 +215,7 @@ private SkeletonNode getNodeToProcessSameFuture(Queue<SkeletonNode> skNodesToPro
 		SkeletonNode nodeToProcess) {
 		Iterator<SkeletonNode> iter = skNodesToProcess.iterator();
 		SkeletonNode nodeSameFuture = null;
-		Set<ProbNode> futureNodeToProcess = nodeToProcess.getFuture();
+		Set<Node> futureNodeToProcess = nodeToProcess.getFuture();
 		while (iter.hasNext()&&nodeSameFuture==null)
 		{
 			SkeletonNode auxNode = iter.next();
@@ -246,7 +243,7 @@ private void groupNodesSameFuture(Queue<SkeletonNode> skNodesToProcess,
 		skNodesToProcess.add(nodeToProcess);
 	}
 	else if (!isArtificialNodeSameFuture&&!isArtificialNodeToProcess){
-		SkeletonNode artificial = new SkeletonNode(new HashSet<ProbNode>(),nodeToProcess.getFuture(),true);
+		SkeletonNode artificial = new SkeletonNode(new HashSet<Node>(),nodeToProcess.getFuture(),true);
 		createLink(artificial,nodeSameFuture);
 		createLink(artificial,nodeToProcess);
 		//artificial.updateDistanceToSinkWithChildren();
@@ -319,29 +316,29 @@ private void groupNodesSameFuture(Queue<SkeletonNode> skNodesToProcess,
 	
 	
 	private Set<OutputElementFindParents> findParents(SkeletonNode node, ProbNet probNet) {
-		HashMap<ProbNode,Set<ProbNode>> obsDescReleased;
+		HashMap<Node,Set<Node>> obsDescReleased;
 		
 		obsDescReleased = new HashMap<>();
 		
-		Set<ProbNode> futureNode = node.getFuture();
+		Set<Node> futureNode = node.getFuture();
 		
-		Set<ProbNode> decsNotInFuture = getDecisionsNotInFuture(node,probNet);
-		for (ProbNode dec:decsNotInFuture)
+		Set<Node> decsNotInFuture = getDecisionsNotInFuture(node,probNet);
+		for (Node dec:decsNotInFuture)
 		{ 
-			Set<ProbNode> auxObsDescReleased = getObservableDescendants(dec);
+			Set<Node> auxObsDescReleased = getObservableDescendants(dec);
 			auxObsDescReleased.removeAll(futureNode);
 			obsDescReleased.put(dec, auxObsDescReleased);
 		}
 		
 		//Remove keys whose released variables are a superset of the corresponding to another key
-		ArrayList<ProbNode> keysToRemove = new ArrayList<ProbNode>();
-		for (ProbNode dec1:obsDescReleased.keySet()){
+		ArrayList<Node> keysToRemove = new ArrayList<Node>();
+		for (Node dec1:obsDescReleased.keySet()){
 			boolean ToRemoveKeyDec1 = false;
-			Set<ProbNode> obsDescReleasedDec1 = obsDescReleased.get(dec1);
+			Set<Node> obsDescReleasedDec1 = obsDescReleased.get(dec1);
 			int obsDescReleasedDec1Size = obsDescReleasedDec1.size();
-			for (ProbNode dec2:obsDescReleased.keySet()){
+			for (Node dec2:obsDescReleased.keySet()){
 				if ((dec1!=dec2)&&(!ToRemoveKeyDec1)){
-					Set<ProbNode> obsDescReleasedDec2 = obsDescReleased.get(dec2);
+					Set<Node> obsDescReleasedDec2 = obsDescReleased.get(dec2);
 					ToRemoveKeyDec1 = (obsDescReleasedDec1.containsAll(obsDescReleasedDec2))
 							&&(obsDescReleasedDec2.size()<obsDescReleasedDec1Size);
 				}
@@ -351,21 +348,21 @@ private void groupNodesSameFuture(Queue<SkeletonNode> skNodesToProcess,
 				keysToRemove.add(dec1);
 			}
 		}
-		for (ProbNode dec:keysToRemove)
+		for (Node dec:keysToRemove)
 		{
 			obsDescReleased.remove(dec);
 		}
 		
 		//Leave just one key when repeated observable descendant sets
 		Set<OutputElementFindParents> output = new HashSet<OutputElementFindParents>();
-		for (ProbNode dec:obsDescReleased.keySet()){
-			Set<ProbNode> obsDescReleasedDec = obsDescReleased.get(dec);
+		for (Node dec:obsDescReleased.keySet()){
+			Set<Node> obsDescReleasedDec = obsDescReleased.get(dec);
 			boolean isEqualToExisting = false;
 			Iterator<OutputElementFindParents> iterOutput = output.iterator();
 			while (iterOutput.hasNext()&&!isEqualToExisting)
 			{
 				OutputElementFindParents auxOutput = iterOutput.next();
-				Set<ProbNode> auxReleasedDec = auxOutput.getReleasedDescendants();
+				Set<Node> auxReleasedDec = auxOutput.getReleasedDescendants();
 				if (auxReleasedDec.equals(obsDescReleasedDec))
 				{
 					auxOutput.decisions.add(dec);
@@ -382,7 +379,7 @@ private void groupNodesSameFuture(Queue<SkeletonNode> skNodesToProcess,
 
 	private boolean existsDecisionNotInFuture(SkeletonNode skNode) {
 		boolean exists = false;
-		List<ProbNode> decisionProbNodes = probNet.getProbNodes(NodeType.DECISION);
+		List<Node> decisionProbNodes = probNet.getProbNodes(NodeType.DECISION);
 		for (int i=0;(i<decisionProbNodes.size())&&!exists;i++)
 		{
 			exists = !skNode.getFuture().contains(decisionProbNodes.get(i));
@@ -390,10 +387,10 @@ private void groupNodesSameFuture(Queue<SkeletonNode> skNodesToProcess,
 		return exists;
 	}
 	
-	private Set<ProbNode> getDecisionsNotInFuture(SkeletonNode skNode,ProbNet probNet){
-		Set<ProbNode> decsNotInFuture = new HashSet<>();
-		List<ProbNode> decisionProbNodes = probNet.getProbNodes(NodeType.DECISION);
-		for (ProbNode dec:decisionProbNodes)
+	private Set<Node> getDecisionsNotInFuture(SkeletonNode skNode,ProbNet probNet){
+		Set<Node> decsNotInFuture = new HashSet<>();
+		List<Node> decisionProbNodes = probNet.getProbNodes(NodeType.DECISION);
+		for (Node dec:decisionProbNodes)
 		{
 			 if (!skNode.getFuture().contains(dec)){
 				 decsNotInFuture.add(dec);
@@ -403,14 +400,14 @@ private void groupNodesSameFuture(Queue<SkeletonNode> skNodesToProcess,
 	}
 
 
-	private Set<ProbNode> getDecisionsWithoutObservableDescendants(PartialOrderDAN order) {
+	private Set<Node> getDecisionsWithoutObservableDescendants(PartialOrderDAN order) {
 		
-		Set<ProbNode> decisionsWithoutObsDesc = new HashSet<>();
+		Set<Node> decisionsWithoutObsDesc = new HashSet<>();
 	 	Set<Variable> process = getSinkDecNodesInOrder(order);
 	 	for (Variable decToProcess:process){
 	 		boolean withoutObsDec = true;
-	 		Iterator<ProbNode> iterator = observable.iterator();
-	 		ProbNode decProbNode = probNet.getProbNode(decToProcess);
+	 		Iterator<Node> iterator = observable.iterator();
+	 		Node decProbNode = probNet.getNode(decToProcess);
 	 		while (iterator.hasNext()&&withoutObsDec)
 	 		{
 	 			withoutObsDec = !probNet.existsPath(decProbNode,iterator.next(),true);
@@ -424,10 +421,10 @@ private void groupNodesSameFuture(Queue<SkeletonNode> skNodesToProcess,
 	 	
 	}
 	
-private Set<ProbNode> getObservableDescendants(ProbNode dec) {
+private Set<Node> getObservableDescendants(Node dec) {
 		
-	Set<ProbNode> obsDescendant = new HashSet<>();
-	 		for (ProbNode obs:observable)
+	Set<Node> obsDescendant = new HashSet<>();
+	 		for (Node obs:observable)
 	 		{
 	 			if (probNet.existsPath(dec,obs,true))
 	 			{
@@ -443,8 +440,8 @@ private Set<ProbNode> getObservableDescendants(ProbNode dec) {
 		Set<Variable> sink;
 		
 		sink = new HashSet<>();
-		for (ProbNode node:order.getOrder().getProbNodes()){
-	 		List<Node> children = node.getNode().getChildren();
+		for (Node node:order.getOrder().getNodes()){
+	 		List<Node> children = node.getChildren();
 			if ((children==null)||(children.size()==0)){
 				sink.add(node.getVariable());
 			}

@@ -35,13 +35,12 @@ import org.openmarkov.core.inference.PartialOrder;
 import org.openmarkov.core.inference.annotation.InferenceAnnotation;
 import org.openmarkov.core.inference.heuristic.EliminationHeuristic;
 import org.openmarkov.core.inference.heuristic.HeuristicFactory;
-import org.openmarkov.core.model.graph.Node;
 import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.MarkovDecisionNetwork;
+import org.openmarkov.core.model.network.Node;
 import org.openmarkov.core.model.network.NodeType;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.ProbNetOperations;
-import org.openmarkov.core.model.network.ProbNode;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.constraint.NoMixedParents;
 import org.openmarkov.core.model.network.constraint.OnlyChanceNodes;
@@ -297,8 +296,8 @@ public class VariableElimination extends InferenceAlgorithm {
 	private void replaceDecisionsByChanceNodesWithPolicies(ProbNet probNet, List<Variable> informationalPredecessors) {
 		// Change decision nodes by chance nodes whose probability potential
 		// is given by the corresponding policy
-		List<ProbNode> decisions = probNet.getProbNodes(NodeType.DECISION);
-		for (ProbNode decision : decisions) {
+		List<Node> decisions = probNet.getProbNodes(NodeType.DECISION);
+		for (Node decision : decisions) {
 			Variable varDecision = decision.getVariable();
 
 			if ((informationalPredecessors == null) || (!informationalPredecessors.contains(varDecision))) {
@@ -306,15 +305,14 @@ public class VariableElimination extends InferenceAlgorithm {
 				Potential policy = (inferenceState == InferenceState.PRERESOLUTION) ? getImposedPolicy(varDecision)
 						: getCurrentPolicy(varDecision);
 				if (policy != null) {
-					List<Node> childrenOfDecision = probNet.getProbNode(varDecision).getNode().getChildren();
+					List<Node> childrenOfDecision = probNet.getNode(varDecision).getChildren();
 					// Remove decision
-					probNet.removeProbNode(decision);
+					probNet.removeNode(decision);
 					// Create a chance node for the same variable
-					ProbNode probNodeDecision = probNet.addProbNode(varDecision, NodeType.CHANCE);
+					Node probNodeDecision = probNet.addNode(varDecision, NodeType.CHANCE);
 
 					// Add the links to the children (chance) of decision node
-					List<ProbNode> probNodesChildrenOfDecision = ProbNet.getProbNodesOfNodes(childrenOfDecision);
-					for (ProbNode child : probNodesChildrenOfDecision) {
+					for (Node child : childrenOfDecision) {
 						NodeType type = child.getNodeType();
 						if (type == NodeType.CHANCE || type == NodeType.UTILITY) {
 							try {
@@ -637,17 +635,17 @@ public class VariableElimination extends InferenceAlgorithm {
 
 	private List<Variable> getInformationalPredecessors(ProbNet network, Variable variable) {
 		List<Variable> informationalPredecessors = new ArrayList<>();
-		ProbNode decisionNode = network.getProbNode(variable);
+		Node decisionNode = network.getNode(variable);
 
-		List<ProbNode> predecessorDecisions = new ArrayList<>();
-		for (ProbNode candidateDecisionNode : network.getProbNodes(NodeType.DECISION)) {
+		List<Node> predecessorDecisions = new ArrayList<>();
+		for (Node candidateDecisionNode : network.getProbNodes(NodeType.DECISION)) {
 			if (network.existsPath(candidateDecisionNode, decisionNode, true)) {
 				predecessorDecisions.add(candidateDecisionNode);
 			}
 		}
 		informationalPredecessors.addAll(ProbNet.getVariables(predecessorDecisions));
 
-		for (ProbNode candidateNode : network.getProbNodes(NodeType.CHANCE)) {
+		for (Node candidateNode : network.getProbNodes(NodeType.CHANCE)) {
 			boolean isInformationalPredecessor = decisionNode.isParent(candidateNode);
 			int i = 0;
 			while (i < predecessorDecisions.size() && !isInformationalPredecessor) {
@@ -684,13 +682,9 @@ public class VariableElimination extends InferenceAlgorithm {
 					&& (!conditioningVariables.contains(decisionVariable))) {
 				List<Variable> variables = new ArrayList<Variable>();
 				variables.add(decisionVariable);
-				List<Node> parents = probNet.getProbNode(decisionVariable).getNode().getParents();
+				List<Node> parents = probNet.getNode(decisionVariable).getParents();
 				for (Node parentNode : parents) {
-					try {
-						variables.add(probNet.getProbNode(parentNode).getVariable());
-					} catch (ProbNodeNotFoundException e) {
-						e.printStackTrace();
-					}
+					variables.add(parentNode.getVariable());
 				}
 				strategy.put(decisionVariable, new TablePotential(variables,
 						PotentialRole.CONDITIONAL_PROBABILITY));
@@ -704,7 +698,7 @@ public class VariableElimination extends InferenceAlgorithm {
 	 *            for the inference
 	 */
 	private void removeUniformPotentials(ProbNet prunedProbNet) {
-		for (ProbNode node : prunedProbNet.getProbNodes()) {
+		for (Node node : prunedProbNet.getNodes()) {
 			for (Potential potential : node.getPotentials()) {
 				if (potential instanceof UniformPotential
 						&& potential.getPotentialRole() != PotentialRole.UTILITY) {
@@ -753,7 +747,7 @@ public class VariableElimination extends InferenceAlgorithm {
 	private TablePotential eliminateVariable(Variable variableToDelete, InferencePurpose purpose,
 			boolean isLastVariable, MarkovDecisionNetwork markovNetworkInference) throws IncompatibleEvidenceException {
 
-		NodeType nodeType = markovNetworkInference.getProbNode(variableToDelete).getNodeType();
+		NodeType nodeType = markovNetworkInference.getNode(variableToDelete).getNodeType();
 
 		CRemoveNodeVEEdit edit = null;
 		if (nodeType == NodeType.CHANCE) {
@@ -959,7 +953,7 @@ public class VariableElimination extends InferenceAlgorithm {
 		if (evidence.contains(variable)) {
 			result = constructEvidenceTablePotential(variable, evidence);
 		} else {
-			NodeType nodeType = net.getProbNode(variable).getNodeType();
+			NodeType nodeType = net.getNode(variable).getNodeType();
 			InferencePurpose purpose = (nodeType == NodeType.UTILITY) ? InferencePurpose.POSTERIOR_UTIL
 					: InferencePurpose.POSTERIOR_PROB;
 			result = getJointProbabilityOrUtility(net, purpose, Arrays.asList(variable), evidence);

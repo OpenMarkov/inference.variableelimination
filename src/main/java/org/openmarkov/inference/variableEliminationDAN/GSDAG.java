@@ -11,7 +11,7 @@ import org.openmarkov.core.exception.NodeNotFoundException;
 import org.openmarkov.core.exception.ProbNodeNotFoundException;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.ProbNetOperations;
-import org.openmarkov.core.model.network.ProbNode;
+import org.openmarkov.core.model.network.Node;
 import org.openmarkov.inference.variableEliminationDAN.GSDAGNode.GSDAGNodeType;
 
 public class GSDAG extends Skeleton{
@@ -55,20 +55,20 @@ public class GSDAG extends Skeleton{
 		while (!skNodesToProcess.isEmpty())
 		{
 			GSDAGNode nodeToProcess = skNodesToProcess.poll();
-			Set<ProbNode> nodeToProcessFuture = nodeToProcess.getFuture();
-			Set<ProbNode> nodeToProcessFutureMinusProbNodes = nodeToProcess.getFutureMinusProbNodes();
-			Set<ProbNode> nodeToProcessProbNodes = nodeToProcess.getProbNodes();
+			Set<Node> nodeToProcessFuture = nodeToProcess.getFuture();
+			Set<Node> nodeToProcessFutureMinusProbNodes = nodeToProcess.getFutureMinusProbNodes();
+			Set<Node> nodeToProcessProbNodes = nodeToProcess.getProbNodes();
 			HashSet<SkeletonNode> copyChildren = new HashSet<SkeletonNode>();
 			
 			copyChildren.addAll(nodeToProcess.getChildren());
 			for (SkeletonNode child:copyChildren){
 				if (nodeToProcess.getType()!=GSDAGNodeType.CHANCE){
-					Set<ProbNode> released = new HashSet<>();
+					Set<Node> released = new HashSet<>();
 					released.addAll(nodeToProcessFuture);
 					released.removeAll(nodeToProcessProbNodes);
 					released.removeAll(child.getFuture());
 					if (released.size()>0){
-						Set<ProbNode> newNodeFutureMinusLabel = new HashSet<>();
+						Set<Node> newNodeFutureMinusLabel = new HashSet<>();
 						newNodeFutureMinusLabel.addAll(nodeToProcessFutureMinusProbNodes);
 						newNodeFutureMinusLabel.removeAll(released);
 						GSDAGNode newNode = new GSDAGNode(released,newNodeFutureMinusLabel);
@@ -84,17 +84,17 @@ public class GSDAG extends Skeleton{
 				
 			}
 		//Place never observed variables
-		List<ProbNode> neverObserved = ProbNetOperations.getNeverObservedVariables(probNet);
+		List<Node> neverObserved = ProbNetOperations.getNeverObservedVariables(probNet);
 		if (!neverObserved.isEmpty())
 		{
-			Set<ProbNode> setNeverObserved = new HashSet<>();
+			Set<Node> setNeverObserved = new HashSet<>();
 			setNeverObserved.addAll(neverObserved);
 			for (SkeletonNode auxNode:this.getNodes()){
 				if (auxNode!=sink){
 					auxNode.getFutureMinusProbNodes().addAll(setNeverObserved);
 				}
 			}
-			GSDAGNode neverObsNode = new GSDAGNode(setNeverObserved,new HashSet<ProbNode>());
+			GSDAGNode neverObsNode = new GSDAGNode(setNeverObserved,new HashSet<Node>());
 			neverObsNode.setType(GSDAGNodeType.CHANCE);
 			Set<SkeletonNode> copyParentsSink = new HashSet<>();
 			copyParentsSink.addAll(sink.getParents());
@@ -106,11 +106,11 @@ public class GSDAG extends Skeleton{
 		}
 		
 		//Place always observed variables
-		Set<ProbNode> alwaysObserved = new HashSet<>();
+		Set<Node> alwaysObserved = new HashSet<>();
 		alwaysObserved.addAll(ProbNetOperations.getAlwaysObservedVariables(probNet));
 		if (!alwaysObserved.isEmpty())
 		{
-			Set<ProbNode> alwaysObsFutureMinusProbNodes = new HashSet<>();
+			Set<Node> alwaysObsFutureMinusProbNodes = new HashSet<>();
 			alwaysObsFutureMinusProbNodes.addAll(root.children.iterator().next().getFuture());
 			GSDAGNode alwaysObsNode = new GSDAGNode(alwaysObserved,alwaysObsFutureMinusProbNodes);
 			alwaysObsNode.setType(GSDAGNodeType.CHANCE);

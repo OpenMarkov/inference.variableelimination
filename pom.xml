@@ -3,7 +3,7 @@
 	<modelVersion>4.0.0</modelVersion>
 	<groupId>org.openmarkov</groupId>
 	<artifactId>org.openmarkov.inference.variableElimination</artifactId>
-	<version>0.1.4-SNAPSHOT</version>
+	<version>0.1.5-SNAPSHOT</version>
 	<name>org.openmarkov.inference.variableElimination</name>
 	<description>Variable elimination algorithms</description>
 
@@ -56,19 +56,19 @@
 		<dependency>
 			<groupId>org.openmarkov</groupId>
 			<artifactId>org.openmarkov.core</artifactId>
-			<version>0.1.4-SNAPSHOT</version>
+			<version>0.1.5-SNAPSHOT</version>
 		</dependency>
 
 		<dependency>
 			<groupId>org.openmarkov</groupId>
 			<artifactId>org.openmarkov.inference.heuristic.simpleElimination</artifactId>
-			<version>0.1.4-SNAPSHOT</version>
+			<version>0.1.5-SNAPSHOT</version>
 		</dependency>
 
 		<dependency>
 			<groupId>org.openmarkov</groupId>
 			<artifactId>org.openmarkov.core</artifactId>
-			<version>0.1.4-SNAPSHOT</version>
+			<version>0.1.5-SNAPSHOT</version>
              <type>test-jar</type>
 		</dependency>
 

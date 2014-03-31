@@ -14,11 +14,9 @@ import org.openmarkov.core.action.RemovePotentialEdit;
 import org.openmarkov.core.action.UsesVariable;
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.PotentialOperationException;
-import org.openmarkov.core.model.graph.Node;
 import org.openmarkov.core.model.network.MarkovDecisionNetwork;
+import org.openmarkov.core.model.network.Node;
 import org.openmarkov.core.model.network.NodeType;
-import org.openmarkov.core.model.network.ProbNet;
-import org.openmarkov.core.model.network.ProbNode;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.TablePotential;
@@ -138,7 +136,7 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
             InferenceState inferenceState) {
         super(probNet);
         this.variable = variableToDelete;
-        this.nodeType = probNet.getProbNode(variable).getNodeType();
+        this.nodeType = probNet.getNode(variable).getNodeType();
         this.isLastVariable = isLastVariable;
         this.inferenceState = inferenceState;
         inferencePurpose = purpose;
@@ -165,8 +163,7 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
 
     @SuppressWarnings("unchecked")
     public void generateEdits() {
-        ProbNode probNode = probNet.getProbNode(variable);
-        Node node = probNode.getNode();
+        Node node = probNet.getNode(variable);
 
         // gets neighbors of this node
         List<Node> parents = node.getParents();
@@ -193,8 +190,8 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
             for (Node node2 : siblings) {
                 if ((node1 != node2) && (!node1.isSibling(node2))) {
                     addEdit(new AddLinkEdit(probNet,
-                            ((ProbNode) node1.getObject()).getVariable(),
-                            ((ProbNode) node2.getObject()).getVariable(),
+                            node1.getVariable(),
+                            node2.getVariable(),
                             false,
                             false));
                 }
@@ -203,17 +200,17 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
 
         // remove links between probNode and its parents, children and siblings
         for (Node parent : parents) {
-            Variable parentVariable = ((ProbNode) parent.getObject()).getVariable();
+            Variable parentVariable = parent.getVariable();
             addEdit(new RemoveLinkEdit(probNet, parentVariable, variable, true, false));
         }
 
         for (Node child : children) {
-            Variable childVariable = ((ProbNode) child.getObject()).getVariable();
+            Variable childVariable = child.getVariable();
             addEdit(new RemoveLinkEdit(probNet, variable, childVariable, true, false));
         }
 
         for (Node sibling : siblings) {
-            Variable siblingVariable = ((ProbNode) sibling.getObject()).getVariable();
+            Variable siblingVariable = sibling.getVariable();
             addEdit(new RemoveLinkEdit(probNet, siblingVariable, variable, false, false));
         }
 

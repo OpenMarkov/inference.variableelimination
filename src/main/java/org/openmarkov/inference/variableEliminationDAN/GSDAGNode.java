@@ -14,7 +14,7 @@ import org.openmarkov.core.inference.heuristic.EliminationHeuristic;
 import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.MarkovDecisionNetwork;
 import org.openmarkov.core.model.network.ProbNet;
-import org.openmarkov.core.model.network.ProbNode;
+import org.openmarkov.core.model.network.Node;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.PotentialRole;
@@ -60,7 +60,7 @@ public class GSDAGNode extends SkeletonNode {
 		this.type = type;
 	}
 
-	public GSDAGNode(Set<ProbNode> decsWithoutObsDescendant, Set<ProbNode> futureMinusProbNodes) {
+	public GSDAGNode(Set<Node> decsWithoutObsDescendant, Set<Node> futureMinusProbNodes) {
 		super(decsWithoutObsDescendant, futureMinusProbNodes);
 		// TODO Auto-generated constructor stub
 	}

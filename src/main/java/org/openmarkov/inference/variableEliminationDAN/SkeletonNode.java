@@ -13,18 +13,18 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Set;
 
-import org.openmarkov.core.model.network.ProbNode;
+import org.openmarkov.core.model.network.Node;
 
 class SkeletonNode {
 	
 	
 	private boolean artificial;
 
-	public SkeletonNode(Set<ProbNode> decsWithoutObsDescendant, Set<ProbNode> futureMinusProbNodes) {
+	public SkeletonNode(Set<Node> decsWithoutObsDescendant, Set<Node> futureMinusProbNodes) {
 		this( decsWithoutObsDescendant, futureMinusProbNodes,false);
 	}
 	
-	public SkeletonNode(Set<ProbNode> decsWithoutObsDescendant, Set<ProbNode> futureMinusProbNodes,boolean artificial) {
+	public SkeletonNode(Set<Node> decsWithoutObsDescendant, Set<Node> futureMinusProbNodes,boolean artificial) {
 		this.probNodes = decsWithoutObsDescendant;
 		this.futureMinusProbNodes =  futureMinusProbNodes;
 		children = new HashSet<>();
@@ -32,7 +32,7 @@ class SkeletonNode {
 		this.artificial = artificial;
 	}
 	
-	public Set<ProbNode> getProbNodes() {
+	public Set<Node> getProbNodes() {
 		return probNodes;
 	}
 	
@@ -46,9 +46,9 @@ class SkeletonNode {
 	public Set<SkeletonNode> getParents() {
 		return parents;
 	}
-	Set<ProbNode> probNodes;
+	Set<Node> probNodes;
 	Set<SkeletonNode> children;
-	Set<ProbNode> futureMinusProbNodes;
+	Set<Node> futureMinusProbNodes;
 	private Set<SkeletonNode> parents;
 	//private int distanceToSink;
 	
@@ -56,8 +56,8 @@ class SkeletonNode {
 		return distanceToSink;
 	}*/
 
-	public Set<ProbNode> getFuture(){
-		HashSet<ProbNode> future;
+	public Set<Node> getFuture(){
+		HashSet<Node> future;
 		
 		future = new HashSet<>();
 		future.addAll(probNodes);
@@ -84,7 +84,7 @@ class SkeletonNode {
 	public boolean isEqualNode(SkeletonNode node){
 		return probNodes.equals(node.getProbNodes())&&futureMinusProbNodes.equals(node.getFutureMinusProbNodes());
 	}
-	protected Set<ProbNode> getFutureMinusProbNodes() {
+	protected Set<Node> getFutureMinusProbNodes() {
 		return futureMinusProbNodes;
 	}
 	
@@ -120,7 +120,7 @@ public Set<SkeletonNode> getAscendantNodes(){
 	
 	public String getStrProbNodes() {
 		String str = "";
-		Iterator<ProbNode> iter = probNodes.iterator();
+		Iterator<Node> iter = probNodes.iterator();
 		while (iter.hasNext()){
 			str = str + iter.next().getVariable();
 			if (iter.hasNext()){
