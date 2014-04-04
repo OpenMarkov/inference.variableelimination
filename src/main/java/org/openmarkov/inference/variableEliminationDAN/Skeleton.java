@@ -21,7 +21,7 @@ import java.util.Queue;
 import java.util.Set;
 
 import org.openmarkov.core.exception.NodeNotFoundException;
-import org.openmarkov.core.exception.ProbNodeNotFoundException;
+import org.openmarkov.core.exception.NodeNotFoundException;
 import org.openmarkov.core.inference.PartialOrderDAN;
 import org.openmarkov.core.model.network.Node;
 import org.openmarkov.core.model.network.NodeType;
@@ -85,17 +85,17 @@ public class Skeleton {
 		Set<Node> decisions;
 	}
 	
-	public Skeleton(ProbNet probNet, PartialOrderDAN order) throws NodeNotFoundException, ProbNodeNotFoundException {
+	public Skeleton(ProbNet probNet, PartialOrderDAN order) throws NodeNotFoundException, NodeNotFoundException {
 				
 		this.probNet = probNet;
 		observable = ProbNetOperations.getObservableVariables(probNet);
 			
-		/*Set<ProbNode> decsWithoutObsDescendant = getDecisionsWithoutObservableDescendants(order);
+		/*Set<Node> decsWithoutObsDescendant = getDecisionsWithoutObservableDescendants(order);
 		
 		
-		sink = new SkeletonNode(decsWithoutObsDescendant,new HashSet<ProbNode>());*/
+		sink = new SkeletonNode(decsWithoutObsDescendant,new HashSet<Node>());*/
 		
-		//Set<ProbNode> decsWithoutObsDescendant = getDecisionsWithoutObservableDescendants(order);
+		//Set<Node> decsWithoutObsDescendant = getDecisionsWithoutObservableDescendants(order);
 		
 		
 		sink = new SkeletonNode(new HashSet<Node>(),new HashSet<Node>());
@@ -131,7 +131,7 @@ public class Skeleton {
 		return parentless;
 	}
 
-	public Skeleton(ProbNet probNet) throws NodeNotFoundException, ProbNodeNotFoundException {
+	public Skeleton(ProbNet probNet) throws NodeNotFoundException, NodeNotFoundException {
 		this(probNet,new PartialOrderDAN(probNet));
 	}
 	
@@ -379,18 +379,18 @@ private void groupNodesSameFuture(Queue<SkeletonNode> skNodesToProcess,
 
 	private boolean existsDecisionNotInFuture(SkeletonNode skNode) {
 		boolean exists = false;
-		List<Node> decisionProbNodes = probNet.getProbNodes(NodeType.DECISION);
-		for (int i=0;(i<decisionProbNodes.size())&&!exists;i++)
+		List<Node> decisionNodes = probNet.getNodes(NodeType.DECISION);
+		for (int i=0;(i<decisionNodes.size())&&!exists;i++)
 		{
-			exists = !skNode.getFuture().contains(decisionProbNodes.get(i));
+			exists = !skNode.getFuture().contains(decisionNodes.get(i));
 		}
 		return exists;
 	}
 	
 	private Set<Node> getDecisionsNotInFuture(SkeletonNode skNode,ProbNet probNet){
 		Set<Node> decsNotInFuture = new HashSet<>();
-		List<Node> decisionProbNodes = probNet.getProbNodes(NodeType.DECISION);
-		for (Node dec:decisionProbNodes)
+		List<Node> decisionNodes = probNet.getNodes(NodeType.DECISION);
+		for (Node dec:decisionNodes)
 		{
 			 if (!skNode.getFuture().contains(dec)){
 				 decsNotInFuture.add(dec);
@@ -407,14 +407,14 @@ private void groupNodesSameFuture(Queue<SkeletonNode> skNodesToProcess,
 	 	for (Variable decToProcess:process){
 	 		boolean withoutObsDec = true;
 	 		Iterator<Node> iterator = observable.iterator();
-	 		Node decProbNode = probNet.getNode(decToProcess);
+	 		Node decisionNode = probNet.getNode(decToProcess);
 	 		while (iterator.hasNext()&&withoutObsDec)
 	 		{
-	 			withoutObsDec = !probNet.existsPath(decProbNode,iterator.next(),true);
+	 			withoutObsDec = !probNet.existsPath(decisionNode,iterator.next(),true);
 	 		}
 	 		if (withoutObsDec)
 	 		{
-	 			decisionsWithoutObsDesc.add(decProbNode);
+	 			decisionsWithoutObsDesc.add(decisionNode);
 	 		}
 	 	}
 	 	return decisionsWithoutObsDesc;
@@ -491,15 +491,15 @@ private Set<Node> getObservableDescendants(Node dec) {
 			int i = 0;
 			for (SkeletonNode skNode:nodes){
 				idNode.put(skNode, i);
-				String strProbNodes;
+				String strNodes;
 				
-				if (skNode.getProbNodes().size()>0){
-					strProbNodes = skNode.getStrProbNodes();
+				if (skNode.getNodes().size()>0){
+					strNodes = skNode.getStrNodes();
 				}
 				else{
-					strProbNodes = "OD";
+					strNodes = "OD";
 				}
-				content = content + i+" [label=\""+strProbNodes+"\",shape="+skNode.toStringShapeForGraphviz()+"];\n";
+				content = content + i+" [label=\""+strNodes+"\",shape="+skNode.toStringShapeForGraphviz()+"];\n";
 				i = i + 1;
 			}
 		

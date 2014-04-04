@@ -5,7 +5,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import org.junit.Test;
 import org.openmarkov.core.exception.NodeNotFoundException;
-import org.openmarkov.core.exception.ProbNodeNotFoundException;
+import org.openmarkov.core.exception.NodeNotFoundException;
 import org.openmarkov.core.model.network.NetsFactory;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.inference.PartialOrderDAN;
@@ -13,7 +13,7 @@ import org.openmarkov.core.inference.PartialOrderDAN;
 public class SkeletonTest {
 
 	@Test
-	public void testSkeletonDecideTestDAN() throws NodeNotFoundException, ProbNodeNotFoundException {
+	public void testSkeletonDecideTestDAN() throws NodeNotFoundException, NodeNotFoundException {
 		
 		
 		ProbNet dan = NetsFactory.buildDatingDAN();

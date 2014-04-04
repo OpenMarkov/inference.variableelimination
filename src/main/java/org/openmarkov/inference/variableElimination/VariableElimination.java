@@ -25,7 +25,7 @@ import org.openmarkov.core.exception.NodeNotFoundException;
 import org.openmarkov.core.exception.NonProjectablePotentialException;
 import org.openmarkov.core.exception.NormalizeNullVectorException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
-import org.openmarkov.core.exception.ProbNodeNotFoundException;
+import org.openmarkov.core.exception.NodeNotFoundException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.exception.WrongCriterionException;
 import org.openmarkov.core.exception.WrongGraphStructureException;
@@ -296,7 +296,7 @@ public class VariableElimination extends InferenceAlgorithm {
 	private void replaceDecisionsByChanceNodesWithPolicies(ProbNet probNet, List<Variable> informationalPredecessors) {
 		// Change decision nodes by chance nodes whose probability potential
 		// is given by the corresponding policy
-		List<Node> decisions = probNet.getProbNodes(NodeType.DECISION);
+		List<Node> decisions = probNet.getNodes(NodeType.DECISION);
 		for (Node decision : decisions) {
 			Variable varDecision = decision.getVariable();
 
@@ -309,7 +309,7 @@ public class VariableElimination extends InferenceAlgorithm {
 					// Remove decision
 					probNet.removeNode(decision);
 					// Create a chance node for the same variable
-					Node probNodeDecision = probNet.addNode(varDecision, NodeType.CHANCE);
+					Node decisionNode = probNet.addNode(varDecision, NodeType.CHANCE);
 
 					// Add the links to the children (chance) of decision node
 					for (Node child : childrenOfDecision) {
@@ -334,10 +334,10 @@ public class VariableElimination extends InferenceAlgorithm {
 						}
 					}
 
-					List<Potential> potentials = probNodeDecision.getPotentials();
+					List<Potential> potentials = decisionNode.getPotentials();
 					if (potentials != null) {
 						for (Potential potential : potentials) {
-							probNodeDecision.removePotential(potential);
+							decisionNode.removePotential(potential);
 						}
 					}
 
@@ -638,14 +638,14 @@ public class VariableElimination extends InferenceAlgorithm {
 		Node decisionNode = network.getNode(variable);
 
 		List<Node> predecessorDecisions = new ArrayList<>();
-		for (Node candidateDecisionNode : network.getProbNodes(NodeType.DECISION)) {
+		for (Node candidateDecisionNode : network.getNodes(NodeType.DECISION)) {
 			if (network.existsPath(candidateDecisionNode, decisionNode, true)) {
 				predecessorDecisions.add(candidateDecisionNode);
 			}
 		}
 		informationalPredecessors.addAll(ProbNet.getVariables(predecessorDecisions));
 
-		for (Node candidateNode : network.getProbNodes(NodeType.CHANCE)) {
+		for (Node candidateNode : network.getNodes(NodeType.CHANCE)) {
 			boolean isInformationalPredecessor = decisionNode.isParent(candidateNode);
 			int i = 0;
 			while (i < predecessorDecisions.size() && !isInformationalPredecessor) {

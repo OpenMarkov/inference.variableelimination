@@ -24,7 +24,7 @@ import org.openmarkov.core.exception.ConstraintViolationException;
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.ParserException;
-import org.openmarkov.core.exception.ProbNodeNotFoundException;
+import org.openmarkov.core.exception.NodeNotFoundException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.inference.InferenceAlgorithm;
 import org.openmarkov.core.inference.InferenceAlgorithmTests;
@@ -51,14 +51,14 @@ public class VariableEliminationTest extends InferenceAlgorithmTests {
 	 * @throws ParserException
 	 * @throws IOException
 	 * @throws FileNotFoundException
-	 * @throws ProbNodeNotFoundException
+	 * @throws NodeNotFoundException
 	 * @throws ConstraintViolationException
 	 * @throws NotEvaluableNetworkException
 	 */
 	@Test
 	public void testImposePoliciesIDDiagnosisProblem()
 			throws FileNotFoundException,
-			IOException, ParserException, ProbNodeNotFoundException,
+			IOException, ParserException, NodeNotFoundException,
 			ConstraintViolationException, NotEvaluableNetworkException {
 		ProbNet network = NetsFactory.createInfluenceDiagramDiagnosisProblem();
 		addUniformPolicy(network,"D");	
@@ -74,7 +74,7 @@ public class VariableEliminationTest extends InferenceAlgorithmTests {
 	}
 		
 	
-	private void addUniformPolicy(ProbNet network, String nameDecision) throws ProbNodeNotFoundException {
+	private void addUniformPolicy(ProbNet network, String nameDecision) throws NodeNotFoundException {
 
 		List<Variable> variables = new ArrayList<>();
 		Variable variableD = network.getVariable(nameDecision);

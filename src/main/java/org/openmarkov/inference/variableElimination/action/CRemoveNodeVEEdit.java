@@ -198,7 +198,7 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
             }
         }
 
-        // remove links between probNode and its parents, children and siblings
+        // remove links between node and its parents, children and siblings
         for (Node parent : parents) {
             Variable parentVariable = parent.getVariable();
             addEdit(new RemoveLinkEdit(probNet, parentVariable, variable, true, false));

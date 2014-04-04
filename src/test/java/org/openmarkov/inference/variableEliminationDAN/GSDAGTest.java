@@ -14,7 +14,7 @@ import java.util.Set;
 
 import org.junit.Test;
 import org.openmarkov.core.exception.NodeNotFoundException;
-import org.openmarkov.core.exception.ProbNodeNotFoundException;
+import org.openmarkov.core.exception.NodeNotFoundException;
 import org.openmarkov.core.inference.InferenceAlgorithmDANTests;
 import org.openmarkov.core.model.network.NetsFactory;
 import org.openmarkov.core.model.network.ProbNet;
@@ -27,7 +27,7 @@ public class GSDAGTest {
 
 	
 	//@Test
-	public void testSkeletonDecideTestDAN() throws NodeNotFoundException, ProbNodeNotFoundException {
+	public void testSkeletonDecideTestDAN() throws NodeNotFoundException, NodeNotFoundException {
 		
 		//ProbNet dan = NetsFactory.buildDecideTestDAN();
 		//ProbNet dan = NetsFactory.buildDiabetesDAN();
@@ -68,19 +68,19 @@ public class GSDAGTest {
 		for (ProbNet auxDan:dans){
 			try {
 				auxGSDAG = new GSDAG(auxDan);
-			} catch (NodeNotFoundException | ProbNodeNotFoundException e) {
+			} catch (NodeNotFoundException e) {
 				// TODO Auto-generated catch block
 				e.printStackTrace();
 			}
 			//SkeletonTest.saveToFile(auxGSDAG.toStringForGraphviz(),"/home/manolo/gsdag-"+auxDan.getName()+".dot");
 			SkeletonNode sink = auxGSDAG.sink;
-			assertTrue(sink.hasEmptyProbNodes());
+			assertTrue(sink.hasEmptyNodes());
 			Set<SkeletonNode> sinkParents = sink.getParents();
 			for (SkeletonNode parentOfSink:sinkParents){
-				assertTrue(!parentOfSink.hasEmptyProbNodes());
+				assertTrue(!parentOfSink.hasEmptyNodes());
 			}
 			SkeletonNode root = auxGSDAG.root;
-			assertTrue(root.hasEmptyProbNodes());
+			assertTrue(root.hasEmptyNodes());
 			
 		}	
 	}	

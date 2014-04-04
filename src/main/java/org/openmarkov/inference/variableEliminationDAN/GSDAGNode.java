@@ -60,8 +60,8 @@ public class GSDAGNode extends SkeletonNode {
 		this.type = type;
 	}
 
-	public GSDAGNode(Set<Node> decsWithoutObsDescendant, Set<Node> futureMinusProbNodes) {
-		super(decsWithoutObsDescendant, futureMinusProbNodes);
+	public GSDAGNode(Set<Node> decsWithoutObsDescendant, Set<Node> futureMinusNodes) {
+		super(decsWithoutObsDescendant, futureMinusNodes);
 		// TODO Auto-generated constructor stub
 	}
 	

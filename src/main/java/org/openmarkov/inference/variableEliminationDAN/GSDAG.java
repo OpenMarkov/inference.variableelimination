@@ -8,7 +8,7 @@ import java.util.Queue;
 import java.util.Set;
 
 import org.openmarkov.core.exception.NodeNotFoundException;
-import org.openmarkov.core.exception.ProbNodeNotFoundException;
+import org.openmarkov.core.exception.NodeNotFoundException;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.ProbNetOperations;
 import org.openmarkov.core.model.network.Node;
@@ -16,7 +16,7 @@ import org.openmarkov.inference.variableEliminationDAN.GSDAGNode.GSDAGNodeType;
 
 public class GSDAG extends Skeleton{
 	
-	public GSDAG(ProbNet probNet) throws NodeNotFoundException, ProbNodeNotFoundException {
+	public GSDAG(ProbNet probNet) throws NodeNotFoundException, NodeNotFoundException {
 		super(probNet);
 		
 		//SkeletonTest.saveToFile(this.toStringForGraphviz(),"/home/manolo/skeleton.dot");
@@ -56,8 +56,8 @@ public class GSDAG extends Skeleton{
 		{
 			GSDAGNode nodeToProcess = skNodesToProcess.poll();
 			Set<Node> nodeToProcessFuture = nodeToProcess.getFuture();
-			Set<Node> nodeToProcessFutureMinusProbNodes = nodeToProcess.getFutureMinusProbNodes();
-			Set<Node> nodeToProcessProbNodes = nodeToProcess.getProbNodes();
+			Set<Node> nodeToProcessFutureMinusNodes = nodeToProcess.getFutureMinusNodes();
+			Set<Node> nodeToProcessNodes = nodeToProcess.getNodes();
 			HashSet<SkeletonNode> copyChildren = new HashSet<SkeletonNode>();
 			
 			copyChildren.addAll(nodeToProcess.getChildren());
@@ -65,11 +65,11 @@ public class GSDAG extends Skeleton{
 				if (nodeToProcess.getType()!=GSDAGNodeType.CHANCE){
 					Set<Node> released = new HashSet<>();
 					released.addAll(nodeToProcessFuture);
-					released.removeAll(nodeToProcessProbNodes);
+					released.removeAll(nodeToProcessNodes);
 					released.removeAll(child.getFuture());
 					if (released.size()>0){
 						Set<Node> newNodeFutureMinusLabel = new HashSet<>();
-						newNodeFutureMinusLabel.addAll(nodeToProcessFutureMinusProbNodes);
+						newNodeFutureMinusLabel.addAll(nodeToProcessFutureMinusNodes);
 						newNodeFutureMinusLabel.removeAll(released);
 						GSDAGNode newNode = new GSDAGNode(released,newNodeFutureMinusLabel);
 						createLink(nodeToProcess,newNode);
@@ -91,7 +91,7 @@ public class GSDAG extends Skeleton{
 			setNeverObserved.addAll(neverObserved);
 			for (SkeletonNode auxNode:this.getNodes()){
 				if (auxNode!=sink){
-					auxNode.getFutureMinusProbNodes().addAll(setNeverObserved);
+					auxNode.getFutureMinusNodes().addAll(setNeverObserved);
 				}
 			}
 			GSDAGNode neverObsNode = new GSDAGNode(setNeverObserved,new HashSet<Node>());
@@ -110,9 +110,9 @@ public class GSDAG extends Skeleton{
 		alwaysObserved.addAll(ProbNetOperations.getAlwaysObservedVariables(probNet));
 		if (!alwaysObserved.isEmpty())
 		{
-			Set<Node> alwaysObsFutureMinusProbNodes = new HashSet<>();
-			alwaysObsFutureMinusProbNodes.addAll(root.children.iterator().next().getFuture());
-			GSDAGNode alwaysObsNode = new GSDAGNode(alwaysObserved,alwaysObsFutureMinusProbNodes);
+			Set<Node> alwaysObsFutureMinusNodes = new HashSet<>();
+			alwaysObsFutureMinusNodes.addAll(root.children.iterator().next().getFuture());
+			GSDAGNode alwaysObsNode = new GSDAGNode(alwaysObserved,alwaysObsFutureMinusNodes);
 			alwaysObsNode.setType(GSDAGNodeType.CHANCE);
 			Set<SkeletonNode> copyChildrenRoot = new HashSet<>();
 			copyChildrenRoot.addAll(root.getChildren());
@@ -128,7 +128,7 @@ public class GSDAG extends Skeleton{
 	private GSDAGNode convertSkNodeToGSDAGNode(SkeletonNode node) {
 		GSDAGNode newNode;
 		
-		newNode = new GSDAGNode(node.getProbNodes(),node.getFutureMinusProbNodes());
+		newNode = new GSDAGNode(node.getNodes(),node.getFutureMinusNodes());
 		
 		Set<SkeletonNode> copyParents = new HashSet<>();
 		copyParents.addAll(node.getParents());

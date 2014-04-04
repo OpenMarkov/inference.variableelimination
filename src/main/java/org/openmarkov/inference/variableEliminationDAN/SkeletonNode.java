@@ -20,24 +20,24 @@ class SkeletonNode {
 	
 	private boolean artificial;
 
-	public SkeletonNode(Set<Node> decsWithoutObsDescendant, Set<Node> futureMinusProbNodes) {
-		this( decsWithoutObsDescendant, futureMinusProbNodes,false);
+	public SkeletonNode(Set<Node> decsWithoutObsDescendant, Set<Node> futureMinusNodes) {
+		this( decsWithoutObsDescendant, futureMinusNodes,false);
 	}
 	
-	public SkeletonNode(Set<Node> decsWithoutObsDescendant, Set<Node> futureMinusProbNodes,boolean artificial) {
-		this.probNodes = decsWithoutObsDescendant;
-		this.futureMinusProbNodes =  futureMinusProbNodes;
+	public SkeletonNode(Set<Node> decsWithoutObsDescendant, Set<Node> futureMinusNodes,boolean artificial) {
+		this.nodes = decsWithoutObsDescendant;
+		this.futureMinusNodes =  futureMinusNodes;
 		children = new HashSet<>();
 		parents = new HashSet<>();
 		this.artificial = artificial;
 	}
 	
-	public Set<Node> getProbNodes() {
-		return probNodes;
+	public Set<Node> getNodes() {
+		return nodes;
 	}
 	
-	public boolean hasEmptyProbNodes(){
-		return probNodes.size()==0;
+	public boolean hasEmptyNodes(){
+		return nodes.size()==0;
 	}
 	public Set<SkeletonNode> getChildren() {
 		return children;
@@ -46,9 +46,9 @@ class SkeletonNode {
 	public Set<SkeletonNode> getParents() {
 		return parents;
 	}
-	Set<Node> probNodes;
+	Set<Node> nodes;
 	Set<SkeletonNode> children;
-	Set<Node> futureMinusProbNodes;
+	Set<Node> futureMinusNodes;
 	private Set<SkeletonNode> parents;
 	//private int distanceToSink;
 	
@@ -60,8 +60,8 @@ class SkeletonNode {
 		HashSet<Node> future;
 		
 		future = new HashSet<>();
-		future.addAll(probNodes);
-		future.addAll(futureMinusProbNodes);
+		future.addAll(nodes);
+		future.addAll(futureMinusNodes);
 		return future;
 		
 	}
@@ -82,10 +82,10 @@ class SkeletonNode {
 	}
 	
 	public boolean isEqualNode(SkeletonNode node){
-		return probNodes.equals(node.getProbNodes())&&futureMinusProbNodes.equals(node.getFutureMinusProbNodes());
+		return nodes.equals(node.getNodes())&&futureMinusNodes.equals(node.getFutureMinusNodes());
 	}
-	protected Set<Node> getFutureMinusProbNodes() {
-		return futureMinusProbNodes;
+	protected Set<Node> getFutureMinusNodes() {
+		return futureMinusNodes;
 	}
 	
 	public Set<SkeletonNode> getDescendantNodes(){
@@ -118,9 +118,9 @@ public Set<SkeletonNode> getAscendantNodes(){
 		
 	}
 	
-	public String getStrProbNodes() {
+	public String getStrNodes() {
 		String str = "";
-		Iterator<Node> iter = probNodes.iterator();
+		Iterator<Node> iter = nodes.iterator();
 		while (iter.hasNext()){
 			str = str + iter.next().getVariable();
 			if (iter.hasNext()){
@@ -132,7 +132,7 @@ public Set<SkeletonNode> getAscendantNodes(){
 	}
 	
 	/**
-	 * @return An artificial node is a node without probNodes. It can be a source or sink node, or a branch node.
+	 * @return An artificial node is a node without nodes. It can be a source or sink node, or a branch node.
 	 */
 	public boolean isArtificial(){
 		return artificial;

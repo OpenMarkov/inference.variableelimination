@@ -11,7 +11,7 @@ package org.openmarkov.inference.variableEliminationDAN;
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.NonProjectablePotentialException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
-import org.openmarkov.core.exception.ProbNodeNotFoundException;
+import org.openmarkov.core.exception.NodeNotFoundException;
 import org.openmarkov.core.exception.WrongCriterionException;
 import org.openmarkov.core.inference.InferenceAlgorithm;
 import org.openmarkov.core.inference.InferenceAlgorithmDANTests;
@@ -47,7 +47,7 @@ public class VariableEliminationDANTest extends InferenceAlgorithmDANTests {
 		try {
 			alg = new VariableEliminationDAN(probNet);
 		} catch (NonProjectablePotentialException | WrongCriterionException
-				| IncompatibleEvidenceException | ProbNodeNotFoundException e) {
+				| IncompatibleEvidenceException | NodeNotFoundException e) {
 			e.printStackTrace();
 		}
 		return alg;
@@ -79,7 +79,7 @@ public class VariableEliminationDANTest extends InferenceAlgorithmDANTests {
 		} catch (IncompatibleEvidenceException e) {
 			// TODO Auto-generated catch block
 			e.printStackTrace();
-		} catch (ProbNodeNotFoundException e) {
+		} catch (NodeNotFoundException e) {
 			// TODO Auto-generated catch block
 			e.printStackTrace();
 		} catch (UnexpectedInferenceException e) {
