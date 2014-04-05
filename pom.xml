@@ -61,6 +61,13 @@
 
 		<dependency>
 			<groupId>org.openmarkov</groupId>
+			<artifactId>org.openmarkov.core</artifactId>
+			<version>0.1.5-SNAPSHOT</version>
+			<scope>test</scope>
+		</dependency>
+
+		<dependency>
+			<groupId>org.openmarkov</groupId>
 			<artifactId>org.openmarkov.inference.heuristic.simpleElimination</artifactId>
 			<version>0.1.5-SNAPSHOT</version>
 		</dependency>
