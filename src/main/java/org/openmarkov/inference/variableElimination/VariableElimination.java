@@ -45,6 +45,7 @@ import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.constraint.NoMixedParents;
 import org.openmarkov.core.model.network.constraint.OnlyChanceNodes;
 import org.openmarkov.core.model.network.constraint.PNConstraint;
+import org.openmarkov.core.model.network.potential.Intervention;
 import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
@@ -1116,5 +1117,12 @@ public class VariableElimination extends InferenceAlgorithm {
 						getPreResolutionEvidence()));
 
 		return globalUtility;
+	}
+
+	@Override
+	public Intervention getOptimalStrategy() throws IncompatibleEvidenceException,
+	UnexpectedInferenceException {
+		resolveNetworkIfPreResolutionState(InferencePurpose.STRATEGY_AND_MEU);
+		return globalUtility.interventions[0];
 	}
 }
