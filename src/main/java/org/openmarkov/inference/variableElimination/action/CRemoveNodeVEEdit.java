@@ -64,7 +64,7 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
 	 *         elimination of a variable.
 	 * 
 	 */
-    private class PotentialsAfterElimination {
+    class PotentialsAfterElimination {
         private TablePotential probabilityPotential;
         private TablePotential utilityPotential;
 
@@ -317,6 +317,8 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
 
         return newPotentials;
     }
+  
+
 
     private static boolean isUnityProbabilityPotential(TablePotential pot) {
         return ((pot == null) || ((pot.getVariables().size() == 0) && (pot.values[0] == 1.0)));

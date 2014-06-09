@@ -8,6 +8,7 @@ import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
 import org.openmarkov.inference.variableElimination.VariableElimination.InferencePurpose;
 import org.openmarkov.inference.variableElimination.VariableElimination.InferenceState;
+import org.openmarkov.inference.variableElimination.action.CRemoveNodeVEEdit.PotentialsAfterElimination;
 
 @SuppressWarnings("serial")
 /** Removes a chance node in a variable elimination algorithm.
@@ -38,5 +39,25 @@ public class CRemoveChanceNodeVEEdit extends CRemoveNodeVEEdit {
 	public String toString() {
 		return new String("CRemoveChanceNodeVEEdit: " + variable);
 	}
+	
+	  
+  /*  *//**
+     * 
+     * @param purpose
+     * @param probPotentialsVariable
+     * @param utilityPotentialsVariable
+     * @return
+     *//*
+	@Override
+    protected PotentialsAfterElimination multiplyAndEliminatePotentials(InferencePurpose purpose,
+            List<TablePotential> probPotentialsVariable,
+            List<TablePotential> utilityPotentialsVariable) {
+        PotentialsAfterElimination newPotentials = new PotentialsAfterElimination();
 
+        List<TablePotential> potentialsAfterElim = DiscretePotentialOperations.eliminateChanceVariable(variable, probPotentialsVariable, utilityPotentialsVariable);
+        newPotentials.setProbabilityPotential(potentialsAfterElim.get(0));
+        newPotentials.setUtilityPotential(potentialsAfterElim.get(1));
+        return newPotentials;
+    }
+*/
 }
