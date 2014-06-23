@@ -1,7 +1,7 @@
 package org.openmarkov.inference.variableElimination.action;
 
+import java.util.ArrayList;
 import java.util.List;
-
 import org.openmarkov.core.model.network.MarkovDecisionNetwork;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.TablePotential;
@@ -41,23 +41,47 @@ public class CRemoveChanceNodeVEEdit extends CRemoveNodeVEEdit {
 	}
 	
 	  
-  /*  *//**
+    /**
      * 
      * @param purpose
      * @param probPotentialsVariable
      * @param utilityPotentialsVariable
      * @return
-     *//*
-	@Override
+     * @throws DivideByZeroException 
+     */
+/*	@Override
     protected PotentialsAfterElimination multiplyAndEliminatePotentials(InferencePurpose purpose,
             List<TablePotential> probPotentialsVariable,
             List<TablePotential> utilityPotentialsVariable) {
+		TablePotential newProbPotential;
+		TablePotential newUtilPotential;
         PotentialsAfterElimination newPotentials = new PotentialsAfterElimination();
 
-        List<TablePotential> potentialsAfterElim = DiscretePotentialOperations.eliminateChanceVariable(variable, probPotentialsVariable, utilityPotentialsVariable);
-        newPotentials.setProbabilityPotential(potentialsAfterElim.get(0));
-        newPotentials.setUtilityPotential(potentialsAfterElim.get(1));
+        List<TablePotential> potentials = new ArrayList<>();
+        potentials.addAll(probPotentialsVariable);
+        potentials.addAll(utilityPotentialsVariable);
+        List<TablePotential> potentialsAfterElim = DiscretePotentialOperations.sumOutVariable(variable, potentials);
+        
+        List<TablePotential> outputProbPotentials = new ArrayList<>();
+        List<TablePotential> outputUtilPotentials = new ArrayList<>();
+        DiscretePotentialOperations. classifyProbabilityAndUtilityPotentials(potentialsAfterElim,outputProbPotentials,outputUtilPotentials);
+        
+        newProbPotential = calculateNewPotentialAfterMarginalize(outputProbPotentials);
+        newPotentials.setProbabilityPotential(newProbPotential);
+                
+        newUtilPotential = calculateNewPotentialAfterMarginalize(outputUtilPotentials);
+        newPotentials.setUtilityPotential(newUtilPotential);
         return newPotentials;
     }
 */
+	/**
+	 * @param outputProbPotentials
+	 * @return
+	 */
+	private TablePotential calculateNewPotentialAfterMarginalize(
+			List<TablePotential> outputPotentials) {
+		return ((outputPotentials!=null)&&(outputPotentials.size()>0))?
+				outputPotentials.get(0):null;
+	}
+
 }
