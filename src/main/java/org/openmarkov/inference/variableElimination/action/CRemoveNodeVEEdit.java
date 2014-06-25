@@ -12,6 +12,7 @@ import org.openmarkov.core.action.RemoveLinkEdit;
 import org.openmarkov.core.action.RemoveNodeEdit;
 import org.openmarkov.core.action.RemovePotentialEdit;
 import org.openmarkov.core.action.UsesVariable;
+import org.openmarkov.core.exception.DivideByZeroException;
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.PotentialOperationException;
 import org.openmarkov.core.model.network.MarkovDecisionNetwork;
@@ -185,10 +186,10 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
             edits.add(new RemovePotentialEdit(probNet, potential));
         }
 
-        // add a link between the siblings of the removed node
+        // add a link between every pair of siblings of the removed node
         for (Node node1 : siblings) {
             for (Node node2 : siblings) {
-                if ((node1 != node2) && (!node1.isSibling(node2))) {
+                if (node1 != node2 && !node1.isSibling(node2)) {
                     addEdit(new AddLinkEdit(probNet,
                             node1.getVariable(),
                             node2.getVariable(),
@@ -258,6 +259,7 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
      * @param probPotentialsVariable
      * @param utilityPotentialsVariable
      * @return
+     * @throws DivideByZeroException 
      */
     protected PotentialsAfterElimination multiplyAndEliminatePotentials(InferencePurpose purpose,
             List<TablePotential> probPotentialsVariable,
