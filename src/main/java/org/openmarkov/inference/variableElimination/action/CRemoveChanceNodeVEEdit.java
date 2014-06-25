@@ -49,7 +49,7 @@ public class CRemoveChanceNodeVEEdit extends CRemoveNodeVEEdit {
      * @return
      * @throws DivideByZeroException 
      */
-/*	@Override
+	@Override
     protected PotentialsAfterElimination multiplyAndEliminatePotentials(InferencePurpose purpose,
             List<TablePotential> probPotentialsVariable,
             List<TablePotential> utilityPotentialsVariable) {
@@ -73,7 +73,7 @@ public class CRemoveChanceNodeVEEdit extends CRemoveNodeVEEdit {
         newPotentials.setUtilityPotential(newUtilPotential);
         return newPotentials;
     }
-*/
+
 	/**
 	 * @param outputProbPotentials
 	 * @return
