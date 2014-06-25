@@ -26,6 +26,7 @@ import org.openmarkov.core.model.network.potential.operation.PotentialOperations
 import org.openmarkov.inference.variableElimination.VariableElimination;
 import org.openmarkov.inference.variableElimination.VariableElimination.InferencePurpose;
 import org.openmarkov.inference.variableElimination.VariableElimination.InferenceState;
+import org.openmarkov.inference.variableElimination.action.CRemoveNodeVEEdit.PotentialsAfterElimination;
 
 @SuppressWarnings("serial")
 public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVariable {
@@ -253,14 +254,14 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
         }
     }
 
-    /**
+  /*  *//**
      * 
      * @param purpose
      * @param probPotentialsVariable
      * @param utilityPotentialsVariable
      * @return
      * @throws DivideByZeroException 
-     */
+     *//*
     protected PotentialsAfterElimination multiplyAndEliminatePotentials(InferencePurpose purpose,
             List<TablePotential> probPotentialsVariable,
             List<TablePotential> utilityPotentialsVariable) {
@@ -319,10 +320,47 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
 
         return newPotentials;
     }
-  
+  */
+    
+    protected PotentialsAfterElimination multiplyAndEliminatePotentials(InferencePurpose purpose,
+			List<TablePotential> probPotentialsVariable, List<TablePotential> utilityPotentialsVariable) {
+    	TablePotential newProbPotential;
+		TablePotential newUtilPotential;
+        PotentialsAfterElimination newPotentials = new PotentialsAfterElimination();
+
+        List<TablePotential> potentials = new ArrayList<>();
+        potentials.addAll(probPotentialsVariable);
+        potentials.addAll(utilityPotentialsVariable);
+        //List<TablePotential> potentialsAfterElim = DiscretePotentialOperations.sumOutVariable(variable, potentials);
+        List<TablePotential> potentialsAfterElim = marginalizeOutVariable(variable, potentials);
+        
+        List<TablePotential> outputProbPotentials = new ArrayList<>();
+        List<TablePotential> outputUtilPotentials = new ArrayList<>();
+        DiscretePotentialOperations. classifyProbabilityAndUtilityPotentials(potentialsAfterElim,outputProbPotentials,outputUtilPotentials);
+        
+        newProbPotential = calculateNewPotentialAfterMarginalize(outputProbPotentials);
+        newPotentials.setProbabilityPotential(newProbPotential);
+                
+        newUtilPotential = calculateNewPotentialAfterMarginalize(outputUtilPotentials);
+        newPotentials.setUtilityPotential(newUtilPotential);
+        return newPotentials;
+	}
+    
+    /**
+	 * @param outputProbPotentials
+	 * @return
+	 */
+	private TablePotential calculateNewPotentialAfterMarginalize(
+			List<TablePotential> outputPotentials) {
+		return ((outputPotentials!=null)&&(outputPotentials.size()>0))?
+				outputPotentials.get(0):null;
+	}
 
 
-    private static boolean isUnityProbabilityPotential(TablePotential pot) {
+    protected abstract List<TablePotential> marginalizeOutVariable(Variable varToMarginalize, List<TablePotential> potentials);
+
+
+	private static boolean isUnityProbabilityPotential(TablePotential pot) {
         return ((pot == null) || ((pot.getVariables().size() == 0) && (pot.values[0] == 1.0)));
     }
 
@@ -343,5 +381,7 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
     protected TablePotential calculateUtilityPotential(List<TablePotential> utilityPotentials) {
         return utilityPotentials.isEmpty()? null : DiscretePotentialOperations.sum(utilityPotentials);
     }
+
+	
 
 }

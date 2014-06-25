@@ -41,47 +41,13 @@ public class CRemoveChanceNodeVEEdit extends CRemoveNodeVEEdit {
 	}
 	
 	  
-    /**
-     * 
-     * @param purpose
-     * @param probPotentialsVariable
-     * @param utilityPotentialsVariable
-     * @return
-     * @throws DivideByZeroException 
-     */
+    
+	
 	@Override
-    protected PotentialsAfterElimination multiplyAndEliminatePotentials(InferencePurpose purpose,
-            List<TablePotential> probPotentialsVariable,
-            List<TablePotential> utilityPotentialsVariable) {
-		TablePotential newProbPotential;
-		TablePotential newUtilPotential;
-        PotentialsAfterElimination newPotentials = new PotentialsAfterElimination();
-
-        List<TablePotential> potentials = new ArrayList<>();
-        potentials.addAll(probPotentialsVariable);
-        potentials.addAll(utilityPotentialsVariable);
-        List<TablePotential> potentialsAfterElim = DiscretePotentialOperations.sumOutVariable(variable, potentials);
-        
-        List<TablePotential> outputProbPotentials = new ArrayList<>();
-        List<TablePotential> outputUtilPotentials = new ArrayList<>();
-        DiscretePotentialOperations. classifyProbabilityAndUtilityPotentials(potentialsAfterElim,outputProbPotentials,outputUtilPotentials);
-        
-        newProbPotential = calculateNewPotentialAfterMarginalize(outputProbPotentials);
-        newPotentials.setProbabilityPotential(newProbPotential);
-                
-        newUtilPotential = calculateNewPotentialAfterMarginalize(outputUtilPotentials);
-        newPotentials.setUtilityPotential(newUtilPotential);
-        return newPotentials;
-    }
-
-	/**
-	 * @param outputProbPotentials
-	 * @return
-	 */
-	private TablePotential calculateNewPotentialAfterMarginalize(
-			List<TablePotential> outputPotentials) {
-		return ((outputPotentials!=null)&&(outputPotentials.size()>0))?
-				outputPotentials.get(0):null;
+	protected List<TablePotential> marginalizeOutVariable(Variable varToMarginalize, List<TablePotential> potentials) {
+		return DiscretePotentialOperations.sumOutVariable(varToMarginalize,potentials);
 	}
+
+	
 
 }

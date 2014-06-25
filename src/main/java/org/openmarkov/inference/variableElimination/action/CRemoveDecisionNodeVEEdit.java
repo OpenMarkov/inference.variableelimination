@@ -39,4 +39,9 @@ public class CRemoveDecisionNodeVEEdit extends CRemoveNodeVEEdit {
 		return newPotentials[0];
 	}
 
+	@Override
+	protected List<TablePotential> marginalizeOutVariable(Variable varToMarginalize, List<TablePotential> potentials) {
+		return DiscretePotentialOperations.maxOutVariable(varToMarginalize, potentials);
+	}
+
 }
