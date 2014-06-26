@@ -29,11 +29,11 @@ public class CRemoveChanceNodeVEEdit extends CRemoveNodeVEEdit {
 		this(probNet, purpose, variableToDelete, false, inferenceState);
 	}
 
-	@Override
+	/*@Override
 	protected TablePotential marginalizePotentials(List<TablePotential> potentials) {
 
 		return DiscretePotentialOperations.multiplyAndMarginalize(potentials, variable);
-	}
+	}*/
 
 	@Override
 	public String toString() {

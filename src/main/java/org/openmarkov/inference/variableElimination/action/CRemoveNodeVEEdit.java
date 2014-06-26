@@ -360,7 +360,7 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
     protected abstract List<TablePotential> marginalizeOutVariable(Variable varToMarginalize, List<TablePotential> potentials);
 
 
-	private static boolean isUnityProbabilityPotential(TablePotential pot) {
+/*	private static boolean isUnityProbabilityPotential(TablePotential pot) {
         return ((pot == null) || ((pot.getVariables().size() == 0) && (pot.values[0] == 1.0)));
     }
 
@@ -369,7 +369,7 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
         return marginalizePotentials(Arrays.asList(potential));
     }
 
-    protected abstract TablePotential marginalizePotentials(List<TablePotential> potentialList);
+    protected abstract TablePotential marginalizePotentials(List<TablePotential> potentialList);*/
 
     /**
      * Adds <code>utilityPotentials</code> received.

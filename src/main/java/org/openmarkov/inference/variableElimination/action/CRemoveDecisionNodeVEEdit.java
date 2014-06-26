@@ -27,7 +27,7 @@ public class CRemoveDecisionNodeVEEdit extends CRemoveNodeVEEdit {
 		this(probNet, purpose, variableToDelete, false, inferenceState);
 	}
 
-	@Override
+/*	@Override
 	protected TablePotential marginalizePotentials(List<TablePotential> potentials) {
 
 		TablePotential[] newPotentials = DiscretePotentialOperations.multiplyAndMaximizeUniformly(
@@ -37,11 +37,12 @@ public class CRemoveDecisionNodeVEEdit extends CRemoveNodeVEEdit {
 			policy = newPotentials[1];
 		}
 		return newPotentials[0];
-	}
+	}*/
 
 	@Override
 	protected List<TablePotential> marginalizeOutVariable(Variable varToMarginalize, List<TablePotential> potentials) {
 		return DiscretePotentialOperations.maxOutVariable(varToMarginalize, potentials);
+		
 	}
 
 }
