@@ -27,18 +27,21 @@ import org.openmarkov.core.exception.ParserException;
 import org.openmarkov.core.exception.NodeNotFoundException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.inference.InferenceAlgorithm;
-import org.openmarkov.core.inference.InferenceAlgorithmTests;
-import org.openmarkov.core.model.network.NetsFactory;
+import org.openmarkov.core.inference.InferenceAlgorithmBNTest;
+import org.openmarkov.core.inference.InferenceAlgorithmIDTest;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;
+import org.openmarkov.core.model.network.factory.IDFactory;
+import org.openmarkov.core.model.network.factory.NetsFactory;
 import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.UniformPotential;
 
 
-public class VariableEliminationTest extends InferenceAlgorithmTests {
-	
+public class VariableEliminationTest extends InferenceAlgorithmIDTest {
+
+
 	@Override
 	public InferenceAlgorithm buildInferenceAlgorithm(ProbNet probNet) throws NotEvaluableNetworkException {
 		
@@ -46,7 +49,7 @@ public class VariableEliminationTest extends InferenceAlgorithmTests {
 	}
 
 	
-	/**
+/*	*//**
 	 * Test for diagnosis problem
 	 * @throws ParserException
 	 * @throws IOException
@@ -54,13 +57,13 @@ public class VariableEliminationTest extends InferenceAlgorithmTests {
 	 * @throws NodeNotFoundException
 	 * @throws ConstraintViolationException
 	 * @throws NotEvaluableNetworkException
-	 */
+	 *//*
 	@Test
 	public void testImposePoliciesIDDiagnosisProblem()
 			throws FileNotFoundException,
 			IOException, ParserException, NodeNotFoundException,
 			ConstraintViolationException, NotEvaluableNetworkException {
-		ProbNet network = NetsFactory.createInfluenceDiagramDiagnosisProblem();
+		ProbNet network = IDFactory.createInfluenceDiagramDiagnosisProblem();
 		addUniformPolicy(network,"D");	
 		InferenceAlgorithm algorithm = buildInferenceAlgorithm(network);
 		
@@ -71,7 +74,7 @@ public class VariableEliminationTest extends InferenceAlgorithmTests {
 		} catch (Exception e) {
 			printExceptionAndFailIfImplemented(e);
 		}
-	}
+	}*/
 		
 	
 	private void addUniformPolicy(ProbNet network, String nameDecision) throws NodeNotFoundException {
@@ -83,13 +86,5 @@ public class VariableEliminationTest extends InferenceAlgorithmTests {
 		network.addPotential(potentialD);
 	}
 	
-	//@Test
-	public void testDANEvaluation() throws NotEvaluableNetworkException, IncompatibleEvidenceException, UnexpectedInferenceException
-	{
-		ProbNet diabetesDAN = NetsFactory.buildDiabetesDAN();
-		InferenceAlgorithm algorithm = buildInferenceAlgorithm(diabetesDAN);
-		TablePotential globalUtility = algorithm.getGlobalUtility();
-		Assert.assertEquals(9.8261, globalUtility.values[0], maxError);
-	}
-	
+		
 }

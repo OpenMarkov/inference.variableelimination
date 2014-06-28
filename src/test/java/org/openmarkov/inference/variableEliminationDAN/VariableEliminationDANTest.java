@@ -14,15 +14,20 @@ import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.NodeNotFoundException;
 import org.openmarkov.core.exception.WrongCriterionException;
 import org.openmarkov.core.inference.InferenceAlgorithm;
-import org.openmarkov.core.inference.InferenceAlgorithmDANTests;
+import org.openmarkov.core.inference.InferenceAlgorithmDANTest;
 import org.openmarkov.core.model.network.ProbNet;
 
 /**
  * @author manolo
  *
  */
-public class VariableEliminationDANTest extends InferenceAlgorithmDANTests {
+public class VariableEliminationDANTest extends InferenceAlgorithmDANTest {
 	
+
+	@Override
+	protected void setUp() throws Exception {
+		super.setUp();
+	}
 
 	/* (non-Javadoc)
 	 * @see org.openmarkov.core.inference.InferenceAlgorithmDANTests#buildInferenceAlgorithm(org.openmarkov.core.model.network.ProbNet)

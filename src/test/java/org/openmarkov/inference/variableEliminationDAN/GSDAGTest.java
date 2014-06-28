@@ -10,14 +10,15 @@ package org.openmarkov.inference.variableEliminationDAN;
 
 import static org.junit.Assert.*;
 
+import java.util.HashSet;
 import java.util.Set;
 
 import org.junit.Test;
 import org.openmarkov.core.exception.NodeNotFoundException;
-import org.openmarkov.core.exception.NodeNotFoundException;
-import org.openmarkov.core.inference.InferenceAlgorithmDANTests;
-import org.openmarkov.core.model.network.NetsFactory;
+import org.openmarkov.core.inference.InferenceAlgorithmDANTest;
 import org.openmarkov.core.model.network.ProbNet;
+import org.openmarkov.core.model.network.factory.DANFactory;
+import org.openmarkov.core.model.network.factory.NetsFactory;
 
 /**
  * @author manolo
@@ -34,17 +35,9 @@ public class GSDAGTest {
 		//ProbNet dan = NetsFactory.buildThreePhasesOfTestsDAN();
 		//ProbNet dan = NetsFactory.buildTwoPhasesOfTestsDAN(2);
 		//ProbNet dan = NetsFactory.buildNTestsDAN(3);
-		ProbNet dan = NetsFactory.buildDatingDAN();
+		ProbNet dan = DANFactory.buildDatingDAN();
 	
-		//PartialOrderDAN order = new PartialOrderDAN(dan);
-		
-		//saveToFile(order.toStringForGraphviz(),"/home/manolo/partialorder.dot");
-		
-		//Skeleton skeleton = new Skeleton(dan,order);
-		
 		GSDAG gsdag = new GSDAG(dan);
-		
-		//SkeletonTest.saveToFile(gsdag.toStringForGraphviz(),"/home/manolo/gsdag.dot");
 		
 	}
 	
@@ -54,16 +47,18 @@ public class GSDAGTest {
 		Set<ProbNet> dans;
 		GSDAG auxGSDAG = null;
 		
-		dans = InferenceAlgorithmDANTests.basicDANBattery();
+		InferenceAlgorithmDANTest danTests = new InferenceAlgorithmDANTest() ;
+		
+		dans = new HashSet<>();
 		try {
-			dans.add(NetsFactory.buildDatingDAN());
+			dans.add(DANFactory.buildDatingDAN());
 		} catch (NodeNotFoundException e1) {
 			e1.printStackTrace();
 		}
-		dans.add(NetsFactory.buildReactorDAN());
-		dans.add(NetsFactory.buildNTestsDAN(3));
-		dans.add(NetsFactory.buildTwoPhasesOfTestsDAN(3));
-		dans.add(NetsFactory.buildNTestsDAN(4));
+		dans.add(DANFactory.buildReactorDAN());
+		dans.add(DANFactory.buildNTestsDAN(3));
+		dans.add(DANFactory.buildTwoPhasesOfTestsDAN(3));
+		dans.add(DANFactory.buildNTestsDAN(4));
 		
 		for (ProbNet auxDan:dans){
 			try {
