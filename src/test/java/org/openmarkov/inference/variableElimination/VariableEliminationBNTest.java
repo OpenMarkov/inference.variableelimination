@@ -39,7 +39,7 @@ import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.UniformPotential;
 
 
-public class VariableEliminationTest extends InferenceAlgorithmIDTest {
+public class VariableEliminationBNTest extends InferenceAlgorithmBNTest {
 
 
 	@Override
@@ -49,42 +49,7 @@ public class VariableEliminationTest extends InferenceAlgorithmIDTest {
 	}
 
 	
-/*	*//**
-	 * Test for diagnosis problem
-	 * @throws ParserException
-	 * @throws IOException
-	 * @throws FileNotFoundException
-	 * @throws NodeNotFoundException
-	 * @throws ConstraintViolationException
-	 * @throws NotEvaluableNetworkException
-	 *//*
-	@Test
-	public void testImposePoliciesIDDiagnosisProblem()
-			throws FileNotFoundException,
-			IOException, ParserException, NodeNotFoundException,
-			ConstraintViolationException, NotEvaluableNetworkException {
-		ProbNet network = IDFactory.createInfluenceDiagramDiagnosisProblem();
-		addUniformPolicy(network,"D");	
-		InferenceAlgorithm algorithm = buildInferenceAlgorithm(network);
-		
-		try {
-			// test max expected utility
-			Double meuEvaluation = algorithm.getGlobalUtility().values[0];
-			assertEquals(90.2, meuEvaluation, maxError);
-		} catch (Exception e) {
-			printExceptionAndFailIfImplemented(e);
-		}
-	}*/
-		
-	
-	private void addUniformPolicy(ProbNet network, String nameDecision) throws NodeNotFoundException {
 
-		List<Variable> variables = new ArrayList<>();
-		Variable variableD = network.getVariable(nameDecision);
-		variables.add(variableD);
-		Potential potentialD = new UniformPotential(variables,PotentialRole.POLICY);
-		network.addPotential(potentialD);
-	}
 	
 		
 }
