@@ -336,7 +336,7 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
         
         List<TablePotential> outputProbPotentials = new ArrayList<>();
         List<TablePotential> outputUtilPotentials = new ArrayList<>();
-        DiscretePotentialOperations. classifyProbabilityAndUtilityPotentials(potentialsAfterElim,outputProbPotentials,outputUtilPotentials);
+        DiscretePotentialOperations.classifyProbAndUtilityPotentials(potentialsAfterElim,outputProbPotentials,outputUtilPotentials);
         
         newProbPotential = calculateNewPotentialAfterMarginalize(outputProbPotentials);
         newPotentials.setProbabilityPotential(newProbPotential);
