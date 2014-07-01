@@ -20,6 +20,7 @@ import org.openmarkov.core.model.network.Node;
 import org.openmarkov.core.model.network.NodeType;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.Potential;
+import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
 import org.openmarkov.core.model.network.potential.operation.PotentialOperations;
@@ -69,6 +70,7 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
     class PotentialsAfterElimination {
         private TablePotential probabilityPotential;
         private TablePotential utilityPotential;
+        private TablePotential policy;
 
         public TablePotential getProbabilityPotential() {
             return probabilityPotential;
@@ -338,6 +340,14 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
         List<TablePotential> outputUtilPotentials = new ArrayList<>();
         DiscretePotentialOperations.classifyProbAndUtilityPotentials(potentialsAfterElim,outputProbPotentials,outputUtilPotentials);
         
+        TablePotential auxPolicy = extractPolicy(outputProbPotentials);
+        
+        if (auxPolicy!=null){
+        	outputProbPotentials.remove(auxPolicy);
+        	auxPolicy.setPotentialRole(PotentialRole.CONDITIONAL_PROBABILITY);
+        	policy = auxPolicy;
+        }
+        
         newProbPotential = calculateNewPotentialAfterMarginalize(outputProbPotentials);
         newPotentials.setProbabilityPotential(newProbPotential);
                 
@@ -347,6 +357,25 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
 	}
     
     /**
+ * @param outputProbPotentials
+ * @return
+ */
+private TablePotential extractPolicy(List<TablePotential> outputProbPotentials) {
+	TablePotential potPolicy=null;
+	boolean found = false;
+	
+	for (int i=0;i<outputProbPotentials.size()&&!found;i++){
+		TablePotential auxPot = outputProbPotentials.get(i);
+		if (auxPot.getPotentialRole()==PotentialRole.POLICY){
+			potPolicy = auxPot;
+			found = true;
+		}
+		
+	}
+	return potPolicy;
+}
+
+	/**
 	 * @param outputProbPotentials
 	 * @return
 	 */
