@@ -8,14 +8,18 @@
 */
 package org.openmarkov.inference.variableEliminationDAN;
 
+import static org.junit.Assert.assertEquals;
+
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.NonProjectablePotentialException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.NodeNotFoundException;
+import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.exception.WrongCriterionException;
 import org.openmarkov.core.inference.InferenceAlgorithm;
 import org.openmarkov.core.inference.InferenceAlgorithmDANTest;
 import org.openmarkov.core.model.network.ProbNet;
+import org.openmarkov.core.model.network.potential.Intervention;
 
 /**
  * @author manolo
@@ -57,6 +61,9 @@ public class VariableEliminationDANTest extends InferenceAlgorithmDANTest {
 		}
 		return alg;
 	}
+
+	
+	
 	
 	
 	/*@Test

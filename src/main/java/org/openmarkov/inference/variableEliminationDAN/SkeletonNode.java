@@ -161,4 +161,17 @@ public Set<SkeletonNode> getAscendantNodes(){
 		
 		
 	}*/
+	
+	
+	public String toStringNodes(){
+		String str = "";
+		Object[] arrayNodes = nodes.toArray();
+		for (int i = 0; i< arrayNodes.length ;i++){
+			str = str + arrayNodes[i];
+			if (i<arrayNodes.length-1){
+				str = str + ", ";
+			}
+		}
+		return str;
+	}
 }

@@ -39,6 +39,8 @@ import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.ProbNetOperations;
 import org.openmarkov.core.model.network.State;
 import org.openmarkov.core.model.network.Variable;
+import org.openmarkov.core.model.network.modelUncertainty.Tools;
+import org.openmarkov.core.model.network.potential.Intervention;
 import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
@@ -50,6 +52,10 @@ public class VariableEliminationDAN extends VariableElimination {
 	
 	private GSDAG gsdag;
 	
+	public GSDAG getGsdag() {
+		return gsdag;
+	}
+
 	private static double MINUS_INFINITY = -100000000;
 
 
@@ -277,7 +283,6 @@ public class VariableEliminationDAN extends VariableElimination {
 			ProbNet newNet, Node origNode, ProbNet origNet) throws NodeNotFoundException {
 		
 		List<Node> origParents = origNode.getParents();
-		Variable newVariable = newNode.getVariable();
 		
 		for (Node origParent:origParents){
 			Node newParentNode = newNet.getNode(getVariable(origParent).getName());
@@ -840,7 +845,7 @@ public class VariableEliminationDAN extends VariableElimination {
 		 * We assume the dummy state will be the last one in variableB.
 		 */
 		private static double[] degenerateProbOrUtilityPotential(Set<State> statesTotalRestriction,TablePotential oldPotential,Variable variableA, Variable variableB, State[] newStatesB){
-			Map<State,TablePotential> oldPotentials = new HashMap<>();
+			
 			List<Variable> newVariables = new ArrayList<>();
 			
 			Variable newVariableB = new Variable(variableB.getName(),newStatesB);
@@ -1059,13 +1064,74 @@ public class VariableEliminationDAN extends VariableElimination {
 			}
 			if (commonUtilityPotentials.size()<firstChild.getUtilityPotentials().size())
 			{
-				Set<TablePotential> differentUtilityPotentials = extractDifferentUtilityPotentials(gsdagNode,commonUtilityPotentials);
-				TablePotential maximum = DiscretePotentialOperations.maximize(differentUtilityPotentials);
-				mdnResult.removePotentials(differentUtilityPotentials);
+				Hashtable<GSDAGNode, TablePotential> differentUtilityPotentials = extractDifferentUtilityPotentials(gsdagNode,commonUtilityPotentials);
+				List<TablePotential> listDifferentUtilityPotentials = new ArrayList<>();
+				State statesDummyVariable []= new State[differentUtilityPotentials.size()];
+				int i = 0;
+				for (GSDAGNode auxgsdagNode:differentUtilityPotentials.keySet()){
+					listDifferentUtilityPotentials.add(differentUtilityPotentials.get(auxgsdagNode));
+					statesDummyVariable[i]= new State(auxgsdagNode.toStringNodes());
+					i = i + 1;
+				}
+				Variable dummyVariable = new Variable("OD");
+				dummyVariable.setStates(statesDummyVariable);
+				TablePotential maximum = maximize(dummyVariable,listDifferentUtilityPotentials);
+				mdnResult.removePotentials(differentUtilityPotentials.values());
 				mdnResult.addPotential(maximum);
 			}
 		}
 		gsdagNode.setPotentials(mdnResult);
+	}
+	
+	
+	/**
+	 * @param listDifferentUtilityPotentials
+	 * @return The maximization of a list of potentials defined over the same
+	 *         variables. 'dummyVariable' is used to save the optimal
+	 *         Interventions in the maximization
+	 */
+	public static TablePotential maximize(Variable dummyVariable, List<TablePotential> listDifferentUtilityPotentials) {
+		TablePotential result;
+		List<TablePotential> reorderedPots;
+
+		if (listDifferentUtilityPotentials == null) {
+			result = null;
+		} else {
+			int numPotentials = listDifferentUtilityPotentials.size();
+			if (numPotentials == 0) {
+				result = null;
+			} else {
+				TablePotential potFirst = listDifferentUtilityPotentials.get(0);
+				List<Variable> variablesFirst = potFirst.getVariables();
+				reorderedPots = new ArrayList<>();
+				reorderedPots.add(potFirst);
+				for (int i = 1; i < listDifferentUtilityPotentials.size(); i++) {
+					reorderedPots.add(DiscretePotentialOperations.reorder(listDifferentUtilityPotentials.get(i), variablesFirst));
+				}
+				int lengthValues = potFirst.values.length;
+				double newValues[] = new double[lengthValues];
+				Intervention newInterventions[] = new Intervention[lengthValues];
+				int numStatesDummyVariable = dummyVariable.getNumStates();
+				for (int i = 0; i < lengthValues; i++) {
+					double[] utilities = new double[numStatesDummyVariable];
+					Intervention[] interventions = new Intervention[numStatesDummyVariable];
+					for (int indexPot = 0; indexPot < reorderedPots.size(); indexPot++) {
+						TablePotential auxPot = reorderedPots.get(indexPot);
+						utilities[indexPot] = auxPot.values[i];
+						interventions[indexPot] = auxPot.interventions[i];
+					}
+					newValues[i] = Tools.max(utilities);
+					newInterventions[i] = Intervention.optimalIntervention(dummyVariable, utilities,
+							interventions);
+				}
+
+				result = new TablePotential(variablesFirst, potFirst.getPotentialRole(), newValues);
+				if (result.getPotentialRole() == PotentialRole.UTILITY) {
+					result.setUtilityVariable(potFirst.getUtilityVariable());
+				}
+			}
+		}
+		return result;
 	}
 
 	/**
@@ -1074,16 +1140,17 @@ public class VariableEliminationDAN extends VariableElimination {
 	 * @param firstChild 
 	 * @return
 	 */
-	private Set<TablePotential> extractDifferentUtilityPotentials(GSDAGNode gsdagNode,
+	private Hashtable<GSDAGNode,TablePotential> extractDifferentUtilityPotentials(GSDAGNode gsdagNode,
 			Set<Potential> commonUtilityPotentials)
 			{
 		
-		Set<TablePotential> differentUtilityRelations = new HashSet<>();
+		Hashtable<GSDAGNode,TablePotential> differentUtilityRelations = new Hashtable<>();
 		
 		for (SkeletonNode child:gsdagNode.children)
 		{
+			GSDAGNode gsdagNodeChild = (GSDAGNode)child;
 			List<Potential> auxElemDiffPot = new ArrayList<Potential>(); 
-			Set<Potential> childPotentials = ((GSDAGNode)child).getUtilityPotentials();
+			Set<Potential> childPotentials = gsdagNodeChild.getUtilityPotentials();
 			auxElemDiffPot.addAll(childPotentials);
 			auxElemDiffPot.removeAll(commonUtilityPotentials);
 			List<TablePotential> auxElemDiffTablePot = new ArrayList<TablePotential>();
@@ -1091,7 +1158,7 @@ public class VariableEliminationDAN extends VariableElimination {
 			{
 				auxElemDiffTablePot.add((TablePotential) pot);
 			}
-			differentUtilityRelations.add(DiscretePotentialOperations.sum(auxElemDiffTablePot));
+			differentUtilityRelations.put(gsdagNodeChild,DiscretePotentialOperations.sum(auxElemDiffTablePot));
 		}
 		return differentUtilityRelations;
 	}
