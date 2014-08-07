@@ -1119,7 +1119,10 @@ public class VariableElimination extends InferenceAlgorithm {
 	@Override
 	public Intervention getOptimalStrategy() throws IncompatibleEvidenceException,
 	UnexpectedInferenceException {
+		Intervention optimalInterv;
 		resolveNetworkIfPreResolutionState(InferencePurpose.STRATEGY_AND_MEU);
-		return globalUtility.interventions[0];
+		Intervention[] interventions = globalUtility.interventions;
+		optimalInterv = (interventions!=null)?interventions[0]:null;
+		return optimalInterv;
 	}
 }
