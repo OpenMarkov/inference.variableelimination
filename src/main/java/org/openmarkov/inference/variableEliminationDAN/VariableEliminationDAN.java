@@ -11,7 +11,6 @@ package org.openmarkov.inference.variableEliminationDAN;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Hashtable;
 import java.util.Iterator;
@@ -30,6 +29,7 @@ import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.exception.WrongCriterionException;
 import org.openmarkov.core.exception.WrongGraphStructureException;
+import org.openmarkov.core.inference.annotation.InferenceAnnotation;
 import org.openmarkov.core.model.graph.Link;
 import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.MarkovDecisionNetwork;
@@ -45,8 +45,10 @@ import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
+import org.openmarkov.core.model.network.type.DecisionAnalysisNetworkType;
 import org.openmarkov.inference.variableElimination.VariableElimination;
 
+@InferenceAnnotation(name = "VariableEliminationDAN")
 public class VariableEliminationDAN extends VariableElimination {
 	
 	
@@ -58,7 +60,12 @@ public class VariableEliminationDAN extends VariableElimination {
 
 	private static double MINUS_INFINITY = -100000000;
 
-
+	public static void checkEvaluability(ProbNet probNet) throws NotEvaluableNetworkException {
+		if(!(probNet.getNetworkType() instanceof DecisionAnalysisNetworkType))
+		{
+			throw new NotEvaluableNetworkException("VariableEliminationDAN can only evaluate decision analysis networks");
+		}
+	}
 
 	/**
 	 * @param probNet
@@ -1188,6 +1195,15 @@ public class VariableEliminationDAN extends VariableElimination {
 		}			
 		return intersection;		
 	}
-
+	
+	public boolean isEvaluable(ProbNet probNet) {
+		boolean evaluable = true;
+		try {
+			checkEvaluability(probNet);
+		} catch (NotEvaluableNetworkException e) {
+			evaluable = false;
+		}
+		return evaluable;
+	}
 
 }
