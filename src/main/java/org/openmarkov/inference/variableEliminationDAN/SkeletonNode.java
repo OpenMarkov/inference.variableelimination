@@ -49,7 +49,7 @@ class SkeletonNode {
 	Set<Node> nodes;
 	Set<SkeletonNode> children;
 	Set<Node> futureMinusNodes;
-	private Set<SkeletonNode> parents;
+	Set<SkeletonNode> parents;
 	//private int distanceToSink;
 	
 	/*public int getDistanceToSink() {

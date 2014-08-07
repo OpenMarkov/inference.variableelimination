@@ -39,6 +39,7 @@ import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.ProbNetOperations;
 import org.openmarkov.core.model.network.State;
 import org.openmarkov.core.model.network.Variable;
+import org.openmarkov.core.model.network.VariableType;
 import org.openmarkov.core.model.network.modelUncertainty.Tools;
 import org.openmarkov.core.model.network.potential.Intervention;
 import org.openmarkov.core.model.network.potential.Potential;
@@ -1077,10 +1078,11 @@ public class VariableEliminationDAN extends VariableElimination {
 				int i = 0;
 				for (GSDAGNode auxgsdagNode:differentUtilityPotentials.keySet()){
 					listDifferentUtilityPotentials.add(differentUtilityPotentials.get(auxgsdagNode));
-					statesDummyVariable[i]= new State(auxgsdagNode.toStringNodes());
+					statesDummyVariable[i]= new State(auxgsdagNode.getStrNodes());
 					i = i + 1;
 				}
 				Variable dummyVariable = new Variable("OD");
+				dummyVariable.setVariableType(VariableType.FINITE_STATES);
 				dummyVariable.setStates(statesDummyVariable);
 				TablePotential maximum = maximize(dummyVariable,listDifferentUtilityPotentials);
 				mdnResult.removePotentials(differentUtilityPotentials.values());
@@ -1125,7 +1127,8 @@ public class VariableEliminationDAN extends VariableElimination {
 					for (int indexPot = 0; indexPot < reorderedPots.size(); indexPot++) {
 						TablePotential auxPot = reorderedPots.get(indexPot);
 						utilities[indexPot] = auxPot.values[i];
-						interventions[indexPot] = auxPot.interventions[i];
+						Intervention[] auxInterventions = auxPot.interventions;
+						interventions[indexPot] = (auxInterventions!=null)?auxInterventions[i]:null;
 					}
 					newValues[i] = Tools.max(utilities);
 					newInterventions[i] = Intervention.optimalIntervention(dummyVariable, utilities,
@@ -1133,6 +1136,7 @@ public class VariableEliminationDAN extends VariableElimination {
 				}
 
 				result = new TablePotential(variablesFirst, potFirst.getPotentialRole(), newValues);
+				result.interventions = newInterventions;
 				if (result.getPotentialRole() == PotentialRole.UTILITY) {
 					result.setUtilityVariable(potFirst.getUtilityVariable());
 				}

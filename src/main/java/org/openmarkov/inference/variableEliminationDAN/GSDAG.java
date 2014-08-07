@@ -3,11 +3,8 @@ package org.openmarkov.inference.variableEliminationDAN;
 import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.List;
-import java.util.PriorityQueue;
 import java.util.Queue;
 import java.util.Set;
-
-import org.openmarkov.core.exception.NodeNotFoundException;
 import org.openmarkov.core.exception.NodeNotFoundException;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.ProbNetOperations;
@@ -19,13 +16,34 @@ public class GSDAG extends Skeleton{
 	public GSDAG(ProbNet probNet) throws NodeNotFoundException, NodeNotFoundException {
 		super(probNet);
 		
-		//SkeletonTest.saveToFile(this.toStringForGraphviz(),"/home/manolo/skeleton.dot");
-		
 		convertSkeletonNodesToGSDAGNodes();
 		
 		addChanceVariablesToGSDAG();
 		
-		//SkeletonTest.saveToFile(this.toStringForGraphviz(),"/home/manolo/gsdag.dot");
+		groupConsecutiveEqualTypeNodes();
+	}
+
+	private void groupConsecutiveEqualTypeNodes() {
+		Set<SkeletonNode> nodes = this.getNodes();
+		
+		for (SkeletonNode node:nodes){
+			GSDAGNode gsNode = (GSDAGNode)node;
+			if (node.getChildren().size()==1){
+				GSDAGNode gsChild = (GSDAGNode) gsNode.children.iterator().next();
+				if ((gsNode.type == gsChild.type)&&(gsChild.parents.size()==1)){
+					gsNode.nodes.addAll(gsChild.getNodes());
+					gsNode.futureMinusNodes.removeAll(gsChild.getNodes());
+					Set<SkeletonNode> childrenGSChild = new HashSet<>();
+					childrenGSChild.addAll(gsChild.getChildren());
+					for (SkeletonNode auxChild: childrenGSChild){
+						this.removeLink(gsChild, auxChild);
+						this.createLink(gsNode, auxChild);
+					}
+					this.removeLink(gsNode, gsChild);
+					
+				}
+			}
+		}
 	}
 
 	/**
