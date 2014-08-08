@@ -1,7 +1,7 @@
 package org.openmarkov.inference.variableElimination.action;
 
 import java.util.ArrayList;
-import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -14,7 +14,6 @@ import org.openmarkov.core.action.RemovePotentialEdit;
 import org.openmarkov.core.action.UsesVariable;
 import org.openmarkov.core.exception.DivideByZeroException;
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
-import org.openmarkov.core.exception.PotentialOperationException;
 import org.openmarkov.core.model.network.MarkovDecisionNetwork;
 import org.openmarkov.core.model.network.Node;
 import org.openmarkov.core.model.network.NodeType;
@@ -23,11 +22,9 @@ import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
-import org.openmarkov.core.model.network.potential.operation.PotentialOperations;
 import org.openmarkov.inference.variableElimination.VariableElimination;
 import org.openmarkov.inference.variableElimination.VariableElimination.InferencePurpose;
 import org.openmarkov.inference.variableElimination.VariableElimination.InferenceState;
-import org.openmarkov.inference.variableElimination.action.CRemoveNodeVEEdit.PotentialsAfterElimination;
 
 @SuppressWarnings("serial")
 public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVariable {
@@ -70,7 +67,6 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
     class PotentialsAfterElimination {
         private TablePotential probabilityPotential;
         private TablePotential utilityPotential;
-        private TablePotential policy;
 
         public TablePotential getProbabilityPotential() {
             return probabilityPotential;
@@ -348,6 +344,12 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
         	policy = auxPolicy;
         }
         
+        
+        Set<TablePotential> unityPotentials = findUnityPotentials(outputProbPotentials);
+        for (TablePotential unity:unityPotentials){
+        	outputProbPotentials.remove(unity);
+        }
+        
         newProbPotential = calculateNewPotentialAfterMarginalize(outputProbPotentials);
         newPotentials.setProbabilityPotential(newProbPotential);
                 
@@ -356,7 +358,27 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
         return newPotentials;
 	}
     
-    /**
+    private Set<TablePotential> findUnityPotentials(List<TablePotential> outputProbPotentials) {
+
+    	Set<TablePotential> unity = new HashSet<>();
+    	boolean found = false;
+    	
+    	for (int i=0;i<outputProbPotentials.size()&&!found;i++){
+    		TablePotential auxPot = outputProbPotentials.get(i);
+    		double []values = auxPot.values;
+    		boolean isUnity = true;
+    		for (int j=0;(j<values.length)&&isUnity;j++){
+    			isUnity = values[j]==1.0;
+    		}
+    		if (isUnity){
+    			unity.add(auxPot);
+    		}
+    		
+    	}
+    	return unity;
+    }
+
+	/**
  * @param outputProbPotentials
  * @return
  */

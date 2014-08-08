@@ -390,7 +390,7 @@ public class VariableEliminationDAN extends VariableElimination {
 		return newParentVariable;
 	}
 	
-	private static boolean hasAParentWithoutDummyState(Node origNode,
+	/*private static boolean hasAParentWithoutDummyState(Node origNode,
 			Map<Variable, State> dummyStates, ProbNet newNet) throws NodeNotFoundException {
 		boolean hasAParentWithoutDummyState = false;
 		// It requires dummy if all parents have dummy state
@@ -400,7 +400,7 @@ public class VariableEliminationDAN extends VariableElimination {
 			hasAParentWithoutDummyState = !dummyStates.containsKey(newParentVariable);
 		}
 		return hasAParentWithoutDummyState;
-	}
+	}*/
 
 	/**
 	 * @param values
@@ -428,14 +428,14 @@ public class VariableEliminationDAN extends VariableElimination {
 	
 	
 	
-	private boolean isMaximumGreaterThanOne(double [] x){
+	/*private boolean isMaximumGreaterThanOne(double [] x){
 		boolean isGreater = false;
 		
 		for (int i=0;i<x.length&&!isGreater;i++){
 			isGreater = x[i]>1.0;
 		}
 		return isGreater;
-	}
+	}*/
 	
 	/**
 	 * @param values
@@ -731,13 +731,13 @@ public class VariableEliminationDAN extends VariableElimination {
 				var.getStates()[conf[newVariables.indexOf(var)]]==dummyStates.get(var.getName());
 	}
 				
-		/**
+	/*	*//**
 		 * @param newVariable 
 		 * @param newVariables
 		 * @param dummyStates
 		 * @param conf
 		 * @return
-		 */
+		 *//*
 		private static boolean everyParentIsTakingDummyValue(
 				Variable newVariable, List<Variable> newVariables, Map<String, State> dummyStates,
 				int[] conf) {
@@ -751,7 +751,7 @@ public class VariableEliminationDAN extends VariableElimination {
 			}
 			return everyTakingDummy;
 		}				
-
+*/
 	/**
 	 * @param requiresDenerateTable 
 	 * @param origVariable 
@@ -801,9 +801,8 @@ public class VariableEliminationDAN extends VariableElimination {
 		String candidateName = prefixCandidateName;
 		int i = 0;
 		while (!isValidName){
-			int indexCandidateName;
 			try {
-				indexCandidateName = variable.getStateIndex(candidateName);
+				variable.getStateIndex(candidateName);
 			} catch (InvalidStateException e) {
 				isValidName = true;
 			}
@@ -852,47 +851,47 @@ public class VariableEliminationDAN extends VariableElimination {
 		 * TablePotential with the variables in the same order than the original one.
 		 * We assume the dummy state will be the last one in variableB.
 		 */
-		private static double[] degenerateProbOrUtilityPotential(Set<State> statesTotalRestriction,TablePotential oldPotential,Variable variableA, Variable variableB, State[] newStatesB){
-			
-			List<Variable> newVariables = new ArrayList<>();
-			
-			Variable newVariableB = new Variable(variableB.getName(),newStatesB);
-			
-			List<Variable> oldVariables = oldPotential.getVariables();
-			
-			for (Variable var:oldVariables){
-					newVariables.add((var!=variableB)?var:newVariableB);
-			}
-			
-			Set<Integer> indexesStatesTotalRestriction=new HashSet<>();
-			
-			for (State state:statesTotalRestriction){
-				indexesStatesTotalRestriction.add(variableA.getStateIndex(state));
-			}		
-				
-			TablePotential newPotential = new TablePotential(newVariables, oldPotential.getPotentialRole());
-			int indexDummyState = newStatesB.length-1;
-			
-			int numConfigurations = newPotential.getTableSize();
-			double [] oldValues = oldPotential.values;
-			double [] newValues = new double[numConfigurations];
-			int indexVariableA = oldVariables.indexOf(variableA);
-			int indexVariableB = oldVariables.indexOf(variableB);
-			for (int i=0;i<numConfigurations;i++){
-				double auxNewValue;
-				int [] conf = newPotential.getConfiguration(i);
-				boolean valueBIsDummy = conf[indexVariableB]==indexDummyState;
-				if (indexesStatesTotalRestriction.contains(conf[indexVariableA])){
-					auxNewValue = valueBIsDummy?1.0:0.0;
-				}
-				else{
-					auxNewValue =  valueBIsDummy?0.0:oldValues[oldPotential.getPosition(conf)];
-				}
-				newValues[i] = auxNewValue;
-			}
-				
-			return newValues;
+/*	private static double[] degenerateProbOrUtilityPotential(Set<State> statesTotalRestriction,
+			TablePotential oldPotential, Variable variableA, Variable variableB, State[] newStatesB) {
+
+		List<Variable> newVariables = new ArrayList<>();
+
+		Variable newVariableB = new Variable(variableB.getName(), newStatesB);
+
+		List<Variable> oldVariables = oldPotential.getVariables();
+
+		for (Variable var : oldVariables) {
+			newVariables.add((var != variableB) ? var : newVariableB);
 		}
+
+		Set<Integer> indexesStatesTotalRestriction = new HashSet<>();
+
+		for (State state : statesTotalRestriction) {
+			indexesStatesTotalRestriction.add(variableA.getStateIndex(state));
+		}
+
+		TablePotential newPotential = new TablePotential(newVariables, oldPotential.getPotentialRole());
+		int indexDummyState = newStatesB.length - 1;
+
+		int numConfigurations = newPotential.getTableSize();
+		double[] oldValues = oldPotential.values;
+		double[] newValues = new double[numConfigurations];
+		int indexVariableA = oldVariables.indexOf(variableA);
+		int indexVariableB = oldVariables.indexOf(variableB);
+		for (int i = 0; i < numConfigurations; i++) {
+			double auxNewValue;
+			int[] conf = newPotential.getConfiguration(i);
+			boolean valueBIsDummy = conf[indexVariableB] == indexDummyState;
+			if (indexesStatesTotalRestriction.contains(conf[indexVariableA])) {
+				auxNewValue = valueBIsDummy ? 1.0 : 0.0;
+			} else {
+				auxNewValue = valueBIsDummy ? 0.0 : oldValues[oldPotential.getPosition(conf)];
+			}
+			newValues[i] = auxNewValue;
+		}
+
+		return newValues;
+	}*/
 
 	@Override
 	protected ProbNet constructCooperPolicyNetwork(ProbNet network, InferencePurpose purpose,
@@ -957,14 +956,16 @@ public class VariableEliminationDAN extends VariableElimination {
 			List<Variable> queryVariables, EvidenceCase evidence, Queue<GSDAGNode> toProcess)
 			throws UnexpectedInferenceException, IncompatibleEvidenceException {
 		
-		
 		switch (gsdagNode.type) {
 		case BRANCH:
-			boolean areAllChildrenEvaluated = gsdagNode.areAllChildrenEvaluated();
-			if (areAllChildrenEvaluated){
-				combineResultPotentialsFromChildren(gsdagNode);
+			
+			if (!gsdagNode.isEvaluated){
+				if (gsdagNode.areAllChildrenEvaluated()){
+					combineResultPotentialsFromChildren(gsdagNode);
+					gsdagNode.setEvaluated(true);
+				}
 			}
-			gsdagNode.setEvaluated(areAllChildrenEvaluated);
+			
 			break;
 		case CHANCE:
 		case DECISION:
@@ -1016,7 +1017,7 @@ public class VariableEliminationDAN extends VariableElimination {
 	}
 	
 	
-	private boolean hasAUtilityPotentialWithNullVariable(MarkovDecisionNetwork mdn){
+	/*private boolean hasAUtilityPotentialWithNullVariable(MarkovDecisionNetwork mdn){
 		List<Potential> potentials = mdn.getPotentialsByRole(PotentialRole.UTILITY);
 		boolean has = false;
 			for (int i=0;i<potentials.size()&&!has;i++){
@@ -1036,7 +1037,7 @@ public class VariableEliminationDAN extends VariableElimination {
 				corrupt = auxPot.getPotentialRole()==PotentialRole.CONDITIONAL_PROBABILITY&&isMaximumGreaterThanOne(auxPot.values);
 			}
 		return corrupt;
-	}
+	}*/
 
 	/**
 	 * @param gsdagNode
@@ -1131,8 +1132,12 @@ public class VariableEliminationDAN extends VariableElimination {
 						interventions[indexPot] = (auxInterventions!=null)?auxInterventions[i]:null;
 					}
 					newValues[i] = Tools.max(utilities);
-					newInterventions[i] = Intervention.optimalIntervention(dummyVariable, utilities,
+					Intervention auxIntervention = Intervention.optimalIntervention(dummyVariable, utilities,
 							interventions);
+					if (auxIntervention.hasCycle()){
+						System.out.println("Intervention has a cycle");
+					}
+					newInterventions[i] = auxIntervention;
 				}
 
 				result = new TablePotential(variablesFirst, potFirst.getPotentialRole(), newValues);
@@ -1169,7 +1174,8 @@ public class VariableEliminationDAN extends VariableElimination {
 			{
 				auxElemDiffTablePot.add((TablePotential) pot);
 			}
-			differentUtilityRelations.put(gsdagNodeChild,DiscretePotentialOperations.sum(auxElemDiffTablePot));
+			TablePotential sumPot = DiscretePotentialOperations.sum(auxElemDiffTablePot);
+			differentUtilityRelations.put(gsdagNodeChild,sumPot);
 		}
 		return differentUtilityRelations;
 	}

@@ -71,9 +71,18 @@ public class Skeleton {
 	public class OutputElementFindParents {
 		Set<Node> releasedDescendants;
 		
+		Set<Node> decisions;
+		
 		public OutputElementFindParents(Node dec, Set<Node> obsDescReleasedDec) {
 			decisions = new HashSet<Node>();
 			decisions.add(dec);
+			releasedDescendants = obsDescReleasedDec;
+			
+		}
+		
+		public OutputElementFindParents(Set<Node> decs, Set<Node> obsDescReleasedDec) {
+			decisions = new HashSet<Node>();
+			decisions.addAll(decs);
 			releasedDescendants = obsDescReleasedDec;
 			
 		}
@@ -82,7 +91,7 @@ public class Skeleton {
 			return releasedDescendants;
 		}
 
-		Set<Node> decisions;
+		
 	}
 	
 	public Skeleton(ProbNet probNet, PartialOrderDAN order) throws NodeNotFoundException, NodeNotFoundException {
@@ -316,7 +325,7 @@ private void groupNodesSameFuture(Queue<SkeletonNode> skNodesToProcess,
 	
 	
 	private Set<OutputElementFindParents> findParents(SkeletonNode node, ProbNet probNet) {
-		HashMap<Node,Set<Node>> obsDescReleased;
+		HashMap<Set<Node>,Set<Node>> obsDescReleased;
 		
 		obsDescReleased = new HashMap<>();
 		
@@ -327,50 +336,63 @@ private void groupNodesSameFuture(Queue<SkeletonNode> skNodesToProcess,
 		{ 
 			Set<Node> auxObsDescReleased = getObservableDescendants(dec);
 			auxObsDescReleased.removeAll(futureNode);
-			obsDescReleased.put(dec, auxObsDescReleased);
+			Set<Node> auxKeyDec = new HashSet<>();
+			auxKeyDec.add(dec);
+			obsDescReleased.put(auxKeyDec, auxObsDescReleased);
 		}
 		
 		//Remove keys whose released variables are a superset of the corresponding to another key
-		ArrayList<Node> keysToRemove = new ArrayList<Node>();
-		for (Node dec1:obsDescReleased.keySet()){
-			boolean ToRemoveKeyDec1 = false;
-			Set<Node> obsDescReleasedDec1 = obsDescReleased.get(dec1);
-			int obsDescReleasedDec1Size = obsDescReleasedDec1.size();
-			for (Node dec2:obsDescReleased.keySet()){
-				if ((dec1!=dec2)&&(!ToRemoveKeyDec1)){
-					Set<Node> obsDescReleasedDec2 = obsDescReleased.get(dec2);
-					ToRemoveKeyDec1 = (obsDescReleasedDec1.containsAll(obsDescReleasedDec2))
-							&&(obsDescReleasedDec2.size()<obsDescReleasedDec1Size);
+		boolean changesInKeys = false;
+		do {
+			List<Set<Node>> listObsDescReleased = new ArrayList<>();
+			listObsDescReleased.addAll(obsDescReleased.keySet());
+			changesInKeys = false;
+			for (int i = 0; i < listObsDescReleased.size() && !changesInKeys; i++) {
+				Set<Node> dec1 = listObsDescReleased.get(i);
+				boolean ToRemoveKeyDec1 = false;
+				Set<Node> obsDescReleasedDec1 = obsDescReleased.get(dec1);
+				int obsDescReleasedDec1Size = obsDescReleasedDec1.size();
+				boolean jointDec1Dec2 = false;
+				Set<Node> decToJoin = null;
+				for (int j = 0; (j < listObsDescReleased.size()) && !ToRemoveKeyDec1 && !jointDec1Dec2; j++) {
+					Set<Node> dec2 = listObsDescReleased.get(j);
+					if (i != j) {
+						Set<Node> obsDescReleasedDec2 = obsDescReleased.get(dec2);
+						if (obsDescReleasedDec1.containsAll(obsDescReleasedDec2)) {
+							changesInKeys = true;
+							if (obsDescReleasedDec2.size() < obsDescReleasedDec1Size) {
+								//Remove the key dec1 as candidate to be placed
+								ToRemoveKeyDec1 = true;
+							} else {
+								//Joint both nodes
+								jointDec1Dec2 = true;
+								decToJoin = dec2;
+							}
+						}
+					}
+				}
+				if (ToRemoveKeyDec1) {
+					obsDescReleased.remove(dec1);
+				}
+				if (jointDec1Dec2) {
+					Set<Node> newDec = new HashSet<>();
+					Set<Node> newObsDescReleased;
+					newDec.addAll(dec1);
+					newDec.addAll(decToJoin);
+					newObsDescReleased = obsDescReleased.get(dec1);
+					obsDescReleased.remove(dec1);
+					obsDescReleased.remove(decToJoin);
+					obsDescReleased.put(newDec, newObsDescReleased);
 				}
 			}
-			if (ToRemoveKeyDec1)
-			{
-				keysToRemove.add(dec1);
-			}
-		}
-		for (Node dec:keysToRemove)
-		{
-			obsDescReleased.remove(dec);
-		}
+		} while (changesInKeys);
 		
 		//Leave just one key when repeated observable descendant sets
 		Set<OutputElementFindParents> output = new HashSet<OutputElementFindParents>();
-		for (Node dec:obsDescReleased.keySet()){
+		for (Set<Node> dec:obsDescReleased.keySet()){
 			Set<Node> obsDescReleasedDec = obsDescReleased.get(dec);
-			boolean isEqualToExisting = false;
-			Iterator<OutputElementFindParents> iterOutput = output.iterator();
-			while (iterOutput.hasNext()&&!isEqualToExisting)
-			{
-				OutputElementFindParents auxOutput = iterOutput.next();
-				Set<Node> auxReleasedDec = auxOutput.getReleasedDescendants();
-				if (auxReleasedDec.equals(obsDescReleasedDec))
-				{
-					auxOutput.decisions.add(dec);
-				}
-			}
-			if (!isEqualToExisting){
-				output.add(new OutputElementFindParents(dec,obsDescReleasedDec));
-			}
+			output.add(new OutputElementFindParents(dec,obsDescReleasedDec));
+			
 		}
 		return output;
 			

@@ -19,33 +19,9 @@ public class GSDAG extends Skeleton{
 		convertSkeletonNodesToGSDAGNodes();
 		
 		addChanceVariablesToGSDAG();
-		
-		groupConsecutiveEqualTypeNodes();
 	}
 
-	private void groupConsecutiveEqualTypeNodes() {
-		Set<SkeletonNode> nodes = this.getNodes();
-		
-		for (SkeletonNode node:nodes){
-			GSDAGNode gsNode = (GSDAGNode)node;
-			if (node.getChildren().size()==1){
-				GSDAGNode gsChild = (GSDAGNode) gsNode.children.iterator().next();
-				if ((gsNode.type == gsChild.type)&&(gsChild.parents.size()==1)){
-					gsNode.nodes.addAll(gsChild.getNodes());
-					gsNode.futureMinusNodes.removeAll(gsChild.getNodes());
-					Set<SkeletonNode> childrenGSChild = new HashSet<>();
-					childrenGSChild.addAll(gsChild.getChildren());
-					for (SkeletonNode auxChild: childrenGSChild){
-						this.removeLink(gsChild, auxChild);
-						this.createLink(gsNode, auxChild);
-					}
-					this.removeLink(gsNode, gsChild);
-					
-				}
-			}
-		}
-	}
-
+	
 	/**
 	 * 
 	 */
