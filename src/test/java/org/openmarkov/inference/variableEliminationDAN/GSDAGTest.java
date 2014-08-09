@@ -47,8 +47,6 @@ public class GSDAGTest {
 		Set<ProbNet> dans;
 		GSDAG auxGSDAG = null;
 		
-		InferenceAlgorithmDANTest danTests = new InferenceAlgorithmDANTest() ;
-		
 		dans = new HashSet<>();
 		try {
 			dans.add(DANFactory.buildDatingDAN());

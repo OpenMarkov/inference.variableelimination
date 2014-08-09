@@ -114,6 +114,13 @@ public class VariableElimination extends InferenceAlgorithm {
 	 * when this property has not been initialized
 	 */
 	private List<PNConstraint> additionalConstraints;
+	
+
+	
+	/**
+	 * It indicates if it is allowed to use coalescence in the Interventions obtained from the evaluation
+	 */
+	protected boolean useCoalescedInterventions;
 
 	/**
 	 * @return A new <code>ArrayList</code> of <code>PNConstraint</code>.
@@ -198,6 +205,7 @@ public class VariableElimination extends InferenceAlgorithm {
 		initializeEvidences();
 		setInferenceStateAndInitializeStructures(InferenceState.PRERESOLUTION);
 		setConditioningVariables(new ArrayList<Variable>());
+		useCoalescedInterventions = false;
 		setHeuristicFactory(new HeuristicFactory() {
 			@Override
 			public EliminationHeuristic getHeuristic(ProbNet probNet, List<List<Variable>> variables) {
@@ -750,10 +758,10 @@ public class VariableElimination extends InferenceAlgorithm {
 		CRemoveNodeVEEdit edit = null;
 		if (nodeType == NodeType.CHANCE) {
 			edit = new CRemoveChanceNodeVEEdit(markovNetworkInference, purpose,
-					variableToDelete, isLastVariable, inferenceState);
+					variableToDelete, isLastVariable, inferenceState,useCoalescedInterventions,this);
 		} else if (nodeType == NodeType.DECISION) {
 			edit = new CRemoveDecisionNodeVEEdit(markovNetworkInference, 
-					purpose, variableToDelete, isLastVariable, inferenceState);
+					purpose, variableToDelete, isLastVariable, inferenceState,useCoalescedInterventions,this);
 		}
 
 		try {

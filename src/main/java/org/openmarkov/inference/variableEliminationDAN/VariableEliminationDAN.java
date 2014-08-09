@@ -11,6 +11,7 @@ package org.openmarkov.inference.variableEliminationDAN;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.Hashtable;
 import java.util.Iterator;
@@ -46,6 +47,7 @@ import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
+import org.openmarkov.core.model.network.potential.sdag.CoalescedIntervention;
 import org.openmarkov.core.model.network.type.DecisionAnalysisNetworkType;
 import org.openmarkov.inference.variableElimination.VariableElimination;
 
@@ -88,6 +90,8 @@ public class VariableEliminationDAN extends VariableElimination {
 		} catch (NodeNotFoundException e) {
 			e.printStackTrace();
 		}
+		
+		useCoalescedInterventions = true;
 		
 		//SkeletonTest.saveToFile(gsdag.toStringForGraphviz(),"/home/manolo/gsdag.dot");
 		
@@ -1132,8 +1136,8 @@ public class VariableEliminationDAN extends VariableElimination {
 						interventions[indexPot] = (auxInterventions!=null)?auxInterventions[i]:null;
 					}
 					newValues[i] = Tools.max(utilities);
-					Intervention auxIntervention = Intervention.optimalIntervention(dummyVariable, utilities,
-							interventions);
+					Intervention auxIntervention = CoalescedIntervention.optimalIntervention(dummyVariable, utilities,
+							interventions,true);
 					if (auxIntervention.hasCycle()){
 						System.out.println("Intervention has a cycle");
 					}
@@ -1174,7 +1178,7 @@ public class VariableEliminationDAN extends VariableElimination {
 			{
 				auxElemDiffTablePot.add((TablePotential) pot);
 			}
-			TablePotential sumPot = DiscretePotentialOperations.sum(auxElemDiffTablePot);
+			TablePotential sumPot = DiscretePotentialOperations.sum(auxElemDiffTablePot,true);
 			differentUtilityRelations.put(gsdagNodeChild,sumPot);
 		}
 		return differentUtilityRelations;
@@ -1214,6 +1218,37 @@ public class VariableEliminationDAN extends VariableElimination {
 			evaluable = false;
 		}
 		return evaluable;
+	}
+
+	public List<? extends Potential> orderPotentialsByPartialOrder(
+			List<? extends Potential> utilityPotentialsVariable) {
+		List<TablePotential> newList = new ArrayList<>();
+		Set<TablePotential> inputPotentials = new HashSet<>();
+		
+		for (Potential auxPot:utilityPotentialsVariable){
+			inputPotentials.add((TablePotential) auxPot);
+		}
+		
+		Set<TablePotential> withoutInterv = new HashSet<>();
+		//Remove from inputPotentials the potentials without Interventions
+		for (TablePotential auxPot: inputPotentials){
+			if (!withInterventions(auxPot)){
+				withoutInterv.add(auxPot);
+			}
+		}
+		
+		inputPotentials.removeAll(withoutInterv);
+		newList.addAll(withoutInterv);
+		
+		//TODO Order the rest of potentials by following a path from the current gsdag node to the sink
+		//TODO This code should be moved to other part where the current gs-dag node can be accessed
+		newList.addAll(inputPotentials);
+		return newList;
+	}
+
+	private static boolean withInterventions(TablePotential auxPot) {
+		Intervention[] auxInterv = auxPot.interventions;
+		return auxInterv != null && auxInterv.length > 0 && auxInterv[0]!=null; 
 	}
 
 }
