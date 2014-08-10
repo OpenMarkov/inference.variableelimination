@@ -30,6 +30,7 @@ import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.exception.WrongCriterionException;
 import org.openmarkov.core.exception.WrongGraphStructureException;
+import org.openmarkov.core.inference.BasicOperations;
 import org.openmarkov.core.inference.annotation.InferenceAnnotation;
 import org.openmarkov.core.model.graph.Link;
 import org.openmarkov.core.model.network.EvidenceCase;
@@ -47,9 +48,10 @@ import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
-import org.openmarkov.core.model.network.potential.sdag.CoalescedIntervention;
+import org.openmarkov.core.model.network.potential.sdag.SDAGIntervention;
 import org.openmarkov.core.model.network.type.DecisionAnalysisNetworkType;
 import org.openmarkov.inference.variableElimination.VariableElimination;
+import org.openmarkov.inference.variableEliminationDAN.GSDAGNode.GSDAGNodeType;
 
 @InferenceAnnotation(name = "VariableEliminationDAN")
 public class VariableEliminationDAN extends VariableElimination {
@@ -83,7 +85,7 @@ public class VariableEliminationDAN extends VariableElimination {
 			throws NotEvaluableNetworkException, NonProjectablePotentialException, WrongCriterionException, IncompatibleEvidenceException, NodeNotFoundException {
 		//super(probNet);
 		
-		super(symmetrizeNetwork(probNet));
+		super(symmetrizeNetwork(BasicOperations.removeSuperValueNodes(probNet, null, false, true,null)));
 	
 		try {
 			gsdag = new GSDAG(this.probNet);
@@ -1000,8 +1002,9 @@ public class VariableEliminationDAN extends VariableElimination {
 			//newQueryVariables = potentials.getChanceAndDecisionVariables();
 			//newQueryVariables.removeAll(variablesToEliminate);
 			boolean isLastElimOfChanceOrDecision = isLastElimOfChanceOrDecisions(gsdagNode);
+			List<Variable> decisionsUntilEnd = getDecisionsUntilEnd(gsdagNode);
 			TablePotential posteriorUtility = performVariableEliminationScheme(purpose, queryVariables, evidence,
-				conditioningVariables, variablesToEliminate, potentials, isLastElimOfChanceOrDecision);
+				conditioningVariables, variablesToEliminate, potentials, isLastElimOfChanceOrDecision,decisionsUntilEnd);
 			
 			//if (posteriorUtility!=null){
 				//potentials.addPotential(posteriorUtility);
@@ -1042,6 +1045,21 @@ public class VariableEliminationDAN extends VariableElimination {
 			}
 		return corrupt;
 	}*/
+
+	private List<Variable> getDecisionsUntilEnd(GSDAGNode gsdagNode) {
+		List<Variable> decsUntilEnd = new ArrayList<>();
+		
+		GSDAGNode nodeToProcess = gsdagNode;
+		while (nodeToProcess != this.gsdag.sink){
+			if (nodeToProcess.type == GSDAGNodeType.DECISION){
+				for (Node auxNode:nodeToProcess.nodes){
+					decsUntilEnd.add(auxNode.getVariable());
+				}
+			}
+			nodeToProcess = (GSDAGNode) nodeToProcess.children.iterator().next();
+		}
+		return decsUntilEnd;
+	}
 
 	/**
 	 * @param gsdagNode
@@ -1097,6 +1115,65 @@ public class VariableEliminationDAN extends VariableElimination {
 		gsdagNode.setPotentials(mdnResult);
 	}
 	
+	 public static List<TablePotential> orderPotentialsByPartialOrder(
+				List<TablePotential> utilityPotentialsVariable,List<Variable> decisionsUntilEnd) {
+				List<TablePotential> newList = new ArrayList<>();
+				Set<TablePotential> inputPotentials = new HashSet<>();
+				
+				for (Potential auxPot:utilityPotentialsVariable){
+					inputPotentials.add((TablePotential) auxPot);
+				}
+				
+				Set<TablePotential> withoutInterv = new HashSet<>();
+				//Remove from inputPotentials the potentials without Interventions
+				for (TablePotential auxPot: inputPotentials){
+					if (!withInterventions(auxPot)){
+						withoutInterv.add(auxPot);
+					}
+				}
+				
+			
+				
+				//TODO Order the rest of potentials by following a path from the current gsdag node to the sink
+				//TODO This code should be moved to other part where the current gs-dag node can be accessed
+				for (Variable dec: decisionsUntilEnd){
+					Set<TablePotential> potsWithDecInIntervention;
+					potsWithDecInIntervention = getPotentialsWithDecisionInIntervention(dec,inputPotentials);
+					inputPotentials.removeAll(potsWithDecInIntervention);
+					newList.addAll(potsWithDecInIntervention);
+				}	
+				
+				inputPotentials.removeAll(withoutInterv);
+				newList.addAll(withoutInterv);
+				
+				newList.addAll(inputPotentials);
+				return newList;
+		
+		}
+	 
+		private static Set<TablePotential> getPotentialsWithDecisionInIntervention(Variable dec,
+				Set<TablePotential> inputPotentials) {
+			Set<TablePotential> potsWithDecInIntervention = new HashSet<>();
+			for (TablePotential auxPot : inputPotentials) {
+				if (hasDecisionInIntervention(dec, auxPot)) {
+					potsWithDecInIntervention.add(auxPot);
+				}
+			}
+			return potsWithDecInIntervention;
+		}
+
+
+	private static boolean hasDecisionInIntervention(Variable dec, TablePotential auxPot) {
+		return withInterventions(auxPot) && auxPot.interventions[0].hasInterventionForDecision(dec);
+	}
+
+
+	private static boolean withInterventions(TablePotential auxPot) {
+		Intervention[] auxInterv = auxPot.interventions;
+		return auxInterv != null && auxInterv.length > 0 && auxInterv[0]!=null; 
+	}
+
+	
 	
 	/**
 	 * @param listDifferentUtilityPotentials
@@ -1136,7 +1213,7 @@ public class VariableEliminationDAN extends VariableElimination {
 						interventions[indexPot] = (auxInterventions!=null)?auxInterventions[i]:null;
 					}
 					newValues[i] = Tools.max(utilities);
-					Intervention auxIntervention = CoalescedIntervention.optimalIntervention(dummyVariable, utilities,
+					Intervention auxIntervention = SDAGIntervention.optimalInterventionTakingOneOptimal(dummyVariable, utilities,
 							interventions,true);
 					if (auxIntervention.hasCycle()){
 						System.out.println("Intervention has a cycle");
@@ -1178,6 +1255,10 @@ public class VariableEliminationDAN extends VariableElimination {
 			{
 				auxElemDiffTablePot.add((TablePotential) pot);
 			}
+			// Order potentials according the partial order in the scenario of the SDAG
+			List<Variable> decisionsUntilEnd = getDecisionsUntilEnd((GSDAGNode) child);
+			auxElemDiffTablePot = orderPotentialsByPartialOrder(auxElemDiffTablePot,decisionsUntilEnd);
+			
 			TablePotential sumPot = DiscretePotentialOperations.sum(auxElemDiffTablePot,true);
 			differentUtilityRelations.put(gsdagNodeChild,sumPot);
 		}
@@ -1220,35 +1301,6 @@ public class VariableEliminationDAN extends VariableElimination {
 		return evaluable;
 	}
 
-	public List<? extends Potential> orderPotentialsByPartialOrder(
-			List<? extends Potential> utilityPotentialsVariable) {
-		List<TablePotential> newList = new ArrayList<>();
-		Set<TablePotential> inputPotentials = new HashSet<>();
-		
-		for (Potential auxPot:utilityPotentialsVariable){
-			inputPotentials.add((TablePotential) auxPot);
-		}
-		
-		Set<TablePotential> withoutInterv = new HashSet<>();
-		//Remove from inputPotentials the potentials without Interventions
-		for (TablePotential auxPot: inputPotentials){
-			if (!withInterventions(auxPot)){
-				withoutInterv.add(auxPot);
-			}
-		}
-		
-		inputPotentials.removeAll(withoutInterv);
-		newList.addAll(withoutInterv);
-		
-		//TODO Order the rest of potentials by following a path from the current gsdag node to the sink
-		//TODO This code should be moved to other part where the current gs-dag node can be accessed
-		newList.addAll(inputPotentials);
-		return newList;
-	}
-
-	private static boolean withInterventions(TablePotential auxPot) {
-		Intervention[] auxInterv = auxPot.interventions;
-		return auxInterv != null && auxInterv.length > 0 && auxInterv[0]!=null; 
-	}
+	
 
 }

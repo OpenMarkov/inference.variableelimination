@@ -18,14 +18,14 @@ import org.openmarkov.inference.variableElimination.VariableElimination.Inferenc
 public class CRemoveDecisionNodeVEEdit extends CRemoveNodeVEEdit {
 
 	public CRemoveDecisionNodeVEEdit(MarkovDecisionNetwork probNet, InferencePurpose purpose, Variable variableToDelete, boolean isLastVariable,
-			InferenceState inferenceState,boolean useCoalescedInterventions, VariableElimination algorithm) {
+			InferenceState inferenceState) {
 		
-		super(probNet, purpose, variableToDelete, isLastVariable, inferenceState,useCoalescedInterventions,algorithm);
+		super(probNet, purpose, variableToDelete, isLastVariable, inferenceState,false,null);
 	}
 
-	public CRemoveDecisionNodeVEEdit(MarkovDecisionNetwork probNet, InferencePurpose purpose, Variable variableToDelete, InferenceState inferenceState,boolean useCoalescedInterventions, VariableElimination algorithm) {
+	public CRemoveDecisionNodeVEEdit(MarkovDecisionNetwork probNet, InferencePurpose purpose, Variable variableToDelete, boolean isLastVariable,InferenceState inferenceState,boolean useCoalescedInterventions, List<Variable> decisionsUntilEnd) {
 		
-		this(probNet, purpose, variableToDelete, false, inferenceState, useCoalescedInterventions,algorithm);
+		super(probNet, purpose, variableToDelete, isLastVariable, inferenceState, useCoalescedInterventions,decisionsUntilEnd);
 	}
 
 /*	@Override

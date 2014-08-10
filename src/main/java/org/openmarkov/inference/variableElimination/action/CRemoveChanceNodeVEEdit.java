@@ -18,17 +18,17 @@ public class CRemoveChanceNodeVEEdit extends CRemoveNodeVEEdit {
 
 	public CRemoveChanceNodeVEEdit(MarkovDecisionNetwork probNet, 
 			InferencePurpose purpose, Variable variableToDelete, boolean isLastVariable,
-			InferenceState inferenceState,boolean useCoalescedInterventions, VariableElimination algorithm) {
+			InferenceState inferenceState) {
 
 		super(probNet, purpose, variableToDelete, isLastVariable,
-				inferenceState,useCoalescedInterventions,algorithm);
+				inferenceState,false,null);
 	}
 	
 	
 
-	public CRemoveChanceNodeVEEdit(MarkovDecisionNetwork probNet, InferencePurpose purpose, Variable variableToDelete, InferenceState inferenceState,boolean useCoalescedInterventions, VariableElimination algorithm) {
+	public CRemoveChanceNodeVEEdit(MarkovDecisionNetwork probNet, InferencePurpose purpose, Variable variableToDelete, boolean isLastVariable, InferenceState inferenceState,boolean useCoalescedInterventions,List<Variable> decisionsUntilEnd) {
 
-		this(probNet, purpose, variableToDelete, false, inferenceState,useCoalescedInterventions, algorithm);
+		super(probNet, purpose, variableToDelete, isLastVariable, inferenceState,useCoalescedInterventions, decisionsUntilEnd);
 	}
 
 	/*@Override

@@ -584,11 +584,21 @@ public class VariableElimination extends InferenceAlgorithm {
 		}
 		return posteriorProbOrUtil;
 	}
+	
+	
+	protected TablePotential performVariableEliminationScheme(InferencePurpose purpose,
+			List<Variable> queryVariables, EvidenceCase evidence, 
+			List<Variable> conditioningVariables, List<Variable> variablesToEliminate,
+			MarkovDecisionNetwork markovNetworkInference,boolean allowToFinishVE) throws IncompatibleEvidenceException{
+		return performVariableEliminationScheme(purpose,queryVariables,evidence,conditioningVariables,
+				variablesToEliminate,markovNetworkInference,allowToFinishVE,null);
+	}
+	
 
 	protected TablePotential performVariableEliminationScheme(InferencePurpose purpose,
 			List<Variable> queryVariables, EvidenceCase evidence, 
 			List<Variable> conditioningVariables, List<Variable> variablesToEliminate,
-			MarkovDecisionNetwork markovNetworkInference,boolean allowToFinishVE)
+			MarkovDecisionNetwork markovNetworkInference,boolean allowToFinishVE, List<Variable> decisionsUntilEnd)
 			throws IncompatibleEvidenceException {
 		TablePotential posteriorUtility = null;
 		EliminationHeuristic heuristic;
@@ -611,7 +621,7 @@ public class VariableElimination extends InferenceAlgorithm {
 		while (variableToDelete != null && numEliminatedVariables < numVariablesToEliminate) {
 			isLastVariable = numVariablesToEliminate - numEliminatedVariables == 1;
 			posteriorUtility = eliminateVariable(variableToDelete, purpose, isLastVariable&&allowToFinishVE,
-					markovNetworkInference);
+					markovNetworkInference,decisionsUntilEnd);
 			++numEliminatedVariables;
 			variableToDelete = heuristic.getVariableToDelete();
 		}
@@ -751,17 +761,17 @@ public class VariableElimination extends InferenceAlgorithm {
 	}
 
 	private TablePotential eliminateVariable(Variable variableToDelete, InferencePurpose purpose,
-			boolean isLastVariable, MarkovDecisionNetwork markovNetworkInference) throws IncompatibleEvidenceException {
+			boolean isLastVariable, MarkovDecisionNetwork markovNetworkInference, List<Variable> decisionsUntilEnd) throws IncompatibleEvidenceException {
 
 		NodeType nodeType = markovNetworkInference.getNode(variableToDelete).getNodeType();
 
 		CRemoveNodeVEEdit edit = null;
 		if (nodeType == NodeType.CHANCE) {
 			edit = new CRemoveChanceNodeVEEdit(markovNetworkInference, purpose,
-					variableToDelete, isLastVariable, inferenceState,useCoalescedInterventions,this);
+					variableToDelete, isLastVariable, inferenceState,useCoalescedInterventions,decisionsUntilEnd);
 		} else if (nodeType == NodeType.DECISION) {
 			edit = new CRemoveDecisionNodeVEEdit(markovNetworkInference, 
-					purpose, variableToDelete, isLastVariable, inferenceState,useCoalescedInterventions,this);
+					purpose, variableToDelete, isLastVariable, inferenceState,useCoalescedInterventions,decisionsUntilEnd);
 		}
 
 		try {
