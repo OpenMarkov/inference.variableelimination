@@ -618,6 +618,9 @@ public class VariableElimination extends InferenceAlgorithm {
 		markovNetworkInference.getPNESupport().addUndoableEditListener(heuristic);
 		int numEliminatedVariables = 0;
 		Variable variableToDelete = heuristic.getVariableToDelete();
+		
+		recordStatistics();
+		
 		while (variableToDelete != null && numEliminatedVariables < numVariablesToEliminate) {
 			isLastVariable = numVariablesToEliminate - numEliminatedVariables == 1;
 			posteriorUtility = eliminateVariable(variableToDelete, purpose, isLastVariable&&allowToFinishVE,
@@ -625,9 +628,16 @@ public class VariableElimination extends InferenceAlgorithm {
 			++numEliminatedVariables;
 			variableToDelete = heuristic.getVariableToDelete();
 		}
+		
+		recordStatistics();
 		// Unsuscribe heuristic from PNESupport
 		markovNetworkInference.getPNESupport().removeUndoableEditListener(heuristic);
 		return posteriorUtility;
+	}
+
+	protected void recordStatistics() {
+		
+		
 	}
 
 	/**

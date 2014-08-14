@@ -30,6 +30,7 @@ import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.exception.WrongCriterionException;
 import org.openmarkov.core.exception.WrongGraphStructureException;
+import org.openmarkov.core.inference.AlgorithmPerformanceMonitoring;
 import org.openmarkov.core.inference.BasicOperations;
 import org.openmarkov.core.inference.annotation.InferenceAnnotation;
 import org.openmarkov.core.model.graph.Link;
@@ -54,7 +55,11 @@ import org.openmarkov.inference.variableElimination.VariableElimination;
 import org.openmarkov.inference.variableEliminationDAN.GSDAGNode.GSDAGNodeType;
 
 @InferenceAnnotation(name = "VariableEliminationDAN")
-public class VariableEliminationDAN extends VariableElimination {
+public class VariableEliminationDAN extends VariableElimination implements AlgorithmPerformanceMonitoring {
+	
+	ArrayList<Double> storageSpaceRequired;
+	
+	boolean computeStorageSpaceRequired;
 	
 	
 	private GSDAG gsdag;
@@ -75,16 +80,30 @@ public class VariableEliminationDAN extends VariableElimination {
 	/**
 	 * @param probNet
 	 * @throws NotEvaluableNetworkException
+	 * @throws NodeNotFoundException
+	 * @throws NodeNotFoundException
+	 * @throws IncompatibleEvidenceException
+	 * @throws WrongCriterionException
+	 * @throws NonProjectablePotentialException
+	 */
+	public VariableEliminationDAN(ProbNet probNet) throws NotEvaluableNetworkException,
+			NonProjectablePotentialException, WrongCriterionException, IncompatibleEvidenceException,
+			NodeNotFoundException {
+		this(probNet, false);
+	}
+	
+	/**
+	 * @param probNet
+	 * @throws NotEvaluableNetworkException
 	 * @throws NodeNotFoundException 
 	 * @throws NodeNotFoundException 
 	 * @throws IncompatibleEvidenceException 
 	 * @throws WrongCriterionException 
 	 * @throws NonProjectablePotentialException 
 	 */
-	public VariableEliminationDAN(ProbNet probNet)
+	public VariableEliminationDAN(ProbNet probNet,boolean computeStorageSpaceRequired)
 			throws NotEvaluableNetworkException, NonProjectablePotentialException, WrongCriterionException, IncompatibleEvidenceException, NodeNotFoundException {
-		//super(probNet);
-		
+			
 		super(symmetrizeNetwork(BasicOperations.removeSuperValueNodes(probNet, null, false, true,null)));
 	
 		try {
@@ -94,11 +113,10 @@ public class VariableEliminationDAN extends VariableElimination {
 		}
 		
 		useCoalescedInterventions = true;
-		
-		//SkeletonTest.saveToFile(gsdag.toStringForGraphviz(),"/home/manolo/gsdag.dot");
-		
-		
-		
+		this.computeStorageSpaceRequired = computeStorageSpaceRequired;
+		if (computeStorageSpaceRequired){
+			storageSpaceRequired = new ArrayList<>();
+		}
 	}
 	
 	public static ProbNet symmetrizeNetwork(ProbNet origNet) throws NonProjectablePotentialException, WrongCriterionException,
@@ -958,93 +976,90 @@ public class VariableEliminationDAN extends VariableElimination {
 	 * @throws WrongGraphStructureException 
 	 * @throws WrongCriterionException
 	 */
-	private void performInferenceInGSDAGNode(GSDAGNode gsdagNode,InferencePurpose purpose,
+	private void performInferenceInGSDAGNode(GSDAGNode gsdagNode, InferencePurpose purpose,
 			List<Variable> queryVariables, EvidenceCase evidence, Queue<GSDAGNode> toProcess)
 			throws UnexpectedInferenceException, IncompatibleEvidenceException {
-		
-		switch (gsdagNode.type) {
-		case BRANCH:
-			
-			if (!gsdagNode.isEvaluated){
-				if (gsdagNode.areAllChildrenEvaluated()){
+
+		if (!gsdagNode.isEvaluated) {
+			switch (gsdagNode.type) {
+			case BRANCH:
+
+				if (gsdagNode.areAllChildrenEvaluated()) {
 					combineResultPotentialsFromChildren(gsdagNode);
 					gsdagNode.setEvaluated(true);
 				}
-			}
-			
-			break;
-		case CHANCE:
-		case DECISION:
-			Set<SkeletonNode> children = gsdagNode.children;
-			if (!children.isEmpty())
-			{
-				GSDAGNode uniqueChild = (GSDAGNode)children.iterator().next();
-				MarkovDecisionNetwork pots; 
-				if (uniqueChild.getParents().size()==1){
-					pots =  (MarkovDecisionNetwork) uniqueChild.getPotentials();
+
+				break;
+			case CHANCE:
+			case DECISION:
+				Set<SkeletonNode> children = gsdagNode.children;
+				if (!children.isEmpty()) {
+					GSDAGNode uniqueChild = (GSDAGNode) children.iterator().next();
+					MarkovDecisionNetwork pots;
+					MarkovDecisionNetwork uniqueChildPotentials = (MarkovDecisionNetwork) uniqueChild.getPotentials();
+					pots = (uniqueChild.getParents().size() == 1)? uniqueChildPotentials: uniqueChildPotentials.copy();
+					gsdagNode.setPotentials(pots);
 				}
-				else{
-					pots = (MarkovDecisionNetwork) uniqueChild.getPotentials().copy();
+				List<Variable> variablesToEliminate = new ArrayList<Variable>();
+				// Build list of variables to eliminate
+				for (Node node : gsdagNode.getNodes()) {
+					variablesToEliminate.add(node.getVariable());
 				}
-				gsdagNode.setPotentials(pots);
+
+				variablesToEliminate.removeAll(queryVariables);
+
+				MarkovDecisionNetwork potentials = gsdagNode.getPotentials();
+				potentials.resetPartialOrderToTrivial();
+
+				boolean isLastElimOfChanceOrDecision = isLastElimOfChanceOrDecisions(gsdagNode);
+				List<Variable> decisionsUntilEnd = getDecisionsUntilEnd(gsdagNode);
+				TablePotential posteriorUtility = performVariableEliminationScheme(purpose, queryVariables,
+						evidence, conditioningVariables, variablesToEliminate, potentials,
+						isLastElimOfChanceOrDecision, decisionsUntilEnd);
+
+				gsdagNode.setPosteriorUtility(posteriorUtility);
+				gsdagNode.setEvaluated(true);
 			}
-			List<Variable> variablesToEliminate = new ArrayList<Variable>();
-			// Build list of variables to eliminate
-			for (Node node : gsdagNode.getNodes()) {
-				variablesToEliminate.add(node.getVariable());
-			}
-		
-			variablesToEliminate.removeAll(queryVariables);
-		
-			MarkovDecisionNetwork potentials = gsdagNode.getPotentials();
-			potentials.resetPartialOrderToTrivial();
-			
-			//newQueryVariables = potentials.getChanceAndDecisionVariables();
-			//newQueryVariables.removeAll(variablesToEliminate);
-			boolean isLastElimOfChanceOrDecision = isLastElimOfChanceOrDecisions(gsdagNode);
-			List<Variable> decisionsUntilEnd = getDecisionsUntilEnd(gsdagNode);
-			TablePotential posteriorUtility = performVariableEliminationScheme(purpose, queryVariables, evidence,
-				conditioningVariables, variablesToEliminate, potentials, isLastElimOfChanceOrDecision,decisionsUntilEnd);
-			
-			//if (posteriorUtility!=null){
-				//potentials.addPotential(posteriorUtility);
-			//}
-			gsdagNode.setPosteriorUtility(posteriorUtility);
-			gsdagNode.setEvaluated(true);
 		}
-		if (gsdagNode.isEvaluated()){
-			for(SkeletonNode parent:gsdagNode.getParents()){
+		if (gsdagNode.isEvaluated()) {
+			gsdagNode.expungeMarkovNetworkOfChildrenIfPossible();
+			for (SkeletonNode parent : gsdagNode.getParents()) {
 				GSDAGNode gsdagNodeParent = (GSDAGNode) parent;
-				//gsdagNodeParent.setPotentials((MarkovDecisionNetwork) gsdagNode.getPotentials().copy());
 				toProcess.add(gsdagNodeParent);
-				//performInferenceInGSDAGNode(gsdagNodeParent,purpose,queryVariables,evidence);
 			}
 		}
-			
+
 	}
 	
-	
-	/*private boolean hasAUtilityPotentialWithNullVariable(MarkovDecisionNetwork mdn){
-		List<Potential> potentials = mdn.getPotentialsByRole(PotentialRole.UTILITY);
-		boolean has = false;
-			for (int i=0;i<potentials.size()&&!has;i++){
-				TablePotential auxPot = (TablePotential) potentials.get(i);
-				has = auxPot.getUtilityVariable()==null;
-			}
-		return has;
+	@Override
+	protected void recordStatistics() {
+		if (computeStorageSpaceRequired){
+			storageSpaceRequired.add(calculateStorageSpace());
+		}
+	}
+
+	private Double calculateStorageSpace() {
+		Double space = 0.0;
 		
+		for (Potential potential : getPotentialsGSDAG()){
+			try {
+				space = space + ((TablePotential)(potential.tableProject(null,null))).values.length;
+			} catch (NonProjectablePotentialException | WrongCriterionException e) {
+				e.printStackTrace();
+			}
+		}
+		return space;
 	}
 	
-	
-	private boolean hasCorruptedProbPotentials(MarkovDecisionNetwork mdn){
-		List<Potential> potentials = mdn.getPotentials();
-		boolean corrupt = false;
-			for (int i=0;i<potentials.size()&&!corrupt;i++){
-				TablePotential auxPot = (TablePotential) potentials.get(i);
-				corrupt = auxPot.getPotentialRole()==PotentialRole.CONDITIONAL_PROBABILITY&&isMaximumGreaterThanOne(auxPot.values);
-			}
-		return corrupt;
-	}*/
+	private Set<Potential> getPotentialsGSDAG(){
+		Set<SkeletonNode> nodes = this.gsdag.getNodesFromRoot();
+		Set<Potential> potentials = new HashSet<>();
+		
+		for (SkeletonNode auxNode : nodes){
+			potentials.addAll(((GSDAGNode) auxNode).getListOfPotentials());
+		}
+		return potentials;
+	}
 
 	private List<Variable> getDecisionsUntilEnd(GSDAGNode gsdagNode) {
 		List<Variable> decsUntilEnd = new ArrayList<>();
@@ -1133,9 +1148,6 @@ public class VariableEliminationDAN extends VariableElimination {
 				}
 				
 			
-				
-				//TODO Order the rest of potentials by following a path from the current gsdag node to the sink
-				//TODO This code should be moved to other part where the current gs-dag node can be accessed
 				for (Variable dec: decisionsUntilEnd){
 					Set<TablePotential> potsWithDecInIntervention;
 					potsWithDecInIntervention = getPotentialsWithDecisionInIntervention(dec,inputPotentials);
@@ -1299,6 +1311,12 @@ public class VariableEliminationDAN extends VariableElimination {
 			evaluable = false;
 		}
 		return evaluable;
+	}
+
+	
+	@Override
+	public ArrayList<Double> getStorageSpaceRequired() {
+		return storageSpaceRequired;
 	}
 
 	

@@ -62,7 +62,7 @@ public class GSDAGNode extends SkeletonNode {
 
 	public GSDAGNode(Set<Node> decsWithoutObsDescendant, Set<Node> futureMinusNodes) {
 		super(decsWithoutObsDescendant, futureMinusNodes);
-		// TODO Auto-generated constructor stub
+		isEvaluated = false;
 	}
 	
 	/**
@@ -119,6 +119,40 @@ public class GSDAGNode extends SkeletonNode {
 			
 		}
 		return util;
+	}
+
+	public void expungeMarkovNetworkOfChildrenIfPossible() {
+		if (children != null){
+			for (SkeletonNode auxNode: children){
+				((GSDAGNode) auxNode).expungeMarkovNetworkIfPossible();
+				
+			}
+		}
+		
+	}
+	
+	public void expungeMarkovNetworkIfPossible() {
+		boolean expunge = true;
+		if ((parents != null) && (parents.size()>0)){
+		Iterator<SkeletonNode> iter = parents.iterator();
+		for (int i = 0; (i<parents.size()) && expunge; i++){
+			GSDAGNode auxNode = (GSDAGNode) iter.next();
+			expunge = auxNode.isEvaluated;
+		}
+		if (expunge){
+			potentials = null;
+		}
+		}
+		
+		
+	}
+
+	public List<Potential> getListOfPotentials() {
+		List<Potential> list = null;
+		if (potentials != null){// TODO Auto-generated method stub
+			list = potentials.getPotentials();
+		}
+		return list;
 	}
 	
 	
