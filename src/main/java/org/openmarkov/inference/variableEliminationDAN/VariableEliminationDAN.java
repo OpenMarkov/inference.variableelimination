@@ -1322,7 +1322,7 @@ public class VariableEliminationDAN extends VariableElimination implements Algor
 
 	
 	@Override
-	public ArrayList<Double> getStorageSpaceRequired() {
+	public List<Double> getStorageSpaceRequired() {
 		return storageSpaceRequired;
 	}
 
