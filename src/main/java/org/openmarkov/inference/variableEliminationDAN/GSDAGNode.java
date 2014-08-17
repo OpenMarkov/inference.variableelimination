@@ -149,9 +149,9 @@ public class GSDAGNode extends SkeletonNode {
 
 	public List<Potential> getListOfPotentials() {
 		List<Potential> list = null;
-		if (potentials != null){// TODO Auto-generated method stub
+		if (potentials != null){
 			list = potentials.getPotentials();
-		}
+		}		
 		return list;
 	}
 	

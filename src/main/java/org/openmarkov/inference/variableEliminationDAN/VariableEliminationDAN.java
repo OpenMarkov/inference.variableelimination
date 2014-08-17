@@ -1043,7 +1043,11 @@ public class VariableEliminationDAN extends VariableElimination implements Algor
 		
 		for (Potential potential : getPotentialsGSDAG()){
 			try {
-				space = space + ((TablePotential)(potential.tableProject(null,null))).values.length;
+				
+				List<TablePotential> tableProject = potential.tableProject(null,null);
+				for (TablePotential auxTable:tableProject){
+					space = space + auxTable.values.length;
+				}
 			} catch (NonProjectablePotentialException | WrongCriterionException e) {
 				e.printStackTrace();
 			}
@@ -1056,7 +1060,10 @@ public class VariableEliminationDAN extends VariableElimination implements Algor
 		Set<Potential> potentials = new HashSet<>();
 		
 		for (SkeletonNode auxNode : nodes){
-			potentials.addAll(((GSDAGNode) auxNode).getListOfPotentials());
+			List<Potential> listOfPotentials = ((GSDAGNode) auxNode).getListOfPotentials();
+			if (listOfPotentials != null){
+				potentials.addAll(listOfPotentials);
+			}
 		}
 		return potentials;
 	}
