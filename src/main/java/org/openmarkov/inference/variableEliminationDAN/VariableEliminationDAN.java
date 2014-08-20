@@ -143,13 +143,13 @@ public class VariableEliminationDAN extends VariableElimination implements Algor
 			Node origNode = origNet.getNode(origVariable);
 			TablePotential jointNodePotential = null;
 			NodeType nodeType = origNode.getNodeType();
-			hasAParentDummy = hasAParentDummyState(origNode,dummyStates,newNet);
 			jointNodePotential = combineRestrictionsRevelationConditionsAndPotential(origNode,origNet);
 			requiresDummy = requiresDummyState(origNode,dummyStates,jointNodePotential,newNet);
 			newVariable = createNewVariableAndSetDummyState(origVariable,requiresDummy,dummyStates);
          	newNet.addNode(newVariable,nodeType);
          	newNode = newNet.getNode(newVariable);
          	addLinksFromParents(newNode,newNet,origNode,origNet);
+			hasAParentDummy = hasAParentDummyState(origNode,dummyStates,newNet);
 			newPotential = obtainNewProbOrUtilityPotential(newVariable,nodeType,
 					jointNodePotential, requiresDummy, hasAParentDummy,
 					origNode, origVariable, newNode, origNet, newNet,
