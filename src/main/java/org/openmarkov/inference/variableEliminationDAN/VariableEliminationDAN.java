@@ -11,7 +11,6 @@ package org.openmarkov.inference.variableEliminationDAN;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collection;
 import java.util.HashSet;
 import java.util.Hashtable;
 import java.util.Iterator;
@@ -73,7 +72,7 @@ public class VariableEliminationDAN extends VariableElimination implements Algor
 	public static void checkEvaluability(ProbNet probNet) throws NotEvaluableNetworkException {
 		if(!(probNet.getNetworkType() instanceof DecisionAnalysisNetworkType))
 		{
-			throw new NotEvaluableNetworkException("VariableEliminationDAN can only evaluate decision analysis networks");
+			VariableElimination.checkEvaluability(probNet);
 		}
 	}
 
