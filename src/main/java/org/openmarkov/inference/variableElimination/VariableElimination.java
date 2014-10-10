@@ -448,14 +448,12 @@ public class VariableElimination extends InferenceAlgorithm {
 		List<TablePotential> projectedTablePotentials;
 		TablePotential posteriorProbOrUtil = null;
 		TablePotential posteriorUtility = null;
-		EliminationHeuristic heuristic;
-		boolean isLastVariable;
-		Set<TablePotential> constantPotentials;
 		List<Variable> informationalPredecessors = null;
 
+		boolean isPurposeStrategyAndMEU = purpose == InferencePurpose.STRATEGY_AND_MEU;
 		if (purpose == InferencePurpose.EXPECTED_UTIL) {
 			informationalPredecessors = getInformationalPredecessors(network, queryVariables.get(0));
-		}else if (purpose == InferencePurpose.STRATEGY_AND_MEU) {
+		}else if (isPurposeStrategyAndMEU) {
 			strategy = new HashMap<Variable, Potential>();
 		}
 
@@ -478,8 +476,6 @@ public class VariableElimination extends InferenceAlgorithm {
 		}
 
 		removePotentialsWithPrunedVariables(prunedProbNet);
-
-		// ERROR HERE with potentials of prunedProbNet
 
 		if (purpose == InferencePurpose.POSTERIOR_PROB) {
 			removeUniformPotentials(prunedProbNet);
@@ -505,12 +501,15 @@ public class VariableElimination extends InferenceAlgorithm {
 		} else {
 			variablesToEliminate.removeAll(queryVariables);
 		}
-		posteriorUtility = performVariableEliminationScheme(purpose, queryVariables, evidence, conditioningVariables, variablesToEliminate, markovNetworkInference,true);
-			
-		posteriorProbOrUtil = calculatePosteriorProbOrUtil(purpose,markovNetworkInference,posteriorUtility,queryVariables);
+		
+		List<Variable> orderOfDecisions = (isPurposeStrategyAndMEU) ? markovNetworkInference
+				.getPartialOrder().getAnAdmissibleOrderOfDecisions() : new ArrayList<Variable>();
+		posteriorUtility = performVariableEliminationScheme(purpose, queryVariables, evidence,
+				conditioningVariables, variablesToEliminate, markovNetworkInference, true,orderOfDecisions);
+		posteriorProbOrUtil = calculatePosteriorProbOrUtil(purpose, markovNetworkInference, posteriorUtility,
+				queryVariables,orderOfDecisions);
 
-
-		if (purpose == InferencePurpose.STRATEGY_AND_MEU) {
+		if (isPurposeStrategyAndMEU) {
 			completeStrategyWithUniformPoliciesIfNecessary();
 		}
 		return posteriorProbOrUtil;
@@ -544,14 +543,17 @@ public class VariableElimination extends InferenceAlgorithm {
 				return markovNetworkInference;
 	}
 
-	protected TablePotential calculatePosteriorProbOrUtil(InferencePurpose purpose, MarkovDecisionNetwork markovNetworkInference, TablePotential posteriorUtility, List<Variable> queryVariables) throws IncompatibleEvidenceException {
+	protected TablePotential calculatePosteriorProbOrUtil(InferencePurpose purpose,
+			MarkovDecisionNetwork markovNetworkInference, TablePotential posteriorUtility,
+			List<Variable> queryVariables, List<Variable> orderOfDecisions)
+			throws IncompatibleEvidenceException {
 		TablePotential posteriorProbOrUtil = null;
-		
-		if (inferenceState == InferenceState.POSTRESOLUTION
-				&& purpose == InferencePurpose.POSTERIOR_PROB) {
+
+		if (inferenceState == InferenceState.POSTRESOLUTION && purpose == InferencePurpose.POSTERIOR_PROB) {
 			List<? extends Potential> remainingPotentials = markovNetworkInference.getPotentials();
 			TablePotential multipliedPotential = (TablePotential) DiscretePotentialOperations
-					.multiplyAndEliminate((List<TablePotential>) remainingPotentials, new ArrayList<Variable>());
+					.multiplyAndEliminate((List<TablePotential>) remainingPotentials,
+							new ArrayList<Variable>());
 			multipliedPotential.setPotentialRole(PotentialRole.JOINT_PROBABILITY);
 			try {
 				posteriorProbOrUtil = DiscretePotentialOperations.normalize(multipliedPotential);
@@ -559,7 +561,7 @@ public class VariableElimination extends InferenceAlgorithm {
 				throw new IncompatibleEvidenceException("Incompatible Evidence");
 			}
 		}
-		
+
 		switch (purpose) {
 		case POSTERIOR_UTIL:
 		case STRATEGY_AND_MEU:
@@ -572,11 +574,12 @@ public class VariableElimination extends InferenceAlgorithm {
 			if (posteriorUtility != null) {
 				utilityPotentials.add(posteriorUtility);
 			}
-			//utilityPotentials.addAll(getUtilityPotentials(markovNetworkInference.getConstantPotentials()));
+			if (purpose == InferencePurpose.STRATEGY_AND_MEU) {
+				utilityPotentials = orderPotentialsByPartialOrder(utilityPotentials, orderOfDecisions);
+			}
 			posteriorProbOrUtil = DiscretePotentialOperations.sum(utilityPotentials);
 			if (purpose == InferencePurpose.EXPECTED_UTIL) {
-				posteriorProbOrUtil = putDecisionVariableFirst(posteriorProbOrUtil,
-						queryVariables.get(0));
+				posteriorProbOrUtil = putDecisionVariableFirst(posteriorProbOrUtil, queryVariables.get(0));
 			}
 			break;
 		default:
@@ -584,8 +587,7 @@ public class VariableElimination extends InferenceAlgorithm {
 		}
 		return posteriorProbOrUtil;
 	}
-	
-	
+
 	protected TablePotential performVariableEliminationScheme(InferencePurpose purpose,
 			List<Variable> queryVariables, EvidenceCase evidence, 
 			List<Variable> conditioningVariables, List<Variable> variablesToEliminate,
@@ -623,8 +625,9 @@ public class VariableElimination extends InferenceAlgorithm {
 		
 		while (variableToDelete != null && numEliminatedVariables < numVariablesToEliminate) {
 			isLastVariable = numVariablesToEliminate - numEliminatedVariables == 1;
+			List<Variable> futureDecisionsUntilEnd = getOrderedFutureDecisions(markovNetworkInference.getPartialOrder(),variableToDelete,decisionsUntilEnd);
 			posteriorUtility = eliminateVariable(variableToDelete, purpose, isLastVariable&&allowToFinishVE,
-					markovNetworkInference,decisionsUntilEnd);
+					markovNetworkInference,futureDecisionsUntilEnd);
 			++numEliminatedVariables;
 			variableToDelete = heuristic.getVariableToDelete();
 		}
@@ -633,6 +636,23 @@ public class VariableElimination extends InferenceAlgorithm {
 		// Unsuscribe heuristic from PNESupport
 		markovNetworkInference.getPNESupport().removeUndoableEditListener(heuristic);
 		return posteriorUtility;
+	}
+
+	protected List<Variable> getOrderedFutureDecisions(PartialOrder partialOrder, Variable variableToDelete,
+			List<Variable> decisionsUntilEnd) {
+		List<Variable> auxDecisionsUntilEnd = new ArrayList<>();
+		auxDecisionsUntilEnd.addAll(decisionsUntilEnd);
+		boolean found = false;
+		List<List<Variable>> order = partialOrder.getOrder();
+		for (int i = 0; i < order.size() && !found; i++) {
+			List<Variable> variablesSet = order.get(i);
+			for (int j = 0; j < variablesSet.size() && !found; j++) {
+				auxDecisionsUntilEnd.remove(variablesSet.get(j));
+				found = variablesSet.get(j) == variableToDelete;
+			}
+		}
+
+		return auxDecisionsUntilEnd;
 	}
 
 	protected void recordStatistics() {
@@ -1153,4 +1173,60 @@ public class VariableElimination extends InferenceAlgorithm {
 		optimalInterv = (interventions!=null)?interventions[0]:null;
 		return optimalInterv;
 	}
+	
+
+	private static boolean withInterventions(TablePotential auxPot) {
+		Intervention[] auxInterv = auxPot.interventions;
+		return auxInterv != null && auxInterv.length > 0 && auxInterv[0]!=null; 
+	}
+	
+	private static Set<TablePotential> getPotentialsWithDecisionInIntervention(Variable dec,
+			Set<TablePotential> inputPotentials) {
+		Set<TablePotential> potsWithDecInIntervention = new HashSet<>();
+		for (TablePotential auxPot : inputPotentials) {
+			if (hasDecisionInIntervention(dec, auxPot)) {
+				potsWithDecInIntervention.add(auxPot);
+			}
+		}
+		return potsWithDecInIntervention;
+	}
+
+
+private static boolean hasDecisionInIntervention(Variable dec, TablePotential auxPot) {
+	return withInterventions(auxPot) && auxPot.interventions[0].hasInterventionForDecision(dec);
+}
+
+	
+	 public static List<TablePotential> orderPotentialsByPartialOrder(
+				List<TablePotential> utilityPotentialsVariable,List<Variable> decisionsUntilEnd) {
+				List<TablePotential> newList = new ArrayList<>();
+				Set<TablePotential> inputPotentials = new HashSet<>();
+				
+				for (Potential auxPot:utilityPotentialsVariable){
+					inputPotentials.add((TablePotential) auxPot);
+				}
+				
+				Set<TablePotential> withoutInterv = new HashSet<>();
+				//Remove from inputPotentials the potentials without Interventions
+				for (TablePotential auxPot: inputPotentials){
+					if (!withInterventions(auxPot)){
+						withoutInterv.add(auxPot);
+					}
+				}
+				
+			
+				for (Variable dec: decisionsUntilEnd){
+					Set<TablePotential> potsWithDecInIntervention;
+					potsWithDecInIntervention = getPotentialsWithDecisionInIntervention(dec,inputPotentials);
+					inputPotentials.removeAll(potsWithDecInIntervention);
+					newList.addAll(potsWithDecInIntervention);
+				}	
+				
+				inputPotentials.removeAll(withoutInterv);
+				newList.addAll(withoutInterv);
+				
+				newList.addAll(inputPotentials);
+				return newList;
+		
+		}
 }

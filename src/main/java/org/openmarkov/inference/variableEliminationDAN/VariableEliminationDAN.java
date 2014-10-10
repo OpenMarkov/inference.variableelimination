@@ -31,6 +31,7 @@ import org.openmarkov.core.exception.WrongCriterionException;
 import org.openmarkov.core.exception.WrongGraphStructureException;
 import org.openmarkov.core.inference.AlgorithmPerformanceMonitoring;
 import org.openmarkov.core.inference.BasicOperations;
+import org.openmarkov.core.inference.PartialOrder;
 import org.openmarkov.core.inference.annotation.InferenceAnnotation;
 import org.openmarkov.core.model.graph.Link;
 import org.openmarkov.core.model.network.EvidenceCase;
@@ -55,6 +56,7 @@ import org.openmarkov.inference.variableEliminationDAN.GSDAGNode.GSDAGNodeType;
 
 @InferenceAnnotation(name = "VariableEliminationDAN")
 public class VariableEliminationDAN extends VariableElimination implements AlgorithmPerformanceMonitoring {
+	
 	
 	ArrayList<Double> storageSpaceRequired;
 	
@@ -956,7 +958,9 @@ public class VariableEliminationDAN extends VariableElimination implements Algor
 		
 		//performInferenceInGSDAGNode(sink, purpose,queryVariables,evidence);
 			
-		posteriorProbOrUtil = calculatePosteriorProbOrUtil(purpose, ((GSDAGNode) gsdag.root).getPotentials(),((GSDAGNode) gsdag.root).getPosteriorUtility(),queryVariables);
+		GSDAGNode gsdagNodeRoot = (GSDAGNode) gsdag.root;
+		posteriorProbOrUtil = calculatePosteriorProbOrUtil(purpose, gsdagNodeRoot.getPotentials(),gsdagNodeRoot.getPosteriorUtility(),
+				queryVariables,getDecisionsUntilEnd(gsdagNodeRoot));
 		
 		return posteriorProbOrUtil;
 		
@@ -1136,60 +1140,10 @@ public class VariableEliminationDAN extends VariableElimination implements Algor
 		gsdagNode.setPotentials(mdnResult);
 	}
 	
-	 public static List<TablePotential> orderPotentialsByPartialOrder(
-				List<TablePotential> utilityPotentialsVariable,List<Variable> decisionsUntilEnd) {
-				List<TablePotential> newList = new ArrayList<>();
-				Set<TablePotential> inputPotentials = new HashSet<>();
-				
-				for (Potential auxPot:utilityPotentialsVariable){
-					inputPotentials.add((TablePotential) auxPot);
-				}
-				
-				Set<TablePotential> withoutInterv = new HashSet<>();
-				//Remove from inputPotentials the potentials without Interventions
-				for (TablePotential auxPot: inputPotentials){
-					if (!withInterventions(auxPot)){
-						withoutInterv.add(auxPot);
-					}
-				}
-				
-			
-				for (Variable dec: decisionsUntilEnd){
-					Set<TablePotential> potsWithDecInIntervention;
-					potsWithDecInIntervention = getPotentialsWithDecisionInIntervention(dec,inputPotentials);
-					inputPotentials.removeAll(potsWithDecInIntervention);
-					newList.addAll(potsWithDecInIntervention);
-				}	
-				
-				inputPotentials.removeAll(withoutInterv);
-				newList.addAll(withoutInterv);
-				
-				newList.addAll(inputPotentials);
-				return newList;
-		
-		}
+
 	 
-		private static Set<TablePotential> getPotentialsWithDecisionInIntervention(Variable dec,
-				Set<TablePotential> inputPotentials) {
-			Set<TablePotential> potsWithDecInIntervention = new HashSet<>();
-			for (TablePotential auxPot : inputPotentials) {
-				if (hasDecisionInIntervention(dec, auxPot)) {
-					potsWithDecInIntervention.add(auxPot);
-				}
-			}
-			return potsWithDecInIntervention;
-		}
+	
 
-
-	private static boolean hasDecisionInIntervention(Variable dec, TablePotential auxPot) {
-		return withInterventions(auxPot) && auxPot.interventions[0].hasInterventionForDecision(dec);
-	}
-
-
-	private static boolean withInterventions(TablePotential auxPot) {
-		Intervention[] auxInterv = auxPot.interventions;
-		return auxInterv != null && auxInterv.length > 0 && auxInterv[0]!=null; 
-	}
 
 	
 	
@@ -1324,6 +1278,13 @@ public class VariableEliminationDAN extends VariableElimination implements Algor
 	public List<Double> getStorageSpaceRequired() {
 		return storageSpaceRequired;
 	}
+	
+	@Override
+	protected List<Variable> getOrderedFutureDecisions(PartialOrder partialOrder, Variable variableToDelete,
+			List<Variable> decisionsUntilEnd) {
+		return decisionsUntilEnd;
+	}
+
 
 	
 
