@@ -205,7 +205,7 @@ public class VariableElimination extends InferenceAlgorithm {
 		initializeEvidences();
 		setInferenceStateAndInitializeStructures(InferenceState.PRERESOLUTION);
 		setConditioningVariables(new ArrayList<Variable>());
-		useCoalescedInterventions = false;
+		useCoalescedInterventions = true;
 		setHeuristicFactory(new HeuristicFactory() {
 			@Override
 			public EliminationHeuristic getHeuristic(ProbNet probNet, List<List<Variable>> variables) {

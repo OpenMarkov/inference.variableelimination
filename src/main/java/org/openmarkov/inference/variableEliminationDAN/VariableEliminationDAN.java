@@ -1231,7 +1231,7 @@ public class VariableEliminationDAN extends VariableElimination implements Algor
 			List<Variable> decisionsUntilEnd = getDecisionsUntilEnd((GSDAGNode) child);
 			auxElemDiffTablePot = orderPotentialsByPartialOrder(auxElemDiffTablePot,decisionsUntilEnd);
 			
-			TablePotential sumPot = DiscretePotentialOperations.sum(auxElemDiffTablePot,true);
+			TablePotential sumPot = DiscretePotentialOperations.sum(auxElemDiffTablePot);
 			differentUtilityRelations.put(gsdagNodeChild,sumPot);
 		}
 		return differentUtilityRelations;

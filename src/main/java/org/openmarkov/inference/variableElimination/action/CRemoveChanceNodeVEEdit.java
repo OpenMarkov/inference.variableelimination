@@ -21,7 +21,7 @@ public class CRemoveChanceNodeVEEdit extends CRemoveNodeVEEdit {
 			InferenceState inferenceState) {
 
 		super(probNet, purpose, variableToDelete, isLastVariable,
-				inferenceState,false,null);
+				inferenceState,true,null);
 	}
 	
 	
@@ -47,7 +47,8 @@ public class CRemoveChanceNodeVEEdit extends CRemoveNodeVEEdit {
 	
 	@Override
 	protected List<TablePotential> marginalizeOutVariable(Variable varToMarginalize, List<TablePotential> potentials) {
-		return DiscretePotentialOperations.sumOutVariable(varToMarginalize,potentials,useCoalescedInterventions);
+		//return DiscretePotentialOperations.sumOutVariable(varToMarginalize,potentials,useCoalescedInterventions);
+		return DiscretePotentialOperations.sumOutVariable(varToMarginalize,potentials,true);
 	}
 
 	

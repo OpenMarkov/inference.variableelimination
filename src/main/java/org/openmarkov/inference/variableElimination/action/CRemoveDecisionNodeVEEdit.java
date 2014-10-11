@@ -20,7 +20,7 @@ public class CRemoveDecisionNodeVEEdit extends CRemoveNodeVEEdit {
 	public CRemoveDecisionNodeVEEdit(MarkovDecisionNetwork probNet, InferencePurpose purpose, Variable variableToDelete, boolean isLastVariable,
 			InferenceState inferenceState) {
 		
-		super(probNet, purpose, variableToDelete, isLastVariable, inferenceState,false,null);
+		super(probNet, purpose, variableToDelete, isLastVariable, inferenceState,true,null);
 	}
 
 	public CRemoveDecisionNodeVEEdit(MarkovDecisionNetwork probNet, InferencePurpose purpose, Variable variableToDelete, boolean isLastVariable,InferenceState inferenceState,boolean useCoalescedInterventions, List<Variable> decisionsUntilEnd) {
