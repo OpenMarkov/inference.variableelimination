@@ -115,8 +115,6 @@ public class VariableElimination extends InferenceAlgorithm {
 	 */
 	private List<PNConstraint> additionalConstraints;
 	
-
-	
 	/**
 	 * It indicates if it is allowed to use coalescence in the Interventions obtained from the evaluation
 	 */
@@ -608,12 +606,13 @@ public class VariableElimination extends InferenceAlgorithm {
 		variablesToEliminate.removeAll(evidence.getVariables());
 		variablesToEliminate.removeAll(conditioningVariables);
 		
+		variablesToEliminate = cleanVariablesToEliminateFromVarsNotInMarkovNetwork(variablesToEliminate,markovNetworkInference);
+		
 		// Create heuristic instance
 		heuristic = heuristicFactory(markovNetworkInference, queryVariables,
 				evidence.getVariables(), conditioningVariables,variablesToEliminate);
 
-		// Calculate number of variables to eliminate
-		int numVariablesToEliminate = variablesToEliminate.size();
+		int numVariablesToEliminate = variablesToEliminate.size();	
 
 		// Eliminate variables one by one
 		// Suscribe the heuristic as listener of edits
@@ -636,6 +635,22 @@ public class VariableElimination extends InferenceAlgorithm {
 		// Unsuscribe heuristic from PNESupport
 		markovNetworkInference.getPNESupport().removeUndoableEditListener(heuristic);
 		return posteriorUtility;
+	}
+
+	private List<Variable> cleanVariablesToEliminateFromVarsNotInMarkovNetwork(List<Variable> variablesToEliminate,
+			MarkovDecisionNetwork markovNetworkInference) {
+		List<Variable> intersection;
+		List<Variable> markovVariables = markovNetworkInference.getVariables();
+		
+		intersection = new ArrayList<>();
+		intersection.addAll(variablesToEliminate);
+		for (Variable aux:variablesToEliminate){
+			if (!markovVariables.contains(aux)){
+				intersection.remove(aux);
+			}
+		}
+		
+		return intersection;
 	}
 
 	protected List<Variable> getOrderedFutureDecisions(PartialOrder partialOrder, Variable variableToDelete,
