@@ -18,7 +18,6 @@ import org.openmarkov.core.model.network.MarkovDecisionNetwork;
 import org.openmarkov.core.model.network.Node;
 import org.openmarkov.core.model.network.NodeType;
 import org.openmarkov.core.model.network.Variable;
-import org.openmarkov.core.model.network.potential.Intervention;
 import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
@@ -126,7 +125,7 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
 
 		@Override
 		public String toString() {
-			StringBuffer sb = new StringBuffer();
+			StringBuilder sb = new StringBuilder();
 			sb.append("Probability potential= ");
 			sb.append(probabilityPotential == null?  "null" : probabilityPotential.toShortString());
 			sb.append("; Utility potentials= ");
