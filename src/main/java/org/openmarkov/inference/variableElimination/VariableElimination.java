@@ -200,7 +200,6 @@ public class VariableElimination extends InferenceAlgorithm {
 		super(probNet);
 		this.probNet = probNet.copy();
 		this.pNESupport = this.probNet.getPNESupport();
-		initializeEvidences();
 		setInferenceStateAndInitializeStructures(InferenceState.PRERESOLUTION);
 		setConditioningVariables(new ArrayList<Variable>());
 		useCoalescedInterventions = true;
@@ -210,14 +209,6 @@ public class VariableElimination extends InferenceAlgorithm {
 				return new SimpleElimination(probNet, variables);
 			}
 		});
-	}
-
-	/**
-	 * Initializes pre and post resolution evidences.
-	 */
-	private void initializeEvidences() {
-		setPreResolutionEvidence(new EvidenceCase());
-		setPostResolutionEvidence(new EvidenceCase());
 	}
 
 	/**
