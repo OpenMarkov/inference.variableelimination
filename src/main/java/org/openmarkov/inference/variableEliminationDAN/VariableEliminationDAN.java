@@ -960,7 +960,7 @@ public class VariableEliminationDAN extends VariableElimination implements Algor
 			
 		GSDAGNode gsdagNodeRoot = (GSDAGNode) gsdag.root;
 		posteriorProbOrUtil = calculatePosteriorProbOrUtil(purpose, gsdagNodeRoot.getPotentials(),gsdagNodeRoot.getPosteriorUtility(),
-				queryVariables,getDecisionsUntilEnd(gsdagNodeRoot));
+				queryVariables,getDecisionsUntilEnd(gsdagNodeRoot), conditioningVariables);
 		
 		return posteriorProbOrUtil;
 		

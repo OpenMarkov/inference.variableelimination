@@ -496,7 +496,7 @@ public class VariableElimination extends InferenceAlgorithm {
 		posteriorUtility = performVariableEliminationScheme(purpose, queryVariables, evidence,
 				conditioningVariables, variablesToEliminate, markovNetworkInference, true,orderOfDecisions);
 		posteriorProbOrUtil = calculatePosteriorProbOrUtil(purpose, markovNetworkInference, posteriorUtility,
-				queryVariables,orderOfDecisions);
+				queryVariables,orderOfDecisions,conditioningVariables);
 
 		if (isPurposeStrategyAndMEU) {
 			completeStrategyWithUniformPoliciesIfNecessary();
@@ -534,7 +534,7 @@ public class VariableElimination extends InferenceAlgorithm {
 
 	protected TablePotential calculatePosteriorProbOrUtil(InferencePurpose purpose,
 			MarkovDecisionNetwork markovNetworkInference, TablePotential posteriorUtility,
-			List<Variable> queryVariables, List<Variable> orderOfDecisions)
+			List<Variable> queryVariables, List<Variable> orderOfDecisions, List<Variable> conditioningVariables)
 			throws IncompatibleEvidenceException {
 		TablePotential posteriorProbOrUtil = null;
 
@@ -543,7 +543,8 @@ public class VariableElimination extends InferenceAlgorithm {
 			TablePotential multipliedPotential = (TablePotential) DiscretePotentialOperations
 					.multiplyAndEliminate((List<TablePotential>) remainingPotentials,
 							new ArrayList<Variable>());
-			multipliedPotential.setPotentialRole(PotentialRole.JOINT_PROBABILITY);
+			PotentialRole role = (conditioningVariables.isEmpty())? PotentialRole.JOINT_PROBABILITY : PotentialRole.CONDITIONAL_PROBABILITY;
+			multipliedPotential.setPotentialRole(role);
 			try {
 				posteriorProbOrUtil = DiscretePotentialOperations.normalize(multipliedPotential);
 			} catch (NormalizeNullVectorException e) {
