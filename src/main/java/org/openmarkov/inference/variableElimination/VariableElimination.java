@@ -545,6 +545,17 @@ public class VariableElimination extends InferenceAlgorithm {
 							new ArrayList<Variable>());
 			PotentialRole role = (conditioningVariables.isEmpty())? PotentialRole.JOINT_PROBABILITY : PotentialRole.CONDITIONAL_PROBABILITY;
 			multipliedPotential.setPotentialRole(role);
+			// If resulting potential is a conditional probability, make sure query variables are first in the potential
+			if(role == PotentialRole.CONDITIONAL_PROBABILITY && multipliedPotential.getNumVariables()>1)
+			{
+				List<Variable> variableOrder = new ArrayList<>(queryVariables);
+				for(Variable potentialVariable : multipliedPotential.getVariables())
+				{
+					if(!variableOrder.contains(potentialVariable))
+						variableOrder.add(potentialVariable);
+				}
+				multipliedPotential = DiscretePotentialOperations.reorder(multipliedPotential, variableOrder);
+			}
 			try {
 				posteriorProbOrUtil = DiscretePotentialOperations.normalize(multipliedPotential);
 			} catch (NormalizeNullVectorException e) {
