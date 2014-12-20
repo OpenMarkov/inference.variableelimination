@@ -441,7 +441,8 @@ public class VariableElimination extends InferenceAlgorithm {
 
 		boolean isPurposeStrategyAndMEU = purpose == InferencePurpose.STRATEGY_AND_MEU;
 		if (purpose == InferencePurpose.EXPECTED_UTIL) {
-			informationalPredecessors = getInformationalPredecessors(network, queryVariables.get(0));
+			informationalPredecessors =
+					ProbNetOperations.getInformationalPredecessors(network, queryVariables.get(0));
 		}else if (isPurposeStrategyAndMEU) {
 			strategy = new HashMap<Variable, Potential>();
 		}
@@ -695,32 +696,6 @@ public class VariableElimination extends InferenceAlgorithm {
 			newPotential = DiscretePotentialOperations.reorder(potential, reorderedVariables);
 		}
 		return newPotential;
-	}
-
-	private List<Variable> getInformationalPredecessors(ProbNet network, Variable variable) {
-		List<Variable> informationalPredecessors = new ArrayList<>();
-		Node decisionNode = network.getNode(variable);
-
-		List<Node> predecessorDecisions = new ArrayList<>();
-		for (Node candidateDecisionNode : network.getNodes(NodeType.DECISION)) {
-			if (network.existsPath(candidateDecisionNode, decisionNode, true)) {
-				predecessorDecisions.add(candidateDecisionNode);
-			}
-		}
-		informationalPredecessors.addAll(ProbNet.getVariables(predecessorDecisions));
-
-		for (Node candidateNode : network.getNodes(NodeType.CHANCE)) {
-			boolean isInformationalPredecessor = decisionNode.isParent(candidateNode);
-			int i = 0;
-			while (i < predecessorDecisions.size() && !isInformationalPredecessor) {
-				isInformationalPredecessor = predecessorDecisions.get(i).isParent(candidateNode);
-				++i;
-			}
-			if (isInformationalPredecessor) {
-				informationalPredecessors.add(candidateNode.getVariable());
-			}
-		}
-		return informationalPredecessors;
 	}
 
 	/**
