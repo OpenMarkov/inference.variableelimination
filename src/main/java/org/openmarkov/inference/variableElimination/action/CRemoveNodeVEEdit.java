@@ -191,8 +191,7 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
         //}
 
         // ... multiply and eliminate the variable
-        PotentialsAfterElimination newPotentials = multiplyAndEliminatePotentials(inferencePurpose,
-                (List<TablePotential>) probPotentialsVariable,
+        PotentialsAfterElimination newPotentials = multiplyAndEliminatePotentials((List<TablePotential>) probPotentialsVariable,
                 (List<TablePotential>) utilityPotentialsVariable);
 
         List<TablePotential>  potentialsContainingVariable = new ArrayList<>((List<TablePotential>) probPotentialsVariable);
@@ -275,14 +274,16 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
 
 
 
-/*  *//**
-     * 
-     * @param purpose
-     * @param probPotentialsVariable
-     * @param utilityPotentialsVariable
-     * @return
-     * @throws DivideByZeroException 
-     *//*
+/*
+    ///**
+    // *
+    // * @param purpose
+    // * @param probPotentialsVariable
+    // * @param utilityPotentialsVariable
+    // * @return
+    // * @throws DivideByZeroException
+ */
+ /*
     protected PotentialsAfterElimination multiplyAndEliminatePotentials(InferencePurpose purpose,
             List<TablePotential> probPotentialsVariable,
             List<TablePotential> utilityPotentialsVariable) {
@@ -343,8 +344,7 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
     }
   */
     
-    protected PotentialsAfterElimination multiplyAndEliminatePotentials(InferencePurpose purpose,
-			List<TablePotential> probPotentialsVariable, List<TablePotential> utilityPotentialsVariable) {
+    protected PotentialsAfterElimination multiplyAndEliminatePotentials(List<TablePotential> probPotentialsVariable, List<TablePotential> utilityPotentialsVariable) {
     	TablePotential newProbPotential;
 		TablePotential newUtilPotential;
         PotentialsAfterElimination newPotentials = new PotentialsAfterElimination();
@@ -421,7 +421,7 @@ private TablePotential extractPolicy(List<TablePotential> outputProbPotentials) 
 }
 
 	/**
-	 * @param outputProbPotentials
+	 * @param outputPotentials
 	 * @return
 	 */
 	private TablePotential calculateNewPotentialAfterMarginalize(
