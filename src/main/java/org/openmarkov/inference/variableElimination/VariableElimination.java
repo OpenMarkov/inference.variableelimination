@@ -573,9 +573,9 @@ public class VariableElimination extends InferenceAlgorithm {
 				utilityPotentials.add((TablePotential) pot);
 			}
 
-			if (posteriorUtility != null) {
+			/*if (posteriorUtility != null) {
 				utilityPotentials.add(posteriorUtility);
-			}
+			}*/
 			if (purpose == InferencePurpose.STRATEGY_AND_MEU) {
 				utilityPotentials = orderPotentialsByPartialOrder(utilityPotentials, orderOfDecisions);
 			}
