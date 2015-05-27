@@ -17,8 +17,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-
-import org.openmarkov.core.exception.DoEditException;
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.InvalidStateException;
 import org.openmarkov.core.exception.NodeNotFoundException;
@@ -55,9 +53,6 @@ import org.openmarkov.core.model.network.type.InfluenceDiagramType;
 import org.openmarkov.core.model.network.type.MPADType;
 import org.openmarkov.core.model.network.type.NetworkType;
 import org.openmarkov.inference.heuristic.simpleElimination.SimpleElimination;
-import org.openmarkov.inference.variableElimination.action.CRemoveChanceNodeVEEdit;
-import org.openmarkov.inference.variableElimination.action.CRemoveDecisionNodeVEEdit;
-import org.openmarkov.inference.variableElimination.action.CRemoveNodeVEEdit;
 
 /**
  * Variable elimination algorithm for Bayesian networks and influence diagrams.
@@ -221,7 +216,7 @@ public class VariableElimination extends InferenceAlgorithm {
 		inferenceState = state;
 		switch (state) {
 		case PRERESOLUTION:
-			strategy = new HashMap<Variable, Potential>();
+			strategy = new HashMap<>();
 			globalUtility = null;
 			break;
 		default:
@@ -376,9 +371,9 @@ public class VariableElimination extends InferenceAlgorithm {
 	 * @param variablesToEliminate 
 	 * @return <code>EliminationHeuristic</code>
 	 */
-	private EliminationHeuristic heuristicFactory(MarkovDecisionNetwork markovNetworkInference,
-			List<Variable> queryVariables, List<Variable> evidenceVariables,
-			List<Variable> conditioningVariables, List<Variable> variablesToEliminate) {
+	protected EliminationHeuristic heuristicFactory(MarkovDecisionNetwork markovNetworkInference,
+													List<Variable> queryVariables, List<Variable> evidenceVariables,
+													List<Variable> conditioningVariables, List<Variable> variablesToEliminate) {
 		PartialOrder partialOrder = markovNetworkInference.getPartialOrder();
 		List<List<Variable>> projectedOrderVariables = partialOrder.projectPartialOrder(
 				queryVariables, evidenceVariables, conditioningVariables,variablesToEliminate);
@@ -444,7 +439,7 @@ public class VariableElimination extends InferenceAlgorithm {
 			informationalPredecessors =
 					ProbNetOperations.getInformationalPredecessors(network, queryVariables.get(0));
 		}else if (isPurposeStrategyAndMEU) {
-			strategy = new HashMap<Variable, Potential>();
+			strategy = new HashMap<>();
 		}
 
 		if (inferenceState == InferenceState.PRERESOLUTION) {
@@ -491,11 +486,38 @@ public class VariableElimination extends InferenceAlgorithm {
 		} else {
 			variablesToEliminate.removeAll(queryVariables);
 		}
-		
+
+		EliminationHeuristic heuristic;
+
+		// Create heuristic instance
+		heuristic = heuristicFactory(markovNetworkInference, queryVariables,
+				evidence.getVariables(), conditioningVariables,variablesToEliminate);
+		VariableEliminationScheme variableEliminationScheme = null;
+		try {
+			 variableEliminationScheme =
+                    new VariableEliminationScheme(markovNetworkInference,heuristic,evidence,variablesToEliminate);
+		} catch (NotEvaluableNetworkException e) {
+			e.printStackTrace();
+		}
+
 		List<Variable> orderOfDecisions = (isPurposeStrategyAndMEU) ? markovNetworkInference
 				.getPartialOrder().getAnAdmissibleOrderOfDecisions() : new ArrayList<Variable>();
-		posteriorUtility = performVariableEliminationScheme(purpose, queryVariables, evidence,
-				conditioningVariables, variablesToEliminate, markovNetworkInference, true,orderOfDecisions);
+
+		//TODO: Added here on 27/05/2014. This should was part of the scheme
+		recordStatistics();
+
+		if (variableEliminationScheme != null) {
+			posteriorUtility =
+					variableEliminationScheme.performVariableEliminationScheme(queryVariables,
+							evidence,
+							conditioningVariables,
+							markovNetworkInference, true, orderOfDecisions);
+			strategy.putAll(variableEliminationScheme.getStrategy());
+		}
+
+		//TODO: Added here on 27/05/2014. This should was part of the scheme
+		recordStatistics();
+
 		posteriorProbOrUtil = calculatePosteriorProbOrUtil(purpose, markovNetworkInference, posteriorUtility,
 				queryVariables,orderOfDecisions,conditioningVariables);
 
@@ -573,9 +595,12 @@ public class VariableElimination extends InferenceAlgorithm {
 				utilityPotentials.add((TablePotential) pot);
 			}
 
+			// @26/05/2015
+			// Removed as now the scheme has no information neither about the state nor about the purpose
 			/*if (posteriorUtility != null) {
 				utilityPotentials.add(posteriorUtility);
 			}*/
+
 			if (purpose == InferencePurpose.STRATEGY_AND_MEU) {
 				utilityPotentials = orderPotentialsByPartialOrder(utilityPotentials, orderOfDecisions);
 			}
@@ -590,98 +615,9 @@ public class VariableElimination extends InferenceAlgorithm {
 		return posteriorProbOrUtil;
 	}
 
-	protected TablePotential performVariableEliminationScheme(InferencePurpose purpose,
-			List<Variable> queryVariables, EvidenceCase evidence, 
-			List<Variable> conditioningVariables, List<Variable> variablesToEliminate,
-			MarkovDecisionNetwork markovNetworkInference,boolean allowToFinishVE) throws IncompatibleEvidenceException{
-		return performVariableEliminationScheme(purpose,queryVariables,evidence,conditioningVariables,
-				variablesToEliminate,markovNetworkInference,allowToFinishVE,null);
-	}
-	
-
-	protected TablePotential performVariableEliminationScheme(InferencePurpose purpose,
-			List<Variable> queryVariables, EvidenceCase evidence, 
-			List<Variable> conditioningVariables, List<Variable> variablesToEliminate,
-			MarkovDecisionNetwork markovNetworkInference,boolean allowToFinishVE, List<Variable> decisionsUntilEnd)
-			throws IncompatibleEvidenceException {
-		TablePotential posteriorUtility = null;
-		EliminationHeuristic heuristic;
-		boolean isLastVariable;
-		variablesToEliminate.removeAll(evidence.getVariables());
-		variablesToEliminate.removeAll(conditioningVariables);
-		
-		variablesToEliminate = cleanVariablesToEliminateFromVarsNotInMarkovNetwork(variablesToEliminate,markovNetworkInference);
-		
-		// Create heuristic instance
-		heuristic = heuristicFactory(markovNetworkInference, queryVariables,
-				evidence.getVariables(), conditioningVariables,variablesToEliminate);
-
-		int numVariablesToEliminate = variablesToEliminate.size();	
-
-		// Eliminate variables one by one
-		// Suscribe the heuristic as listener of edits
-		markovNetworkInference.getPNESupport().addUndoableEditListener(heuristic);
-		int numEliminatedVariables = 0;
-		Variable variableToDelete = heuristic.getVariableToDelete();
-		
-		recordStatistics();
-		
-		while (variableToDelete != null && numEliminatedVariables < numVariablesToEliminate) {
-			isLastVariable = numVariablesToEliminate - numEliminatedVariables == 1;
-			List<Variable> futureDecisionsUntilEnd = getOrderedFutureDecisions(markovNetworkInference.getPartialOrder(),variableToDelete,decisionsUntilEnd);
-			posteriorUtility = eliminateVariable(variableToDelete, purpose, isLastVariable&&allowToFinishVE,
-					markovNetworkInference,futureDecisionsUntilEnd);
-			++numEliminatedVariables;
-			variableToDelete = heuristic.getVariableToDelete();
-		}
-		
-		recordStatistics();
-		// Unsuscribe heuristic from PNESupport
-		markovNetworkInference.getPNESupport().removeUndoableEditListener(heuristic);
-		return posteriorUtility;
-	}
-
-	private List<Variable> cleanVariablesToEliminateFromVarsNotInMarkovNetwork(List<Variable> variablesToEliminate,
-			MarkovDecisionNetwork markovNetworkInference) {
-		List<Variable> intersection;
-		List<Variable> markovVariables = markovNetworkInference.getVariables();
-		
-		intersection = new ArrayList<>();
-		intersection.addAll(variablesToEliminate);
-		for (Variable aux:variablesToEliminate){
-			if (!markovVariables.contains(aux)){
-				intersection.remove(aux);
-			}
-		}
-		
-		return intersection;
-	}
-
-	protected List<Variable> getOrderedFutureDecisions(PartialOrder partialOrder, Variable variableToDelete,
-			List<Variable> decisionsUntilEnd) {
-		List<Variable> auxDecisionsUntilEnd = new ArrayList<>();
-		auxDecisionsUntilEnd.addAll(decisionsUntilEnd);
-		boolean found = false;
-		List<List<Variable>> order = partialOrder.getOrder();
-		for (int i = 0; i < order.size() && !found; i++) {
-			List<Variable> variablesSet = order.get(i);
-			for (int j = 0; j < variablesSet.size() && !found; j++) {
-				auxDecisionsUntilEnd.remove(variablesSet.get(j));
-				found = variablesSet.get(j) == variableToDelete;
-			}
-		}
-
-		return auxDecisionsUntilEnd;
-	}
-
-	protected void recordStatistics() {
-		
-		
-	}
-
 	/**
-	 * @param potential
-	 * @param variable
+	 * @param potential a TablePotential
+	 * @param decision variable
 	 * @return A new potential equivalent to the input potential, where the
 	 *         'decision' appears in the first position
 	 */
@@ -699,8 +635,9 @@ public class VariableElimination extends InferenceAlgorithm {
 	}
 
 	/**
-	 * @param variableToDelete
-	 * @param markovNetworkInference
+	 * @param variableToDelete Variable
+	 * @param queryVariables List of variables
+	 * @param purpose InferencePurpose
 	 */
 	@SuppressWarnings("unused")
 	private boolean stopVariableElimination(Variable variableToDelete,
@@ -751,6 +688,8 @@ public class VariableElimination extends InferenceAlgorithm {
 	 * @param set
 	 * @return The list of utility potentials from a list of potentials
 	 */
+	//TODO: maintain?
+	@SuppressWarnings("unused")
 	protected List<TablePotential> getUtilityPotentials(Set<TablePotential> set) {
 		List<TablePotential> utilityPotentials = new ArrayList<TablePotential>();
 		for (TablePotential potential : set) {
@@ -781,32 +720,6 @@ public class VariableElimination extends InferenceAlgorithm {
 				prunedProbNet.removePotential(potential);
 			}
 		}
-	}
-
-	private TablePotential eliminateVariable(Variable variableToDelete, InferencePurpose purpose,
-			boolean isLastVariable, MarkovDecisionNetwork markovNetworkInference, List<Variable> decisionsUntilEnd) throws IncompatibleEvidenceException {
-
-		NodeType nodeType = markovNetworkInference.getNode(variableToDelete).getNodeType();
-
-		CRemoveNodeVEEdit edit = null;
-		if (nodeType == NodeType.CHANCE) {
-			edit = new CRemoveChanceNodeVEEdit(markovNetworkInference, purpose,
-					variableToDelete, isLastVariable, inferenceState,useCoalescedInterventions,decisionsUntilEnd);
-		} else if (nodeType == NodeType.DECISION) {
-			edit = new CRemoveDecisionNodeVEEdit(markovNetworkInference, 
-					purpose, variableToDelete, isLastVariable, inferenceState,useCoalescedInterventions,decisionsUntilEnd);
-		}
-
-		try {
-			markovNetworkInference.getPNESupport().doEdit(edit);
-		} catch (DoEditException | NonProjectablePotentialException | WrongCriterionException e) {
-			e.printStackTrace();
-		}
-
-		if (nodeType == NodeType.DECISION && edit.getPolicy() != null) {
-			strategy.put(variableToDelete, edit.getPolicy());
-		}
-		return edit.getUtility();
 	}
 
 	@Override
@@ -972,9 +885,9 @@ public class VariableElimination extends InferenceAlgorithm {
 	 * probabilities can be set from the beginning with value 1.0 for the state
 	 * of the evidence and 0.0 for the other states
 	 * 
-	 * @param evidence
-	 * @param variablesOfInterest
-	 *            <code>ArrayList</code> of <code>Variable</code>.
+	 * @param evidence EvidenceCase
+	 * @param variable
+	 *          <code>Variable</code>.
 	 * @param evidence
 	 *            <code>EvidenceCase</code>.
 	 * @return the probabilities or each variable in a <code>HashMap</code> with
@@ -1185,9 +1098,9 @@ public class VariableElimination extends InferenceAlgorithm {
 	}
 
 
-private static boolean hasDecisionInIntervention(Variable dec, TablePotential auxPot) {
-	return withInterventions(auxPot) && auxPot.interventions[0].hasInterventionForDecision(dec);
-}
+	private static boolean hasDecisionInIntervention(Variable dec, TablePotential auxPot) {
+		return withInterventions(auxPot) && auxPot.interventions[0].hasInterventionForDecision(dec);
+	}
 
 	
 	 public static List<TablePotential> orderPotentialsByPartialOrder(
@@ -1222,4 +1135,7 @@ private static boolean hasDecisionInIntervention(Variable dec, TablePotential au
 				return newList;
 		
 		}
+
+	protected void recordStatistics() {
+	}
 }

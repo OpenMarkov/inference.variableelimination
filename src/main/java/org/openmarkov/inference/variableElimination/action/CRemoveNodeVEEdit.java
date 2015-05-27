@@ -12,7 +12,6 @@ import org.openmarkov.core.action.RemoveLinkEdit;
 import org.openmarkov.core.action.RemoveNodeEdit;
 import org.openmarkov.core.action.RemovePotentialEdit;
 import org.openmarkov.core.action.UsesVariable;
-import org.openmarkov.core.exception.DivideByZeroException;
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.model.network.MarkovDecisionNetwork;
 import org.openmarkov.core.model.network.Node;
@@ -135,22 +134,20 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
 
     }
 
-    public CRemoveNodeVEEdit(MarkovDecisionNetwork probNet, InferencePurpose purpose, Variable variableToDelete,
-                             boolean isLastVariable,
-                             InferenceState inferenceState) {
-        this (probNet,purpose,variableToDelete, isLastVariable, inferenceState, false, null);
+    public CRemoveNodeVEEdit(MarkovDecisionNetwork probNet , Variable variableToDelete,
+                             boolean isLastVariable
+                              ) {
+        this (probNet,variableToDelete, isLastVariable, false, null);
     }
 
 
-    public CRemoveNodeVEEdit(MarkovDecisionNetwork probNet, InferencePurpose purpose, Variable variableToDelete,
+    public CRemoveNodeVEEdit(MarkovDecisionNetwork probNet , Variable variableToDelete,
                              boolean isLastVariable,
-                             InferenceState inferenceState,boolean useCoalescedInterventions, List<Variable> decisionsUntilEnd) {
+                             boolean useCoalescedInterventions, List<Variable> decisionsUntilEnd) {
         super(probNet);
         this.variable = variableToDelete;
         this.nodeType = probNet.getNode(variable).getNodeType();
         this.isLastVariable = isLastVariable;
-        this.inferenceState = inferenceState;
-        inferencePurpose = purpose;
         this.constantPotentials = probNet.getConstantPotentials();
         this.useCoalescedInterventions = useCoalescedInterventions;
         this.decisionsUntilEnd = decisionsUntilEnd;

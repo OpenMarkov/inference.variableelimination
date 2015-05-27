@@ -16,19 +16,14 @@ import org.openmarkov.inference.variableElimination.VariableElimination.Inferenc
  * */
 public class CRemoveChanceNodeVEEdit extends CRemoveNodeVEEdit {
 
-	public CRemoveChanceNodeVEEdit(MarkovDecisionNetwork probNet, 
-			InferencePurpose purpose, Variable variableToDelete, boolean isLastVariable,
-			InferenceState inferenceState) {
-
-		super(probNet, purpose, variableToDelete, isLastVariable,
-				inferenceState,true,null);
+	@SuppressWarnings("unused")
+	public CRemoveChanceNodeVEEdit(MarkovDecisionNetwork probNet, Variable variableToDelete, boolean isLastVariable) {
+		super(probNet, variableToDelete, isLastVariable,true,null);
 	}
-	
-	
 
-	public CRemoveChanceNodeVEEdit(MarkovDecisionNetwork probNet, InferencePurpose purpose, Variable variableToDelete, boolean isLastVariable, InferenceState inferenceState,boolean useCoalescedInterventions,List<Variable> decisionsUntilEnd) {
-
-		super(probNet, purpose, variableToDelete, isLastVariable, inferenceState,useCoalescedInterventions, decisionsUntilEnd);
+	public CRemoveChanceNodeVEEdit(MarkovDecisionNetwork probNet, Variable variableToDelete, boolean isLastVariable,
+								   boolean useCoalescedInterventions, List<Variable> decisionsUntilEnd) {
+		super(probNet, variableToDelete, isLastVariable,useCoalescedInterventions, decisionsUntilEnd);
 	}
 
 	/*@Override
@@ -39,7 +34,7 @@ public class CRemoveChanceNodeVEEdit extends CRemoveNodeVEEdit {
 
 	@Override
 	public String toString() {
-		return new String("CRemoveChanceNodeVEEdit: " + variable);
+		return "CRemoveChanceNodeVEEdit: " + variable;
 	}
 	
 	  
@@ -50,7 +45,4 @@ public class CRemoveChanceNodeVEEdit extends CRemoveNodeVEEdit {
 		//return DiscretePotentialOperations.sumOutVariable(varToMarginalize,potentials,useCoalescedInterventions);
 		return DiscretePotentialOperations.sumOutVariable(varToMarginalize,potentials,true);
 	}
-
-	
-
 }
