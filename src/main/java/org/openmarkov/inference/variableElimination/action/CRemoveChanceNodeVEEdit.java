@@ -6,9 +6,6 @@ import org.openmarkov.core.model.network.MarkovDecisionNetwork;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
-import org.openmarkov.inference.variableElimination.VariableElimination;
-import org.openmarkov.inference.variableElimination.VariableElimination.InferencePurpose;
-import org.openmarkov.inference.variableElimination.VariableElimination.InferenceState;
 
 @SuppressWarnings("serial")
 /** Removes a chance node in a variable elimination algorithm.
@@ -16,14 +13,13 @@ import org.openmarkov.inference.variableElimination.VariableElimination.Inferenc
  * */
 public class CRemoveChanceNodeVEEdit extends CRemoveNodeVEEdit {
 
-	@SuppressWarnings("unused")
 	public CRemoveChanceNodeVEEdit(MarkovDecisionNetwork probNet, Variable variableToDelete, boolean isLastVariable) {
-		super(probNet, variableToDelete, isLastVariable,true,null);
+		super(probNet, variableToDelete, isLastVariable, null);
 	}
 
 	public CRemoveChanceNodeVEEdit(MarkovDecisionNetwork probNet, Variable variableToDelete, boolean isLastVariable,
 								   boolean useCoalescedInterventions, List<Variable> decisionsUntilEnd) {
-		super(probNet, variableToDelete, isLastVariable,useCoalescedInterventions, decisionsUntilEnd);
+		super(probNet, variableToDelete, isLastVariable, decisionsUntilEnd);
 	}
 
 	/*@Override

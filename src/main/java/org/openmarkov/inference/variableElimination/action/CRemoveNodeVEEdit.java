@@ -59,8 +59,6 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
      */
     private Set<TablePotential> constantPotentials;
 
-    protected boolean useCoalescedInterventions;
-
     private List<Variable> decisionsUntilEnd;
 
     /**
@@ -137,19 +135,26 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
     public CRemoveNodeVEEdit(MarkovDecisionNetwork probNet , Variable variableToDelete,
                              boolean isLastVariable
                               ) {
-        this (probNet,variableToDelete, isLastVariable, false, null);
+        this (probNet,variableToDelete, isLastVariable, null);
     }
 
 
-    public CRemoveNodeVEEdit(MarkovDecisionNetwork probNet , Variable variableToDelete,
-                             boolean isLastVariable,
-                             boolean useCoalescedInterventions, List<Variable> decisionsUntilEnd) {
+    /**
+     * @param probNet
+     * @param variableToDelete
+     * @param isLastVariable
+     * @param decisionsUntilEnd
+     */
+    public CRemoveNodeVEEdit(
+    		MarkovDecisionNetwork probNet ,
+    		Variable variableToDelete,
+            boolean isLastVariable,
+            List<Variable> decisionsUntilEnd) {
         super(probNet);
         this.variable = variableToDelete;
         this.nodeType = probNet.getNode(variable).getNodeType();
         this.isLastVariable = isLastVariable;
         this.constantPotentials = probNet.getConstantPotentials();
-        this.useCoalescedInterventions = useCoalescedInterventions;
         this.decisionsUntilEnd = decisionsUntilEnd;
     }
 

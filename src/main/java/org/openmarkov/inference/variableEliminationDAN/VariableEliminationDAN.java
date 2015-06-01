@@ -53,7 +53,7 @@ import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOp
 import org.openmarkov.core.model.network.potential.sdag.SDAGIntervention;
 import org.openmarkov.core.model.network.type.DecisionAnalysisNetworkType;
 import org.openmarkov.inference.variableElimination.VariableElimination;
-import org.openmarkov.inference.variableElimination.VariableEliminationScheme;
+import org.openmarkov.inference.variableElimination.VariableEliminationEssential;
 import org.openmarkov.inference.variableEliminationDAN.GSDAGNode.GSDAGNodeType;
 
 @InferenceAnnotation(name = "VariableEliminationDAN")
@@ -1029,10 +1029,10 @@ public class VariableEliminationDAN extends VariableElimination implements Algor
 					heuristic = super.heuristicFactory(potentials, queryVariables,
 							evidence.getVariables(), conditioningVariables, variablesToEliminate);
 
-					VariableEliminationScheme variableEliminationScheme = null;
+					VariableEliminationEssential variableEliminationScheme = null;
 
 					try {
-						variableEliminationScheme = new VariableEliminationScheme(potentials,heuristic,evidence,
+						variableEliminationScheme = new VariableEliminationEssential(potentials,heuristic,evidence,
 								variablesToEliminate);
 					} catch (NotEvaluableNetworkException e) {
 						e.printStackTrace();

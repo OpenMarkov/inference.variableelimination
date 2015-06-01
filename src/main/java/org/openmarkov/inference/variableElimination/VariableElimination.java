@@ -492,10 +492,10 @@ public class VariableElimination extends InferenceAlgorithm {
 		// Create heuristic instance
 		heuristic = heuristicFactory(markovNetworkInference, queryVariables,
 				evidence.getVariables(), conditioningVariables,variablesToEliminate);
-		VariableEliminationScheme variableEliminationScheme = null;
+		VariableEliminationEssential variableEliminationScheme = null;
 		try {
 			 variableEliminationScheme =
-                    new VariableEliminationScheme(markovNetworkInference,heuristic,evidence,variablesToEliminate);
+                    new VariableEliminationEssential(markovNetworkInference,heuristic,evidence,variablesToEliminate);
 		} catch (NotEvaluableNetworkException e) {
 			e.printStackTrace();
 		}
