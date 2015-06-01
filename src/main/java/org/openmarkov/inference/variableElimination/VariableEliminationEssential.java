@@ -27,7 +27,7 @@ import org.openmarkov.inference.variableElimination.action.CRemoveNodeVEEdit;
 import java.util.*;
 
 /**
- * Variable elimination algorithm scheme for Bayesian networks and influence diagrams.
+ * Essential variable elimination algorithm for Bayesian networks and influence diagrams.
  *
  * @author mluque
  * @author fjdiez
@@ -47,7 +47,6 @@ public class VariableEliminationEssential extends InferenceAlgorithmScheme {
      * @param heuristic
      * @param evidence
      * @param variablesToEliminate
-     * @throws NotEvaluableNetworkException
      */
     public VariableEliminationEssential(ProbNet probNet,
                                      EliminationHeuristic heuristic,
@@ -56,7 +55,6 @@ public class VariableEliminationEssential extends InferenceAlgorithmScheme {
         this.pNESupport = this.probNet.getPNESupport();
         strategy = new HashMap<Variable, Potential>();
         globalUtility = null;
-        setConditioningVariables(new ArrayList<Variable>());
         this.heuristic = heuristic;
         this.variablesToEliminate = variablesToEliminate;
     }

@@ -495,7 +495,7 @@ public class VariableElimination extends InferenceAlgorithm {
 		VariableEliminationEssential variableEliminationScheme = null;
 		try {
 			 variableEliminationScheme =
-                    new VariableEliminationEssential(markovNetworkInference,heuristic,evidence,variablesToEliminate);
+                    new VariableEliminationEssential(markovNetworkInference,heuristic,variablesToEliminate);
 		} catch (NotEvaluableNetworkException e) {
 			e.printStackTrace();
 		}

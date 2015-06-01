@@ -19,12 +19,12 @@ public class CRemoveDecisionNodeVEEdit extends CRemoveNodeVEEdit {
 
 	@SuppressWarnings("unused")
 	public CRemoveDecisionNodeVEEdit(MarkovDecisionNetwork probNet , Variable variableToDelete, boolean isLastVariable ) {
-		super(probNet, variableToDelete, isLastVariable,true,null);
+		super(probNet, variableToDelete, isLastVariable,null);
 	}
 
 	public CRemoveDecisionNodeVEEdit(MarkovDecisionNetwork probNet, Variable variableToDelete,
 									 boolean isLastVariable ,boolean useCoalescedInterventions, List<Variable> decisionsUntilEnd) {
-		super(probNet, variableToDelete, isLastVariable, useCoalescedInterventions,decisionsUntilEnd);
+		super(probNet, variableToDelete, isLastVariable, decisionsUntilEnd);
 	}
 
 /*	@Override
@@ -40,8 +40,10 @@ public class CRemoveDecisionNodeVEEdit extends CRemoveNodeVEEdit {
 	}*/
 
 	@Override
-	protected List<TablePotential> marginalizeOutVariable(Variable varToMarginalize, List<TablePotential> potentials) {
-		return DiscretePotentialOperations.maxOutVariable(varToMarginalize, potentials,useCoalescedInterventions);
+	protected List<TablePotential> marginalizeOutVariable(
+			Variable varToMarginalize, 
+			List<TablePotential> potentials) {
+		return DiscretePotentialOperations.maxOutVariable(varToMarginalize, potentials,false);
 		
 	}
 
