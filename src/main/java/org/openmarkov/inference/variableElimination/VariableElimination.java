@@ -53,7 +53,7 @@ import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOp
 import org.openmarkov.core.model.network.type.BayesianNetworkType;
 import org.openmarkov.core.model.network.type.DecisionAnalysisNetworkType;
 import org.openmarkov.core.model.network.type.InfluenceDiagramType;
-import org.openmarkov.core.model.network.type.MPADType;
+import org.openmarkov.core.model.network.type.MIDType;
 import org.openmarkov.core.model.network.type.NetworkType;
 import org.openmarkov.inference.heuristic.simpleElimination.SimpleElimination;
 import org.openmarkov.inference.variableElimination.action.CRemoveChanceNodeVEEdit;
@@ -139,7 +139,7 @@ public class VariableElimination extends InferenceAlgorithm {
 		List<NetworkType> networkTypes = new ArrayList<NetworkType>();
 		networkTypes.add(BayesianNetworkType.getUniqueInstance());
 		networkTypes.add(InfluenceDiagramType.getUniqueInstance());
-		networkTypes.add(MPADType.getUniqueInstance());
+		networkTypes.add(MIDType.getUniqueInstance());
 		networkTypes.add(DecisionAnalysisNetworkType.getUniqueInstance());
 		return networkTypes;
 	}
