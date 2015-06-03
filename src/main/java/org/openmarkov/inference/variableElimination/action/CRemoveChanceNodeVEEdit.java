@@ -6,9 +6,6 @@ import org.openmarkov.core.model.network.MarkovDecisionNetwork;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
-import org.openmarkov.inference.variableElimination.VariableElimination;
-import org.openmarkov.inference.variableElimination.VariableElimination.InferencePurpose;
-import org.openmarkov.inference.variableElimination.VariableElimination.InferenceState;
 
 @SuppressWarnings("serial")
 /** Removes a chance node in a variable elimination algorithm.
@@ -16,19 +13,13 @@ import org.openmarkov.inference.variableElimination.VariableElimination.Inferenc
  * */
 public class CRemoveChanceNodeVEEdit extends CRemoveNodeVEEdit {
 
-	public CRemoveChanceNodeVEEdit(MarkovDecisionNetwork probNet, 
-			InferencePurpose purpose, Variable variableToDelete, boolean isLastVariable,
-			InferenceState inferenceState) {
-
-		super(probNet, purpose, variableToDelete, isLastVariable,
-				inferenceState,true,null);
+	public CRemoveChanceNodeVEEdit(MarkovDecisionNetwork probNet, Variable variableToDelete, boolean isLastVariable) {
+		super(probNet, variableToDelete, isLastVariable, null);
 	}
-	
-	
 
-	public CRemoveChanceNodeVEEdit(MarkovDecisionNetwork probNet, InferencePurpose purpose, Variable variableToDelete, boolean isLastVariable, InferenceState inferenceState,boolean useCoalescedInterventions,List<Variable> decisionsUntilEnd) {
-
-		super(probNet, purpose, variableToDelete, isLastVariable, inferenceState,useCoalescedInterventions, decisionsUntilEnd);
+	public CRemoveChanceNodeVEEdit(MarkovDecisionNetwork probNet, Variable variableToDelete, boolean isLastVariable,
+								   boolean useCoalescedInterventions, List<Variable> decisionsUntilEnd) {
+		super(probNet, variableToDelete, isLastVariable, decisionsUntilEnd);
 	}
 
 	/*@Override
@@ -39,7 +30,7 @@ public class CRemoveChanceNodeVEEdit extends CRemoveNodeVEEdit {
 
 	@Override
 	public String toString() {
-		return new String("CRemoveChanceNodeVEEdit: " + variable);
+		return "CRemoveChanceNodeVEEdit: " + variable;
 	}
 	
 	  
@@ -50,7 +41,4 @@ public class CRemoveChanceNodeVEEdit extends CRemoveNodeVEEdit {
 		//return DiscretePotentialOperations.sumOutVariable(varToMarginalize,potentials,useCoalescedInterventions);
 		return DiscretePotentialOperations.sumOutVariable(varToMarginalize,potentials,true);
 	}
-
-	
-
 }
