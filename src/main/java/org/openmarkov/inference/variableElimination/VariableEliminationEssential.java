@@ -24,13 +24,11 @@ import org.openmarkov.inference.variableElimination.action.CRemoveChanceNodeVEEd
 import org.openmarkov.inference.variableElimination.action.CRemoveDecisionNodeVEEdit;
 import org.openmarkov.inference.variableElimination.action.CRemoveNodeVEEdit;
 
+import java.lang.reflect.InvocationTargetException;
 import java.util.*;
 
 /**
  * Essential variable elimination algorithm for Bayesian networks and influence diagrams.
- *
- * @author mluque
- * @author fjdiez
  * @author marias
  */
 public class VariableEliminationEssential extends InferenceAlgorithmScheme {
@@ -40,94 +38,43 @@ public class VariableEliminationEssential extends InferenceAlgorithmScheme {
     private HashMap strategy;
     
     private TablePotential globalUtility;
+    
+    private List<Variable> variablesToEliminate;
+    
+    private boolean eliminationPerformed;
 
     // Constructor
     /**
      * @param probNet
      * @param heuristic
-     * @param evidence
      * @param variablesToEliminate
      */
-    public VariableEliminationEssential(ProbNet probNet,
-                                     EliminationHeuristic heuristic,
-                                     List<Variable> variablesToEliminate) {
+    public VariableEliminationEssential(
+    		ProbNet probNet,
+            EliminationHeuristic heuristic,
+            List<Variable> variablesToEliminate) {
+    	
         super(probNet);
-        this.pNESupport = this.probNet.getPNESupport();
+        this.variablesToEliminate = getIntersectionWithVariablesInProbNet(variablesToEliminate, probNet);
+        
         strategy = new HashMap<Variable, Potential>();
-        globalUtility = null;
+
         this.heuristic = heuristic;
-        this.variablesToEliminate = variablesToEliminate;
+        // TODO Use the method getEliminationHeuristic(.class) when the signature of the constructor changes.
+        // this.heuristic = getEliminationHeuristi(heuristicClass);
+        
+        pNESupport = this.probNet.getPNESupport();
+        pNESupport.addUndoableEditListener(heuristic);
     }
 
     // Methods
-    /**
-     * @param queryVariables
-     * @param evidence
-     * @param conditioningVariables
-     * @param variablesToEliminate
-     * @param markovNetworkInference
-     * @param allowToFinishVE
-     * @return
-     * @throws IncompatibleEvidenceException
-     */
-    protected TablePotential performVariableElimination(
-            List<Variable> queryVariables, 
-            EvidenceCase evidence,
-            List<Variable> conditioningVariables, 
-            List<Variable> variablesToEliminate,
-            MarkovDecisionNetwork markovNetworkInference,
-            boolean allowToFinishVE) 
-            		throws IncompatibleEvidenceException{
-        return performVariableElimination(queryVariables,evidence,conditioningVariables,
-                markovNetworkInference,allowToFinishVE,null);
-    }
+    public void performVariableElimination() {
 
-
-    public TablePotential performVariableElimination(
-            List<Variable> queryVariables,
-            EvidenceCase evidence,
-            List<Variable> conditioningVariables,
-            MarkovDecisionNetwork markovNetworkInference,
-            boolean allowToFinishVE, 
-            List<Variable> decisionsUntilEnd)
-            		throws IncompatibleEvidenceException {
-
-        TablePotential posteriorUtility = null;
-        boolean isLastVariable;
-
-        variablesToEliminate.removeAll(evidence.getVariables());
-        variablesToEliminate.removeAll(conditioningVariables);
-        variablesToEliminate = getIntersectionWithVariablesInProbNet(
-        		variablesToEliminate,markovNetworkInference);
-
-        // Create heuristic instance
-        //heuristic = heuristicFactory(markovNetworkInference, queryVariables,
-        //		evidence.getVariables(), conditioningVariables, variablesToEliminate);
-
-        int numVariablesToEliminate = variablesToEliminate.size();
-
-        // Eliminate variables one by one
-        // Suscribe the heuristic as listener of edits
-        markovNetworkInference.getPNESupport().addUndoableEditListener(heuristic);
-        int numEliminatedVariables = 0;
-        Variable variableToDelete = heuristic.getVariableToDelete();
-
-        recordStatistics();
-
-        while (variableToDelete != null) { // && numEliminatedVariables < numVariablesToEliminate
-            isLastVariable = numVariablesToEliminate - numEliminatedVariables == 1;
-            List<Variable> futureDecisionsUntilEnd = getOrderedFutureDecisions(
-            		markovNetworkInference.getPartialOrder(),variableToDelete,decisionsUntilEnd);
-            posteriorUtility = eliminateVariable(variableToDelete, isLastVariable && allowToFinishVE, 
-            		markovNetworkInference,futureDecisionsUntilEnd);
-            ++numEliminatedVariables;
-            variableToDelete = heuristic.getVariableToDelete();
+        Variable variableToEliminate;
+        while ((variableToEliminate = heuristic.getVariableToDelete()) != null) {
+        	eliminateVariable(variableToEliminate);
         }
-
-        recordStatistics();
-        // Unsuscribe heuristic from PNESupport
-        markovNetworkInference.getPNESupport().removeUndoableEditListener(heuristic);
-        return posteriorUtility;
+        eliminationPerformed = true;
     }
 
     /**
@@ -144,55 +91,6 @@ public class VariableEliminationEssential extends InferenceAlgorithmScheme {
         return new ArrayList<Variable>(intersection);
     }
 
-    protected List<Variable> getOrderedFutureDecisions(PartialOrder partialOrder, Variable variableToDelete,
-                                                       List<Variable> decisionsUntilEnd) {
-        List<Variable> auxDecisionsUntilEnd = new ArrayList<>();
-        auxDecisionsUntilEnd.addAll(decisionsUntilEnd);
-        boolean found = false;
-        List<List<Variable>> order = partialOrder.getOrder();
-        for (int i = 0; i < order.size() && !found; i++) {
-            List<Variable> variablesSet = order.get(i);
-            for (int j = 0; j < variablesSet.size() && !found; j++) {
-                auxDecisionsUntilEnd.remove(variablesSet.get(j));
-                found = variablesSet.get(j) == variableToDelete;
-            }
-        }
-
-        return auxDecisionsUntilEnd;
-    }
-
-    protected void recordStatistics() {
-
-
-    }
-
-
-    /**
-     * @param variableToDelete variable
-     * @param queryVariables list of variables
-     */
-    @SuppressWarnings("unused")
-    private boolean stopVariableElimination(Variable variableToDelete, List<Variable> queryVariables) {
-        return (variableToDelete == null);
-    }
-
-
-    /**
-     * @param set a set of TablePotential
-     * @return The list of utility potentials from a list of potentials
-     */
-    // TODO: remove???
-    protected List<TablePotential> getUtilityPotentials(Set<TablePotential> set) {
-        List<TablePotential> utilityPotentials = new ArrayList<TablePotential>();
-        for (TablePotential potential : set) {
-            if (potential.isUtility()) {
-                utilityPotentials.add(potential);
-            }
-        }
-        return utilityPotentials;
-    }
-
-
     /**
      * @param variableToDelete
      * @param isLastVariable
@@ -201,10 +99,14 @@ public class VariableEliminationEssential extends InferenceAlgorithmScheme {
      * @return
      * @throws IncompatibleEvidenceException
      */
-    private TablePotential eliminateVariable(Variable variableToDelete,
-                                             boolean isLastVariable, MarkovDecisionNetwork markovNetworkInference, List<Variable> decisionsUntilEnd) throws IncompatibleEvidenceException {
+    private TablePotential eliminateVariable(
+    		Variable variableToDelete,
+            boolean isLastVariable, 
+            MarkovDecisionNetwork markovNetworkInference, 
+            List<Variable> decisionsUntilEnd) 
+            		throws IncompatibleEvidenceException {
 
-        NodeType nodeType = markovNetworkInference.getNode(variableToDelete).getNodeType();
+        NodeType nodeType = probNet.getNode(variableToDelete).getNodeType();
 
         CRemoveNodeVEEdit edit = null;
         if (nodeType == NodeType.CHANCE) {
@@ -228,4 +130,25 @@ public class VariableEliminationEssential extends InferenceAlgorithmScheme {
     public Map<? extends Variable, ? extends Potential> getStrategy() {
         return strategy;
     }
+
+    // TODO This method must be used in the future when the signature of the constructor changes the EliminationHeuristic parameter by a .class object.
+    /**
+     * Creates an <code>EliminationHeuristic</code> object given the <code>Class</code> of an 
+     * elimination heuristic, the <code>probNet</code> and the <code>List</code> of <code>List</code>
+     * of <code>variables</code> in <code>variablesToEliminate</code>
+     * @param heuristicClass. <code>Class</code>
+     * @return <code>EliminationHeuristic</code>
+     */
+    private EliminationHeuristic getEliminationHeuristic(Class heuristicClass) {
+    	EliminationHeuristic eliminationHeuristic = null;
+    	try {
+    		eliminationHeuristic = (EliminationHeuristic)heuristicClass.getConstructor(ProbNet.class, List.class).
+    				newInstance(probNet, variablesToEliminate);
+		} catch (InstantiationException | IllegalAccessException | IllegalArgumentException | InvocationTargetException
+				| NoSuchMethodException | SecurityException e) {
+			e.printStackTrace();
+		}
+    	return eliminationHeuristic;
+    }
+    
 }
