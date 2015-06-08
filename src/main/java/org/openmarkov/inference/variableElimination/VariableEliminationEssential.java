@@ -67,8 +67,6 @@ public class VariableEliminationEssential extends InferenceAlgorithm{
     
     private List<Variable> variablesToEliminate;
     
-    private boolean eliminationPerformed;
-    
     private boolean isBiCriteria;
     
     private boolean firstDecisionReached;
@@ -90,8 +88,6 @@ public class VariableEliminationEssential extends InferenceAlgorithm{
 	/** Higher threshold applicable to this case. */
 	protected double lambdaMax = defLambdaMax;
 	
-	/** <code>true</code> if has been computed the lambda intervals and the 
-	 * maximal and the optimal policy for each decision in function of lambda.*/
 	private boolean hasBeenEvaluated;
 	
 	private Variable lastDecision;
@@ -137,7 +133,7 @@ public class VariableEliminationEssential extends InferenceAlgorithm{
         while ((variableToEliminate = heuristic.getVariableToDelete()) != null) {
         	eliminateVariable(variableToEliminate);
         }
-        eliminationPerformed = true;
+        hasBeenEvaluated = true;
     }
 
     /**
@@ -164,8 +160,7 @@ public class VariableEliminationEssential extends InferenceAlgorithm{
         } else if (nodeType == NodeType.DECISION) {
         	if (isBiCriteria) {
         		if (!firstDecisionReached) { // Convert to Cost-effectiveness network
-        			optimalStrategy = new HashMap<Variable, GTablePotential<CEP>>();
-        			
+        			createCEDataStructures();
         			firstDecisionReached = true;
         		}
         		edit = new CERemoveDecisionVariable(markovDecisionNetwork, variableToDelete, optimalStrategy);
@@ -210,7 +205,8 @@ public class VariableEliminationEssential extends InferenceAlgorithm{
 		return strategy;
 	}
 
-	private void createCEDataStructures() throws NotEvaluableNetworkException {
+	// TODO Llamar a este metodo
+	private void createCEDataStructures() {
 		
 		// Prepare network. It needs two utilities: cost and effectiveness. Otherwise the network is not evaluable.
 		markovDecisionNetwork = CEPotentialOperation.getCostEffectivenessNetwork(markovDecisionNetwork);

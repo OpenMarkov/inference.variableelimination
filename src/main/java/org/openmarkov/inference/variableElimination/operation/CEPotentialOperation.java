@@ -39,18 +39,15 @@ public class CEPotentialOperation {
 	/** Receives an influence diagram with several utilities. 
 	 * @throws NotEvaluableNetworkException */
 	public static MarkovDecisionNetwork getCostEffectivenessNetwork(
-			MarkovDecisionNetwork influenceDiagram) 
-					throws NotEvaluableNetworkException  {
+			MarkovDecisionNetwork markovDecisionNetwork) {
 		
-		checkProbNet(influenceDiagram);
-		
-		List<Node> utilityNodes = influenceDiagram.getNodes(NodeType.UTILITY);
+		List<Node> utilityNodes = markovDecisionNetwork.getNodes(NodeType.UTILITY);
 		List<Node> utilityNodesWithoutChildren = getUtilitiesWithoutChildren(utilityNodes);
 		
-		removeSuperValueNodes(CEBaseOperations.filterCostNodes(utilityNodesWithoutChildren), influenceDiagram);
-		removeSuperValueNodes(CEBaseOperations.filterEffectivenessNodes(utilityNodesWithoutChildren), influenceDiagram);
+		removeSuperValueNodes(CEBaseOperations.filterCostNodes(utilityNodesWithoutChildren), markovDecisionNetwork);
+		removeSuperValueNodes(CEBaseOperations.filterEffectivenessNodes(utilityNodesWithoutChildren), markovDecisionNetwork);
 		
-		return influenceDiagram;
+		return markovDecisionNetwork;
 	}
 
 	/**
@@ -110,49 +107,6 @@ public class CEPotentialOperation {
 			}
 		}
 	}
-
-	/**
-	 * Checks that:<ol>
-	 * <li> There is at least one utility node.
-	 * <li> There is at least one cost node.
-	 * <li> There is at least one effectiveness node.
-	 * </ol> 
-	 * @param influenceDiagram
-	 * @throws NotEvaluableNetworkException
-	 */
-	private static void checkProbNet(
-			ProbNet influenceDiagram) 
-					throws NotEvaluableNetworkException {
-		
-		List<Node> utilityNodes = influenceDiagram.getNodes(NodeType.UTILITY);
-		if (utilityNodes.size() == 0) { // Not evaluable network
-			throw new NotEvaluableNetworkException(
-					"The network must have at least one utility node.");
-		}
-		else {
-			List<Node> utilityNodesWithoutParents = getUtilitiesWithoutChildren(utilityNodes);
-			int sizeUtilitiesWithoutParents = utilityNodesWithoutParents.size();
-			if (sizeUtilitiesWithoutParents == 0) { // There is nor cost nor effectiveness
-				throw new NotEvaluableNetworkException(
-						"The network must have at least one utility node.");
-			}
-			boolean hasCostNode = false;
-			boolean hasEffectivenessNode = false;
-			for (Node utilityNode : utilityNodesWithoutParents) {
-				// This 7 lines must be removed when some the bugs is fixed in the GUI
-				// If the purpose indicates the type of node. 
-				hasCostNode = CEBaseOperations.isCostNode(utilityNode);
-				if (!hasCostNode) {
-					hasEffectivenessNode = CEBaseOperations.isEffectivenessNode(utilityNode);
-				}
-			}
-			if (!hasCostNode && !hasEffectivenessNode) {
-				throw new NotEvaluableNetworkException(
-						"The network must have at least one cost node or one effectiveness node.");				
-			}
-		}
-	}
-
 
 	/**
 	 * Multiplies a <code>GTablePotential</code> of <code>CEPartitionPotential</code>
