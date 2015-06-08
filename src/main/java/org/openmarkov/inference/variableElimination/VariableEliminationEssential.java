@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.openmarkov.core.action.CompoundPNEdit;
+import org.openmarkov.core.exception.CostEffectivenessException;
 import org.openmarkov.core.exception.DoEditException;
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.NonProjectablePotentialException;
@@ -25,8 +26,10 @@ import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.exception.WrongCriterionException;
 import org.openmarkov.core.inference.InferenceAlgorithm;
+import org.openmarkov.core.inference.MulticriteriaOptions.Type;
 import org.openmarkov.core.inference.heuristic.EliminationHeuristic;
 import org.openmarkov.core.model.network.MarkovDecisionNetwork;
+import org.openmarkov.core.model.network.Node;
 import org.openmarkov.core.model.network.NodeType;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;
@@ -35,10 +38,15 @@ import org.openmarkov.core.model.network.potential.Intervention;
 import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.inference.variableElimination.action.CERemoveChanceVariable;
+import org.openmarkov.inference.variableElimination.action.CERemoveDecisionVariable;
 import org.openmarkov.inference.variableElimination.action.CRemoveChanceNodeVEEdit;
 import org.openmarkov.inference.variableElimination.action.CRemoveDecisionNodeVEEdit;
 import org.openmarkov.inference.variableElimination.action.CRemoveNodeVEEdit;
+import org.openmarkov.inference.variableElimination.action.CreatePotentialUtility;
 import org.openmarkov.inference.variableElimination.model.CEP;
+import org.openmarkov.inference.variableElimination.operation.CEBaseOperations;
+import org.openmarkov.inference.variableElimination.operation.CEPotentialOperation;
+
 
 /**
  * Essential variable elimination algorithm for Bayesian networks and influence diagrams.
@@ -48,21 +56,42 @@ public class VariableEliminationEssential extends InferenceAlgorithm{
 
 	// Attributes
 	/** Decision variables with their policies. */
-    private HashMap strategy;
-    
+	private HashMap<Variable, ? extends TablePotential> optimalStrategy;	
+	
     private TablePotential globalUtility;
     
     private List<Variable> variablesToEliminate;
     
     private boolean eliminationPerformed;
     
-    private boolean biCriteriaAndFirstDecisionReached;
+    private boolean isBiCriteria;
+    
+    private boolean firstDecisionReached;
 
 	private EliminationHeuristic heuristic;
 	
+	/** <code>MarkovDecisionNetwork</code> computed from an influence diagram */
 	private MarkovDecisionNetwork markovDecisionNetwork;
 	
-	private HashMap<Variable, GTablePotential<CEP>> optimalStrategy;
+	/** Minimum threshold by default. */
+	protected static final double defLambdaMin = 0.0;
+	
+	/** Higher threshold by default. */
+	protected static final double defLambdaMax = Double.POSITIVE_INFINITY;
+	
+	/** Minimum threshold applicable to this case. */
+	protected double lambdaMin = defLambdaMin;
+	
+	/** Higher threshold applicable to this case. */
+	protected double lambdaMax = defLambdaMax;
+	
+	/** <code>true</code> if has been computed the lambda intervals and the 
+	 * maximal and the optimal policy for each decision in function of lambda.*/
+	private boolean hasBeenEvaluated;
+	
+	private Variable lastDecision;
+	
+	// TODO Recordar que una CEP no es un TablePotential y la utilidad global puede ser un CEP o un float
 
     // Constructor
     /**
@@ -77,20 +106,26 @@ public class VariableEliminationEssential extends InferenceAlgorithm{
             List<Variable> variablesToEliminate) throws NotEvaluableNetworkException {
     	
         super(probNet);
+        removeSuperValueNodes(this.probNet);
+        
         markovDecisionNetwork = new MarkovDecisionNetwork(probNet);
         this.variablesToEliminate = getIntersectionWithVariablesInProbNet(variablesToEliminate, probNet);
         
-        strategy = new HashMap<Variable, Potential>();
+        optimalStrategy = initializeStrategy();
 
         this.heuristic = heuristic;
         // TODO Use the method getEliminationHeuristic(.class) when the signature of the constructor changes.
         // this.heuristic = getEliminationHeuristi(heuristicClass);
         
+        isBiCriteria = probNet.getInferenceOptions().getMultiCriteriaOptions().
+        		getMulticriteriaType() == Type.COST_EFFECTIVENESS;
+        firstDecisionReached = false;
+        
         pNESupport = this.probNet.getPNESupport();
         pNESupport.addUndoableEditListener(heuristic);
     }
 
-    // Methods
+	// Methods
     public void performVariableElimination() throws IncompatibleEvidenceException {
 
         Variable variableToEliminate;
@@ -108,22 +143,26 @@ public class VariableEliminationEssential extends InferenceAlgorithm{
      * @return
      * @throws IncompatibleEvidenceException
      */
-    private TablePotential eliminateVariable(
-    		Variable variableToDelete) 
+    private void eliminateVariable(Variable variableToDelete) 
             		throws IncompatibleEvidenceException {
 
         NodeType nodeType = probNet.getNode(variableToDelete).getNodeType();
 
         CompoundPNEdit edit = null;
         if (nodeType == NodeType.CHANCE) {
-        	if (biCriteriaAndFirstDecisionReached) {
+        	if (isBiCriteria && firstDecisionReached) {
         		edit = new CERemoveChanceVariable(markovDecisionNetwork, variableToDelete);
         	}
         	else {
                 edit = new CRemoveChanceNodeVEEdit(markovDecisionNetwork, variableToDelete);        		
         	}
         } else if (nodeType == NodeType.DECISION) {
-        	if (biCriteriaAndFirstDecisionReached) {
+        	if (isBiCriteria) {
+        		if (!firstDecisionReached) { // Convert to Cost-effectiveness network
+        			optimalStrategy = new HashMap<Variable, GTablePotential<CEP>>();
+        			
+        			firstDecisionReached = true;
+        		}
         		edit = new CERemoveDecisionVariable(markovDecisionNetwork, variableToDelete, optimalStrategy);
         	}
         	else {
@@ -136,15 +175,55 @@ public class VariableEliminationEssential extends InferenceAlgorithm{
         } catch (DoEditException | NonProjectablePotentialException | WrongCriterionException e) {
             e.printStackTrace();  
         }
-
-        if (nodeType == NodeType.DECISION && edit.getPolicy() != null) {
-            strategy.put(variableToDelete, edit.getPolicy());
-        }
-        return edit != null ? edit.getUtility() : null;
     }
+    
+    // TODO Move this method to CEPotentialOperation
+    /**
+     * @param probNet
+     */
+    private void removeSuperValueNodes(ProbNet probNet) {
+		List<Node> utilityNodes = probNet.getNodes(NodeType.UTILITY);
+		List<Node> utilityNodesWithoutChildren = CEPotentialOperation.getUtilitiesWithoutChildren(utilityNodes);
+    	if (isBiCriteria) {
+    		CEPotentialOperation.removeSuperValueNodes(CEBaseOperations.filterCostNodes(utilityNodesWithoutChildren), probNet);
+    		CEPotentialOperation.removeSuperValueNodes(CEBaseOperations.filterEffectivenessNodes(utilityNodesWithoutChildren), probNet);
+    	} else {
+    		CEPotentialOperation.removeSuperValueNodes(utilityNodesWithoutChildren, probNet);
+    	}
+	}
+
+	/**
+	 * @return <code>HashMap</code> of <code>Variable</code> and some type of <code>TablePotential</code>
+	 */
+	private HashMap<Variable, ? extends TablePotential> initializeStrategy() {
+		HashMap<Variable, ? extends TablePotential> strategy;
+		if (isBiCriteria) {
+			strategy = new HashMap<Variable, GTablePotential<CEP>>();
+		} else { 
+			strategy = new HashMap<Variable, TablePotential>();
+		}
+		return strategy;
+	}
+
+	private void createCEDataStructures() throws NotEvaluableNetworkException {
+		
+		// Prepare network. It needs two utilities: cost and effectiveness. Otherwise the network is not evaluable.
+		markovDecisionNetwork = CEPotentialOperation.getCostEffectivenessNetwork(markovDecisionNetwork);
+			
+		// Now the probNet (attribute) is the influence diagram.
+		try {
+			markovDecisionNetwork = CreatePotentialUtility.getInitializedID(markovDecisionNetwork,lambdaMin, lambdaMax);
+		} catch (CostEffectivenessException e) {
+			throw new NotEvaluableNetworkException(e.getMessage());
+		}
+//		markovDecisionNetwork = new MarkovDecisionNetwork(initializedID);
+		optimalStrategy = new HashMap<Variable, GTablePotential<CEP>>();
+	}
+	
+
 
     public Map<? extends Variable, ? extends Potential> getStrategy() {
-        return strategy;
+        return optimalStrategy;
     }
 
     // TODO This method must be used in the future when the signature of the constructor changes the EliminationHeuristic parameter by a .class object.

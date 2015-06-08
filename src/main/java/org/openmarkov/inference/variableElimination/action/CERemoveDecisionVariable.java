@@ -28,7 +28,7 @@ public class CERemoveDecisionVariable extends CERemoveVariableEdit implements PN
 	// Attributes
 	private CEP lambdaIntervals = null;
 	
-	private HashMap<Variable,GTablePotential<CEP>> optimalStrategy;
+	private HashMap<Variable, ? extends TablePotential> optimalStrategy;
 
 	private GTablePotential<CEP> cePotential = null;
 
@@ -38,8 +38,8 @@ public class CERemoveDecisionVariable extends CERemoveVariableEdit implements PN
 	 * @param variableToDelete. <code>Variable</code>
 	 * @param optimalStrategy. <code>HashMap key = Variable, value = GTablePotential of CEPartition</code> 
 	 */
-	public CERemoveDecisionVariable(MarkovDecisionNetwork probNet, Variable decisionVariable, HashMap<Variable, 
-			GTablePotential<CEP>> optimalStrategy) {
+	public CERemoveDecisionVariable(MarkovDecisionNetwork probNet, Variable decisionVariable, 
+			HashMap<Variable, ? extends TablePotential> optimalStrategy) {
 		super(probNet, decisionVariable);
 		this.optimalStrategy = optimalStrategy;
 	}

@@ -10,6 +10,7 @@ import org.openmarkov.core.exception.NodeNotFoundException;
 import org.openmarkov.core.exception.NonProjectablePotentialException;
 import org.openmarkov.core.exception.PotentialOperationException;
 import org.openmarkov.core.exception.WrongCriterionException;
+import org.openmarkov.core.model.network.MarkovDecisionNetwork;
 import org.openmarkov.core.model.network.Node;
 import org.openmarkov.core.model.network.NodeType;
 import org.openmarkov.core.model.network.ProbNet;
@@ -38,7 +39,7 @@ public class CreatePotentialUtility {
 	 * nodes 
 	 * @throws PotentialOperationException 
 	 * @throws CostEffectivenessException */
-	public static ProbNet getInitializedID(ProbNet influenceDiagram, double lambdaMin, double lambdaMax) 
+	public static MarkovDecisionNetwork getInitializedID(MarkovDecisionNetwork influenceDiagram, double lambdaMin, double lambdaMax) 
 			throws CostEffectivenessException {
 		// Gets cost and effectiveness potentials of id
 		TablePotential costPotential = getCostPotential(influenceDiagram);
@@ -75,7 +76,7 @@ public class CreatePotentialUtility {
 		// Add links from parents to the new node
 		for (Node parent : parents) {
 			try {
-				influenceDiagram.addLink(parent.getVariable(), ceVariable, true);
+				influenceDiagram.addLink(parent.getVariable(), ceVariable, false);
 			} catch (NodeNotFoundException e) {
 				throw new CostEffectivenessException(e.getMessage());
 			}

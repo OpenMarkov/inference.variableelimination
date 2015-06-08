@@ -12,6 +12,7 @@ import org.openmarkov.core.exception.NonProjectablePotentialException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.PotentialOperationException;
 import org.openmarkov.core.exception.WrongCriterionException;
+import org.openmarkov.core.model.network.MarkovDecisionNetwork;
 import org.openmarkov.core.model.network.Node;
 import org.openmarkov.core.model.network.NodeType;
 import org.openmarkov.core.model.network.ProbNet;
@@ -37,8 +38,8 @@ public class CEPotentialOperation {
 	
 	/** Receives an influence diagram with several utilities. 
 	 * @throws NotEvaluableNetworkException */
-	public static ProbNet getCostEffectivenessNetwork(
-			ProbNet influenceDiagram) 
+	public static MarkovDecisionNetwork getCostEffectivenessNetwork(
+			MarkovDecisionNetwork influenceDiagram) 
 					throws NotEvaluableNetworkException  {
 		
 		checkProbNet(influenceDiagram);
@@ -56,7 +57,7 @@ public class CEPotentialOperation {
 	 * @param utilityNodes
 	 * @return A list of utility nodes without parents.
 	 */
-	private static List<Node> getUtilitiesWithoutChildren(
+	public static List<Node> getUtilitiesWithoutChildren(
 			List<Node> utilityNodes) {
 		
 		ArrayList<Node> utilityNodesWithoutChildren = new ArrayList<Node>();
@@ -70,7 +71,7 @@ public class CEPotentialOperation {
 	
 	/** @param utilityNodes
 	 * @param influenceDiagram */
-	private static void removeSuperValueNodes(
+	public static void removeSuperValueNodes(
 			List<Node> utilityNodes, 
 			ProbNet influenceDiagram) {
 		
@@ -377,7 +378,7 @@ public class CEPotentialOperation {
 	 * @throws PotentialOperationException 
 	 * @throws CostEffectivenessException 
 	 * @throws NotEvaluableNetworkException */
-	public static ProbNet getInitializedID(ProbNet influenceDiagram, double lambdaMin, double lambdaMax) 
+	public static MarkovDecisionNetwork getInitializedID(MarkovDecisionNetwork influenceDiagram, double lambdaMin, double lambdaMax) 
 			throws CostEffectivenessException, NotEvaluableNetworkException {
 		influenceDiagram = getCostEffectivenessNetwork(influenceDiagram);
 		// Gets cost and effectiveness potentials of id
