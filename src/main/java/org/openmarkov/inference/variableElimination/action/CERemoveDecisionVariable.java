@@ -10,6 +10,7 @@ import org.openmarkov.core.action.RemoveNodeEdit;
 import org.openmarkov.core.action.RemovePotentialEdit;
 import org.openmarkov.core.action.UsesVariable;
 import org.openmarkov.core.exception.PotentialOperationException;
+import org.openmarkov.core.model.network.MarkovDecisionNetwork;
 import org.openmarkov.core.model.network.Node;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;
@@ -37,7 +38,7 @@ public class CERemoveDecisionVariable extends CERemoveVariableEdit implements PN
 	 * @param variableToDelete. <code>Variable</code>
 	 * @param optimalStrategy. <code>HashMap key = Variable, value = GTablePotential of CEPartition</code> 
 	 */
-	public CERemoveDecisionVariable(ProbNet probNet, Variable decisionVariable, HashMap<Variable, 
+	public CERemoveDecisionVariable(MarkovDecisionNetwork probNet, Variable decisionVariable, HashMap<Variable, 
 			GTablePotential<CEP>> optimalStrategy) {
 		super(probNet, decisionVariable);
 		this.optimalStrategy = optimalStrategy;

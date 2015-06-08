@@ -18,26 +18,9 @@ import org.openmarkov.inference.variableElimination.VariableElimination.Inferenc
 public class CRemoveDecisionNodeVEEdit extends CRemoveNodeVEEdit {
 
 	@SuppressWarnings("unused")
-	public CRemoveDecisionNodeVEEdit(MarkovDecisionNetwork probNet , Variable variableToDelete, boolean isLastVariable ) {
-		super(probNet, variableToDelete, isLastVariable,null);
+	public CRemoveDecisionNodeVEEdit(MarkovDecisionNetwork probNet , Variable variableToDelete) {
+		super(probNet, variableToDelete);
 	}
-
-	public CRemoveDecisionNodeVEEdit(MarkovDecisionNetwork probNet, Variable variableToDelete,
-									 boolean isLastVariable ,boolean useCoalescedInterventions, List<Variable> decisionsUntilEnd) {
-		super(probNet, variableToDelete, isLastVariable, decisionsUntilEnd);
-	}
-
-/*	@Override
-	protected TablePotential marginalizePotentials(List<TablePotential> potentials) {
-
-		TablePotential[] newPotentials = DiscretePotentialOperations.multiplyAndMaximizeUniformly(
-				potentials, variable);
-		if (DiscretePotentialOperations.isThereAUtilityPotential(potentials)) {
-			// Save the policy
-			policy = newPotentials[1];
-		}
-		return newPotentials[0];
-	}*/
 
 	@Override
 	protected List<TablePotential> marginalizeOutVariable(

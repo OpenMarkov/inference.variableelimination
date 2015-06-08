@@ -13,13 +13,8 @@ import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOp
  * */
 public class CRemoveChanceNodeVEEdit extends CRemoveNodeVEEdit {
 
-	public CRemoveChanceNodeVEEdit(MarkovDecisionNetwork probNet, Variable variableToDelete, boolean isLastVariable) {
-		super(probNet, variableToDelete, isLastVariable, null);
-	}
-
-	public CRemoveChanceNodeVEEdit(MarkovDecisionNetwork probNet, Variable variableToDelete, boolean isLastVariable,
-								   boolean useCoalescedInterventions, List<Variable> decisionsUntilEnd) {
-		super(probNet, variableToDelete, isLastVariable, decisionsUntilEnd);
+	public CRemoveChanceNodeVEEdit(MarkovDecisionNetwork probNet, Variable variableToDelete) {
+		super(probNet, variableToDelete);
 	}
 
 	/*@Override
