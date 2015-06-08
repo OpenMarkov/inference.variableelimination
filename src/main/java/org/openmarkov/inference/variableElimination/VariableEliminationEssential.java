@@ -16,6 +16,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.openmarkov.core.action.CompoundPNEdit;
 import org.openmarkov.core.exception.CostEffectivenessException;
@@ -23,6 +24,7 @@ import org.openmarkov.core.exception.DoEditException;
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.NonProjectablePotentialException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
+import org.openmarkov.core.exception.PotentialOperationException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.exception.WrongCriterionException;
 import org.openmarkov.core.inference.InferenceAlgorithm;
@@ -36,7 +38,10 @@ import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.GTablePotential;
 import org.openmarkov.core.model.network.potential.Intervention;
 import org.openmarkov.core.model.network.potential.Potential;
+import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
+import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
+import org.openmarkov.core.model.network.potential.operation.PotentialOperations;
 import org.openmarkov.inference.variableElimination.action.CERemoveChanceVariable;
 import org.openmarkov.inference.variableElimination.action.CERemoveDecisionVariable;
 import org.openmarkov.inference.variableElimination.action.CRemoveChanceNodeVEEdit;
@@ -277,7 +282,7 @@ public class VariableEliminationEssential extends InferenceAlgorithm{
 	@Override
 	public HashMap<Variable, TablePotential> getProbsAndUtilities()
 			throws IncompatibleEvidenceException, UnexpectedInferenceException {
-		// TODO Auto-generated method stub
+		
 		return null;
 	}
 
@@ -292,8 +297,23 @@ public class VariableEliminationEssential extends InferenceAlgorithm{
 	@Override
 	public TablePotential getJointProbability(List<Variable> variables)
 			throws IncompatibleEvidenceException, UnexpectedInferenceException {
-		// TODO Auto-generated method stub
-		return null;
+		
+		Set<Variable> remainingSetOfVariables = new HashSet<Variable>(markovDecisionNetwork.getVariables(NodeType.CHANCE));
+		remainingSetOfVariables.retainAll(variables);
+		
+		List<TablePotential> conditionalProbabilityPotentials = new ArrayList<TablePotential>();
+		for (Potential potential : markovDecisionNetwork.getPotentialsByRole(PotentialRole.CONDITIONAL_PROBABILITY)) {
+			conditionalProbabilityPotentials.add((TablePotential)potential);
+		}
+
+		TablePotential joinProbability = null;
+		try {
+			joinProbability = (TablePotential) PotentialOperations.multiplyAndMarginalize(
+					conditionalProbabilityPotentials, new ArrayList<Variable>(remainingSetOfVariables));
+		} catch (PotentialOperationException e) {
+			throw new UnexpectedInferenceException(e.getMessage());
+		}
+		return joinProbability;
 	}
     
     /**
