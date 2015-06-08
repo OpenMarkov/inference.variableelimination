@@ -28,7 +28,7 @@ public class CERemoveDecisionVariable extends CERemoveVariableEdit implements PN
 	// Attributes
 	private CEP lambdaIntervals = null;
 	
-	private HashMap<Variable, ? extends TablePotential> optimalStrategy;
+	private HashMap optimalStrategy;
 
 	private GTablePotential<CEP> cePotential = null;
 
