@@ -74,7 +74,7 @@ public class VariableEliminationEssential extends InferenceAlgorithm{
 	private EliminationHeuristic heuristic;
 	
 	/** <code>MarkovDecisionNetwork</code> computed from an influence diagram */
-	private MarkovDecisionNetwork markovDecisionNetwork;
+	protected MarkovDecisionNetwork markovDecisionNetwork;
 	
 	/** Minimum threshold by default. */
 	protected static final double defLambdaMin = 0.0;
@@ -83,10 +83,10 @@ public class VariableEliminationEssential extends InferenceAlgorithm{
 	protected static final double defLambdaMax = Double.POSITIVE_INFINITY;
 	
 	/** Minimum threshold applicable to this case. */
-	protected double lambdaMin = defLambdaMin;
+	protected double lambdaMin;
 	
 	/** Higher threshold applicable to this case. */
-	protected double lambdaMax = defLambdaMax;
+	protected double lambdaMax;
 	
 	private boolean hasBeenEvaluated;
 	
@@ -94,7 +94,7 @@ public class VariableEliminationEssential extends InferenceAlgorithm{
 	
 	// TODO Recordar que una CEP no es un TablePotential y la utilidad global puede ser un CEP o un float
 
-    // Constructor
+    // Constructors
     /**
      * @param probNet
      * @param heuristic
@@ -107,31 +107,63 @@ public class VariableEliminationEssential extends InferenceAlgorithm{
             List<Variable> variablesToEliminate) throws NotEvaluableNetworkException {
     	
         super(probNet);
-        removeSuperValueNodes(this.probNet);
+
+        isBiCriteria = probNet.getInferenceOptions().getMultiCriteriaOptions().
+        		getMulticriteriaType() == Type.COST_EFFECTIVENESS;
+
+        if (isBiCriteria) {
+        	lambdaMin = defLambdaMin;
+        	lambdaMax = defLambdaMax;
+        }
+        
+        CEPotentialOperation.removeSuperValueNodes(this.probNet, isBiCriteria);
         
         markovDecisionNetwork = new MarkovDecisionNetwork(probNet);
         this.variablesToEliminate = getIntersectionWithVariablesInProbNet(variablesToEliminate, probNet);
+        firstDecisionReached = false;
         
         optimalStrategy = initializeStrategy();
 
         this.heuristic = heuristic;
-        // TODO Use the method getEliminationHeuristic(.class) when the signature of the constructor changes.
-        // this.heuristic = getEliminationHeuristi(heuristicClass);
-        
-        isBiCriteria = probNet.getInferenceOptions().getMultiCriteriaOptions().
-        		getMulticriteriaType() == Type.COST_EFFECTIVENESS;
-        firstDecisionReached = false;
         
         pNESupport = this.probNet.getPNESupport();
         pNESupport.addUndoableEditListener(heuristic);
     }
 
+    /**
+     * @param probNet. <code>ProbNet</code>
+     * @param heuristic. <code>EliminationHeuristic</code>
+     * @param variablesToEliminate. <code>List</code> of . <code>Variable</code>s
+     * @param lambdaMin. <code>double</code>
+     * @param lambdaMax. <code>double</code>
+     * @throws NotEvaluableNetworkException 
+     */
+    public VariableEliminationEssential(
+    		ProbNet probNet,
+            EliminationHeuristic heuristic,
+            List<Variable> variablesToEliminate,
+            double lambdaMin,
+            double lambdaMax) 
+            		throws NotEvaluableNetworkException {
+    	
+    	this(probNet, heuristic, variablesToEliminate);
+        if (isBiCriteria) {
+        	this.lambdaMin = lambdaMin;
+        	this.lambdaMax = lambdaMax;
+        }
+    }
+    	
 	// Methods
-    public void performVariableElimination() throws IncompatibleEvidenceException {
+    public void performVariableElimination() 
+    		throws IncompatibleEvidenceException, UnexpectedInferenceException {
 
         Variable variableToEliminate;
         while ((variableToEliminate = heuristic.getVariableToDelete()) != null) {
-        	eliminateVariable(variableToEliminate);
+        	try {
+				eliminateVariable(variableToEliminate);
+			} catch (NotEvaluableNetworkException e) {
+				throw new UnexpectedInferenceException(e.getMessage());
+			}
         }
         hasBeenEvaluated = true;
     }
@@ -143,25 +175,27 @@ public class VariableEliminationEssential extends InferenceAlgorithm{
      * @param decisionsUntilEnd
      * @return
      * @throws IncompatibleEvidenceException
+     * @throws NotEvaluableNetworkException 
      */
     private void eliminateVariable(Variable variableToDelete) 
-            		throws IncompatibleEvidenceException {
+            		throws IncompatibleEvidenceException, NotEvaluableNetworkException {
 
         NodeType nodeType = probNet.getNode(variableToDelete).getNodeType();
-
         CompoundPNEdit edit = null;
-        if (nodeType == NodeType.CHANCE) {
+        
+        if (nodeType == NodeType.CHANCE) { // Remove chance variable
         	if (isBiCriteria && firstDecisionReached) {
         		edit = new CERemoveChanceVariable(markovDecisionNetwork, variableToDelete);
         	}
         	else {
                 edit = new CRemoveChanceNodeVEEdit(markovDecisionNetwork, variableToDelete);        		
         	}
-        } else if (nodeType == NodeType.DECISION) {
+        } else { // Remove decision variable
+			lastDecision = variableToDelete;
+			firstDecisionReached = true;
         	if (isBiCriteria) {
-        		if (!firstDecisionReached) { // Convert to Cost-effectiveness network
-        			createCEDataStructures();
-        			firstDecisionReached = true;
+        		if (!firstDecisionReached) {
+        			createCEDataStructures(); // Convert to Cost-effectiveness network
         		}
         		edit = new CERemoveDecisionVariable(markovDecisionNetwork, variableToDelete, optimalStrategy);
         	}
@@ -177,21 +211,6 @@ public class VariableEliminationEssential extends InferenceAlgorithm{
         }
     }
     
-    // TODO Move this method to CEPotentialOperation
-    /**
-     * @param probNet
-     */
-    private void removeSuperValueNodes(ProbNet probNet) {
-		List<Node> utilityNodes = probNet.getNodes(NodeType.UTILITY);
-		List<Node> utilityNodesWithoutChildren = CEPotentialOperation.getUtilitiesWithoutChildren(utilityNodes);
-    	if (isBiCriteria) {
-    		CEPotentialOperation.removeSuperValueNodes(CEBaseOperations.filterCostNodes(utilityNodesWithoutChildren), probNet);
-    		CEPotentialOperation.removeSuperValueNodes(CEBaseOperations.filterEffectivenessNodes(utilityNodesWithoutChildren), probNet);
-    	} else {
-    		CEPotentialOperation.removeSuperValueNodes(utilityNodesWithoutChildren, probNet);
-    	}
-	}
-
 	/**
 	 * @return <code>HashMap</code> of <code>Variable</code> and some type of <code>TablePotential</code>
 	 */
@@ -205,8 +224,7 @@ public class VariableEliminationEssential extends InferenceAlgorithm{
 		return strategy;
 	}
 
-	// TODO Llamar a este metodo
-	private void createCEDataStructures() {
+	private void createCEDataStructures() throws NotEvaluableNetworkException {
 		
 		// Prepare network. It needs two utilities: cost and effectiveness. Otherwise the network is not evaluable.
 		markovDecisionNetwork = CEPotentialOperation.getCostEffectivenessNetwork(markovDecisionNetwork);
@@ -227,38 +245,43 @@ public class VariableEliminationEssential extends InferenceAlgorithm{
         return optimalStrategy;
     }
 
-    // TODO This method must be used in the future when the signature of the constructor changes the EliminationHeuristic parameter by a .class object.
-    /**
-     * Creates an <code>EliminationHeuristic</code> object given the <code>Class</code> of an 
-     * elimination heuristic, the <code>probNet</code> and the <code>List</code> of <code>List</code>
-     * of <code>variables</code> in <code>variablesToEliminate</code>
-     * @param heuristicClass. <code>Class</code>
-     * @return <code>EliminationHeuristic</code>
-     */
-    private EliminationHeuristic getEliminationHeuristic(Class heuristicClass) {
-    	EliminationHeuristic eliminationHeuristic = null;
-    	try {
-    		eliminationHeuristic = (EliminationHeuristic)heuristicClass.getConstructor(ProbNet.class, List.class).
-    				newInstance(probNet, variablesToEliminate);
-		} catch (InstantiationException | IllegalAccessException | IllegalArgumentException | InvocationTargetException
-				| NoSuchMethodException | SecurityException e) {
-			e.printStackTrace();
-		}
-    	return eliminationHeuristic;
-    }
+    //  This method must be used if the elimination heuristic is received as a .class
+//    /**
+//     * Creates an <code>EliminationHeuristic</code> object given the <code>Class</code> of an 
+//     * elimination heuristic, the <code>probNet</code> and the <code>List</code> of <code>List</code>
+//     * of <code>variables</code> in <code>variablesToEliminate</code>
+//     * @param heuristicClass. <code>Class</code>
+//     * @return <code>EliminationHeuristic</code>
+//     */
+//    private EliminationHeuristic getEliminationHeuristic(Class heuristicClass) {
+//    	EliminationHeuristic eliminationHeuristic = null;
+//    	try {
+//    		eliminationHeuristic = (EliminationHeuristic)heuristicClass.getConstructor(ProbNet.class, List.class).
+//    				newInstance(probNet, variablesToEliminate);
+//		} catch (InstantiationException | IllegalAccessException | IllegalArgumentException | InvocationTargetException
+//				| NoSuchMethodException | SecurityException e) {
+//			e.printStackTrace();
+//		}
+//    	return eliminationHeuristic;
+//    }
 
 	@Override
 	public Intervention getOptimalStrategy()
 			throws IncompatibleEvidenceException, UnexpectedInferenceException {
-		// TODO Auto-generated method stub
-		return null;
+		if (!hasBeenEvaluated) {
+			performVariableElimination();
+		}
+		Intervention[] interventions = globalUtility.interventions;
+		return interventions != null ? interventions[0] : null;
 	}
 
 	@Override
 	public Potential getOptimizedPolicy(Variable decisionVariable)
 			throws IncompatibleEvidenceException, UnexpectedInferenceException {
-		// TODO Auto-generated method stub
-		return null;
+		if (!hasBeenEvaluated) {
+			performVariableElimination();
+		}
+		return optimalStrategy.get(decisionVariable);
 	}
 
 	@Override
@@ -271,8 +294,7 @@ public class VariableEliminationEssential extends InferenceAlgorithm{
 	@Override
 	public TablePotential getGlobalUtility()
 			throws IncompatibleEvidenceException, UnexpectedInferenceException {
-		// TODO Auto-generated method stub
-		return null;
+		return optimalStrategy.get(lastDecision);
 	}
 
 	@Override
@@ -293,10 +315,15 @@ public class VariableEliminationEssential extends InferenceAlgorithm{
 	@Override
 	public TablePotential getJointProbability(List<Variable> variables)
 			throws IncompatibleEvidenceException, UnexpectedInferenceException {
-		
+		if (!hasBeenEvaluated) {
+			performVariableElimination();
+		}
+
+		// Get the intersection between variables and the remaining variables in the Markov decision network
 		Set<Variable> remainingSetOfVariables = new HashSet<Variable>(markovDecisionNetwork.getVariables(NodeType.CHANCE));
 		remainingSetOfVariables.retainAll(variables);
 		
+		// Get the conditional probability potentials
 		List<TablePotential> conditionalProbabilityPotentials = new ArrayList<TablePotential>();
 		for (Potential potential : markovDecisionNetwork.getPotentialsByRole(PotentialRole.CONDITIONAL_PROBABILITY)) {
 			conditionalProbabilityPotentials.add((TablePotential)potential);

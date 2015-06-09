@@ -66,6 +66,21 @@ public class CEPotentialOperation {
 		return utilityNodesWithoutChildren;
 	}
 	
+    /**
+     * @param probNet
+     * @param isBiCriteria
+     */
+    public static void removeSuperValueNodes(ProbNet probNet, boolean isBiCriteria) {
+		List<Node> utilityNodes = probNet.getNodes(NodeType.UTILITY);
+		List<Node> utilityNodesWithoutChildren = CEPotentialOperation.getUtilitiesWithoutChildren(utilityNodes);
+    	if (isBiCriteria) {
+    		removeSuperValueNodes(CEBaseOperations.filterCostNodes(utilityNodesWithoutChildren), probNet);
+    		removeSuperValueNodes(CEBaseOperations.filterEffectivenessNodes(utilityNodesWithoutChildren), probNet);
+    	} else {
+    		removeSuperValueNodes(utilityNodesWithoutChildren, probNet);
+    	}
+	}
+
 	/** @param utilityNodes
 	 * @param influenceDiagram */
 	public static void removeSuperValueNodes(
