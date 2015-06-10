@@ -9,7 +9,6 @@
 
 package org.openmarkov.inference.variableElimination;
 
-import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -40,16 +39,14 @@ import org.openmarkov.core.model.network.potential.Intervention;
 import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
-import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
 import org.openmarkov.core.model.network.potential.operation.PotentialOperations;
+import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
 import org.openmarkov.inference.variableElimination.action.CERemoveChanceVariable;
 import org.openmarkov.inference.variableElimination.action.CERemoveDecisionVariable;
 import org.openmarkov.inference.variableElimination.action.CRemoveChanceNodeVEEdit;
 import org.openmarkov.inference.variableElimination.action.CRemoveDecisionNodeVEEdit;
-import org.openmarkov.inference.variableElimination.action.CRemoveNodeVEEdit;
 import org.openmarkov.inference.variableElimination.action.CreatePotentialUtility;
 import org.openmarkov.inference.variableElimination.model.CEP;
-import org.openmarkov.inference.variableElimination.operation.CEBaseOperations;
 import org.openmarkov.inference.variableElimination.operation.CEPotentialOperation;
 
 
@@ -295,10 +292,45 @@ public class VariableEliminationEssential extends InferenceAlgorithm{
 	}
 
 	@Override
-	public HashMap<Variable, TablePotential> getProbsAndUtilities()
+	public Map<Variable, TablePotential> getProbsAndUtilities()
 			throws IncompatibleEvidenceException, UnexpectedInferenceException {
+		if (!hasBeenEvaluated) {
+			performVariableElimination();
+		}
 		
-		return null;
+		List<Variable> interestVariables = markovDecisionNetwork.getVariables();
+		
+		Map<Variable, TablePotential> individualProbabilities = new HashMap<Variable, TablePotential>();
+
+		for (Variable variable : interestVariables) {
+			individualProbabilities.put(variable,
+					getIndividualProbabilityOrUtility(variable));
+		}
+		return individualProbabilities;
+	}
+
+	/**
+	 * @param variable
+	 * @return 
+	 */
+	private TablePotential getIndividualProbabilityOrUtility(Variable variable) {
+		List<Variable> variablesToKeep = new ArrayList<Variable>();
+		variablesToKeep.add(variable);
+		
+		List<Variable> variablesToEliminate = new ArrayList<Variable>();
+		variablesToEliminate.addAll(markovDecisionNetwork.getVariables());
+		variablesToEliminate.remove(variable);
+		
+		List<Potential> potentialsVariable = markovDecisionNetwork.getPotentials(variable);
+		List<TablePotential> tablePotentialsVariables = new ArrayList<TablePotential>(potentialsVariable.size());
+		for (Potential potential : potentialsVariable) {
+			tablePotentialsVariables.add((TablePotential)potential);
+		}
+		
+		return DiscretePotentialOperations.multiplyAndMarginalize(
+				tablePotentialsVariables, 
+				variablesToKeep,
+				variablesToEliminate);
 	}
 
 	@Override
@@ -345,5 +377,6 @@ public class VariableEliminationEssential extends InferenceAlgorithm{
         intersection.retainAll(networkVariables);
         return new ArrayList<Variable>(intersection);
     }
+    
 
 }

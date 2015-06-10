@@ -6,9 +6,6 @@ import org.openmarkov.core.model.network.MarkovDecisionNetwork;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
-import org.openmarkov.inference.variableElimination.VariableElimination;
-import org.openmarkov.inference.variableElimination.VariableElimination.InferencePurpose;
-import org.openmarkov.inference.variableElimination.VariableElimination.InferenceState;
 
 /** 
  * Removes a decision node in a variable elimination algorithm.
@@ -17,7 +14,6 @@ import org.openmarkov.inference.variableElimination.VariableElimination.Inferenc
 @SuppressWarnings("serial")
 public class CRemoveDecisionNodeVEEdit extends CRemoveNodeVEEdit {
 
-	@SuppressWarnings("unused")
 	public CRemoveDecisionNodeVEEdit(MarkovDecisionNetwork probNet , Variable variableToDelete) {
 		super(probNet, variableToDelete);
 	}

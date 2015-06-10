@@ -24,7 +24,7 @@ import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOp
 import org.openmarkov.inference.variableElimination.VariableElimination;
 import org.openmarkov.inference.variableElimination.VariableElimination.InferencePurpose;
 import org.openmarkov.inference.variableElimination.VariableElimination.InferenceState;
-import org.openmarkov.inference.variableEliminationDAN.VariableEliminationDAN;
+import org.openmarkov.inference.variableElimination.operation.VariableEliminationOperations;
 
 @SuppressWarnings("serial")
 public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVariable {
@@ -185,7 +185,7 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
         List<? extends Potential> utilityPotentialsVariable = probNet.getUtilityPotentials(variable);
 
         //if (useCoalescedInterventions){
-        utilityPotentialsVariable = VariableEliminationDAN.orderPotentialsByPartialOrder((List<TablePotential>) utilityPotentialsVariable,decisionsUntilEnd);
+        utilityPotentialsVariable = VariableEliminationOperations.orderPotentialsByPartialOrder((List<TablePotential>) utilityPotentialsVariable,decisionsUntilEnd);
         //}
 
         // ... multiply and eliminate the variable

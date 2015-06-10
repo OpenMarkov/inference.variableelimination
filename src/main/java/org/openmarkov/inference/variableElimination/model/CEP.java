@@ -23,24 +23,25 @@ public class CEP {
 
 	private double[] effectivities;
 
-	/** An intervention is a potential. If it is a decision and its value, a <code>DeltaPotential</code>, otherwise, 
+	/** An intervention is a potential. If it is a decision, its value is a <code>DeltaPotential</code>, otherwise, 
 	 * a <code>TreeADDPotential</code> */
 	private Intervention[] interventions;
 
-	/** The number of thresholds is the number of cost, effectivies and interventions minus 1. */
+	/** Divisions between intervals. */
 	private double[] thresholds;
 
-	/** By default: 0 */
-	private double minThreshold; 
+	private double minThreshold;
+	
+	private final double defaultMinimalThreshold = 0.0;
 
-	/** By default: Double.POSITIVE_INFINITY */
 	private double maxThreshold;
+	
+	private final double defaultMaximalThreshold = Double.POSITIVE_INFINITY;
 
 	/** When true, this partition must not be taken in consideration. */
 	private boolean zeroProbability;
 
-	/** Used in a singleton pattern to same memory and time in case of partitions corresponding to 
-	 * configurations of chance variables with zero probability. */
+	/** Used to save memory and time in case of partitions corresponding to configurations with zero probability. */
 	private static CEP zeroPartition;
 
 	// Constructors
@@ -77,8 +78,8 @@ public class CEP {
 					"Number of cost = " + costs.length + "\nNumber of effectivities = " + effectivities.length + 
 					"\nNumber of interventions = " + interventions.length);
 		}
-		minThreshold = 0.0;
-		maxThreshold = Double.POSITIVE_INFINITY;
+		minThreshold = defaultMinimalThreshold;
+		maxThreshold = defaultMaximalThreshold;
 	}
 
 	/**
@@ -266,7 +267,7 @@ public class CEP {
 	}
 
 	/**
-	 * @return boolean
+	 * @return <code>boolean</code>
 	 */
 	public boolean isZero() {
 		return zeroProbability;
