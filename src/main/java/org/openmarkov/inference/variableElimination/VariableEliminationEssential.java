@@ -108,6 +108,14 @@ public class VariableEliminationEssential extends InferenceAlgorithm{
     	
         super(probNet);
 
+        markovDecisionNetwork = new MarkovDecisionNetwork(probNet);
+        this.variablesToEliminate = getIntersectionWithVariablesInProbNet(variablesToEliminate, markovDecisionNetwork);
+        
+        this.heuristic = heuristic;
+        
+        pNESupport = this.probNet.getPNESupport();
+        pNESupport.addUndoableEditListener(heuristic);
+
         isBiCriteria = probNet.getInferenceOptions().getMultiCriteriaOptions().
         		getMulticriteriaType() == Type.COST_EFFECTIVENESS;
 
@@ -118,16 +126,7 @@ public class VariableEliminationEssential extends InferenceAlgorithm{
         
         CEPotentialOperation.removeSuperValueNodes(this.probNet, isBiCriteria);
         
-        markovDecisionNetwork = new MarkovDecisionNetwork(probNet);
-        this.variablesToEliminate = getIntersectionWithVariablesInProbNet(variablesToEliminate, probNet);
-        firstDecisionReached = false;
-        
         optimalStrategy = initializeStrategy();
-
-        this.heuristic = heuristic;
-        
-        pNESupport = this.probNet.getPNESupport();
-        pNESupport.addUndoableEditListener(heuristic);
     }
 
     /**
@@ -154,8 +153,7 @@ public class VariableEliminationEssential extends InferenceAlgorithm{
     }
     	
 	// Methods
-    public void performVariableElimination() 
-    		throws IncompatibleEvidenceException, UnexpectedInferenceException {
+    public void performVariableElimination() throws UnexpectedInferenceException {
 
         Variable variableToEliminate;
         while ((variableToEliminate = heuristic.getVariableToDelete()) != null) {
@@ -174,11 +172,10 @@ public class VariableEliminationEssential extends InferenceAlgorithm{
      * @param markovNetworkInference
      * @param decisionsUntilEnd
      * @return
-     * @throws IncompatibleEvidenceException
      * @throws NotEvaluableNetworkException 
      */
     private void eliminateVariable(Variable variableToDelete) 
-            		throws IncompatibleEvidenceException, NotEvaluableNetworkException {
+            		throws NotEvaluableNetworkException {
 
         NodeType nodeType = probNet.getNode(variableToDelete).getNodeType();
         CompoundPNEdit edit = null;
@@ -318,10 +315,6 @@ public class VariableEliminationEssential extends InferenceAlgorithm{
 		if (!hasBeenEvaluated) {
 			performVariableElimination();
 		}
-
-		// Get the intersection between variables and the remaining variables in the Markov decision network
-		Set<Variable> remainingSetOfVariables = new HashSet<Variable>(markovDecisionNetwork.getVariables(NodeType.CHANCE));
-		remainingSetOfVariables.retainAll(variables);
 		
 		// Get the conditional probability potentials
 		List<TablePotential> conditionalProbabilityPotentials = new ArrayList<TablePotential>();
@@ -332,7 +325,7 @@ public class VariableEliminationEssential extends InferenceAlgorithm{
 		TablePotential joinProbability = null;
 		try {
 			joinProbability = (TablePotential) PotentialOperations.multiplyAndMarginalize(
-					conditionalProbabilityPotentials, new ArrayList<Variable>(remainingSetOfVariables));
+					conditionalProbabilityPotentials, new ArrayList<Variable>(variables));
 		} catch (PotentialOperationException e) {
 			throw new UnexpectedInferenceException(e.getMessage());
 		}
