@@ -174,22 +174,22 @@ public class VariableEliminationEssential extends InferenceAlgorithm{
         CompoundPNEdit edit = null;
         
         if (nodeType == NodeType.CHANCE) { // Remove chance variable
-        	if (isBiCriteria && firstDecisionReached) {
+        	if (isBiCriteria && firstDecisionReached) { // Cost-effectiveness chance variable
         		edit = new CERemoveChanceVariable(markovDecisionNetwork, variableToDelete);
         	}
-        	else {
+        	else { // Unicriteria chance variable 
                 edit = new CRemoveChanceNodeVEEdit(markovDecisionNetwork, variableToDelete);        		
         	}
         } else { // Remove decision variable
 			lastDecision = variableToDelete;
-			firstDecisionReached = true;
-        	if (isBiCriteria) {
-        		if (!firstDecisionReached) {
-        			createCEDataStructures(); // Convert to Cost-effectiveness network
+        	if (isBiCriteria) { // Cost-effectiveness decision variable
+        		if (!firstDecisionReached) { // Convert to Cost-effectiveness network
+        			firstDecisionReached = true;
+        			createCEDataStructures();
         		}
         		edit = new CERemoveDecisionVariable(markovDecisionNetwork, variableToDelete, optimalStrategy);
         	}
-        	else {
+        	else { // Unicriteria decision variable 
         		edit = new CRemoveDecisionNodeVEEdit(markovDecisionNetwork, variableToDelete);
         	}
         }
@@ -364,11 +364,10 @@ public class VariableEliminationEssential extends InferenceAlgorithm{
      * @param variables. <code>Collection</code> of <code>Collection</code> of <code>Variable</code>s.
      * @return List of the received variables in a single list.
      */
-    private void getListOfVariablesToEliminate(
-    		List<List<Variable>> variablesToEliminate2) {
-    	variablesToEliminate = new ArrayList<Variable>();
-    	for (Collection<Variable> list : variablesToEliminate2) {
-    		variablesToEliminate.addAll(list);
+    private void getListOfVariablesToEliminate(List<List<Variable>> listOfListOfVariablesToEliminate) {
+    	this.variablesToEliminate = new ArrayList<Variable>();
+    	for (Collection<Variable> list : listOfListOfVariablesToEliminate) {
+    		this.variablesToEliminate.addAll(list);
     	}
     }
     
