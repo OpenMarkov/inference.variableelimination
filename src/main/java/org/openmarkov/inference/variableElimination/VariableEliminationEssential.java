@@ -101,12 +101,12 @@ public class VariableEliminationEssential extends InferenceAlgorithm{
     public VariableEliminationEssential(
     		ProbNet probNet,
             EliminationHeuristic heuristic,
-            List<Variable> variablesToEliminate) throws NotEvaluableNetworkException {
+            List<List<Variable>> variablesToEliminate) 
+            		throws NotEvaluableNetworkException {
     	
         super(probNet);
 
-        markovDecisionNetwork = new MarkovDecisionNetwork(probNet);
-        this.variablesToEliminate = getIntersectionWithVariablesInProbNet(variablesToEliminate, markovDecisionNetwork);
+        getListOfVariablesToEliminate(variablesToEliminate);
         
         this.heuristic = heuristic;
         
@@ -137,7 +137,7 @@ public class VariableEliminationEssential extends InferenceAlgorithm{
     public VariableEliminationEssential(
     		ProbNet probNet,
             EliminationHeuristic heuristic,
-            List<Variable> variablesToEliminate,
+            List<List<Variable>> variablesToEliminate,
             double lambdaMin,
             double lambdaMax) 
             		throws NotEvaluableNetworkException {
@@ -165,10 +165,6 @@ public class VariableEliminationEssential extends InferenceAlgorithm{
 
     /**
      * @param variableToDelete
-     * @param isLastVariable
-     * @param markovNetworkInference
-     * @param decisionsUntilEnd
-     * @return
      * @throws NotEvaluableNetworkException 
      */
     private void eliminateVariable(Variable variableToDelete) 
@@ -365,17 +361,15 @@ public class VariableEliminationEssential extends InferenceAlgorithm{
 	}
     
     /**
-     * @param variables. <code>Collection</code> of <code>Variable</code>s.
-     * @param probNet
-     * @return List of variables to eliminate that are included in <code>probNet</code>.
+     * @param variables. <code>Collection</code> of <code>Collection</code> of <code>Variable</code>s.
+     * @return List of the received variables in a single list.
      */
-    private List<Variable> getIntersectionWithVariablesInProbNet(
-    		Collection<Variable> variables,
-            ProbNet probNet) {
-    	HashSet<Variable> intersection = new HashSet<Variable>(variables);
-        HashSet<Variable> networkVariables = new HashSet<Variable>(probNet.getVariables());
-        intersection.retainAll(networkVariables);
-        return new ArrayList<Variable>(intersection);
+    private void getListOfVariablesToEliminate(
+    		List<List<Variable>> variablesToEliminate2) {
+    	variablesToEliminate = new ArrayList<Variable>();
+    	for (Collection<Variable> list : variablesToEliminate2) {
+    		variablesToEliminate.addAll(list);
+    	}
     }
     
 
