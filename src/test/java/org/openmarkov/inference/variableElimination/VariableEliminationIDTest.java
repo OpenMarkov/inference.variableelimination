@@ -23,11 +23,6 @@ import org.openmarkov.core.model.network.potential.UniformPotential;
 
 public class VariableEliminationIDTest extends InferenceAlgorithmIDTest {
 
-	@Override
-	public InferenceAlgorithm buildInferenceAlgorithm(ProbNet probNet) throws NotEvaluableNetworkException {
-		return new VariableElimination(probNet);
-	}
-	
 	/**
 	 * Test for diagnosis problem
 	 * @throws ParserException
@@ -44,7 +39,7 @@ public class VariableEliminationIDTest extends InferenceAlgorithmIDTest {
 			ConstraintViolationException, NotEvaluableNetworkException {
 		ProbNet network = IDFactory.buildIDPerfectKnowledge();
 		addUniformPolicy(network,"Therapy");	
-		InferenceAlgorithm algorithm = buildInferenceAlgorithm(network);
+		InferenceAlgorithm algorithm = new VariableEliminationCore(network, null);
 		
 		try {
 			// test max expected utility

@@ -12,10 +12,8 @@ package org.openmarkov.inference.variableElimination;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import org.openmarkov.core.action.CompoundPNEdit;
 import org.openmarkov.core.exception.CostEffectivenessException;
@@ -29,10 +27,11 @@ import org.openmarkov.core.exception.WrongCriterionException;
 import org.openmarkov.core.inference.InferenceAlgorithm;
 import org.openmarkov.core.inference.MulticriteriaOptions.Type;
 import org.openmarkov.core.inference.heuristic.EliminationHeuristic;
+import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.MarkovDecisionNetwork;
-import org.openmarkov.core.model.network.Node;
 import org.openmarkov.core.model.network.NodeType;
 import org.openmarkov.core.model.network.ProbNet;
+import org.openmarkov.core.model.network.ProbNetOperations;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.GTablePotential;
 import org.openmarkov.core.model.network.potential.Intervention;
@@ -41,6 +40,7 @@ import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.PotentialOperations;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
+import org.openmarkov.inference.heuristic.minimalFillIn.MinimalFillIn;
 import org.openmarkov.inference.variableElimination.action.CERemoveChanceVariable;
 import org.openmarkov.inference.variableElimination.action.CERemoveDecisionVariable;
 import org.openmarkov.inference.variableElimination.action.CRemoveChanceNodeVEEdit;
@@ -54,7 +54,7 @@ import org.openmarkov.inference.variableElimination.operation.CEPotentialOperati
  * Essential variable elimination algorithm for Bayesian networks and influence diagrams.
  * @author marias
  */
-public class VariableEliminationEssential extends InferenceAlgorithm{
+public class VariableEliminationCore extends InferenceAlgorithm{
 
 	// Attributes
 	/** Decision variables with their policies. */
@@ -98,7 +98,7 @@ public class VariableEliminationEssential extends InferenceAlgorithm{
      * @param variablesToEliminate
      * @throws NotEvaluableNetworkException 
      */
-    public VariableEliminationEssential(
+    public VariableEliminationCore(
     		ProbNet probNet,
             EliminationHeuristic heuristic,
             List<List<Variable>> variablesToEliminate) 
@@ -108,7 +108,11 @@ public class VariableEliminationEssential extends InferenceAlgorithm{
 
         getListOfVariablesToEliminate(variablesToEliminate);
         
-        this.heuristic = heuristic;
+        if (heuristic != null) {
+        	this.heuristic = heuristic;
+        } else {
+        	this.heuristic = new MinimalFillIn(probNet, variablesToEliminate);
+        }
         
         pNESupport = this.probNet.getPNESupport();
         pNESupport.addUndoableEditListener(heuristic);
@@ -134,7 +138,7 @@ public class VariableEliminationEssential extends InferenceAlgorithm{
      * @param lambdaMax. <code>double</code>
      * @throws NotEvaluableNetworkException 
      */
-    public VariableEliminationEssential(
+    public VariableEliminationCore(
     		ProbNet probNet,
             EliminationHeuristic heuristic,
             List<List<Variable>> variablesToEliminate,
@@ -150,17 +154,20 @@ public class VariableEliminationEssential extends InferenceAlgorithm{
     }
     	
 	// Methods
-    public void performVariableElimination() throws UnexpectedInferenceException {
+    public void performVariableElimination() 
+    		throws UnexpectedInferenceException {
 
-        Variable variableToEliminate;
-        while ((variableToEliminate = heuristic.getVariableToDelete()) != null) {
-        	try {
-				eliminateVariable(variableToEliminate);
-			} catch (NotEvaluableNetworkException e) {
-				throw new UnexpectedInferenceException(e.getMessage());
-			}
-        }
-        hasBeenEvaluated = true;
+    	if (!hasBeenEvaluated) {
+    		Variable variableToEliminate;
+    		while ((variableToEliminate = heuristic.getVariableToDelete()) != null) {
+    			try {
+    				eliminateVariable(variableToEliminate);
+    			} catch (NotEvaluableNetworkException e) {
+    				throw new UnexpectedInferenceException(e.getMessage());
+    			}
+    		}
+    		hasBeenEvaluated = true;
+    	}
     }
 
     /**
@@ -258,9 +265,8 @@ public class VariableEliminationEssential extends InferenceAlgorithm{
 	@Override
 	public Intervention getOptimalStrategy()
 			throws IncompatibleEvidenceException, UnexpectedInferenceException {
-		if (!hasBeenEvaluated) {
-			performVariableElimination();
-		}
+
+		performVariableElimination();
 		Intervention[] interventions = globalUtility.interventions;
 		return interventions != null ? interventions[0] : null;
 	}
@@ -268,34 +274,34 @@ public class VariableEliminationEssential extends InferenceAlgorithm{
 	@Override
 	public Potential getOptimizedPolicy(Variable decisionVariable)
 			throws IncompatibleEvidenceException, UnexpectedInferenceException {
-		if (!hasBeenEvaluated) {
-			performVariableElimination();
-		}
+
+		performVariableElimination();
 		return optimalStrategy.get(decisionVariable);
 	}
 
 	@Override
 	public Potential getExpectedUtilities(Variable decisionVariable)
 			throws IncompatibleEvidenceException, UnexpectedInferenceException {
-		// TODO Auto-generated method stub
-		return null;
+
+		performVariableElimination();
+		return getIndividualProbabilityOrUtility(decisionVariable);
 	}
 
 	@Override
 	public TablePotential getGlobalUtility()
 			throws IncompatibleEvidenceException, UnexpectedInferenceException {
+
+		performVariableElimination();
 		return optimalStrategy.get(lastDecision);
 	}
 
 	@Override
 	public Map<Variable, TablePotential> getProbsAndUtilities()
 			throws IncompatibleEvidenceException, UnexpectedInferenceException {
-		if (!hasBeenEvaluated) {
-			performVariableElimination();
-		}
+
+		performVariableElimination();
 		
 		List<Variable> interestVariables = markovDecisionNetwork.getVariables();
-		
 		Map<Variable, TablePotential> individualProbabilities = new HashMap<Variable, TablePotential>();
 
 		for (Variable variable : interestVariables) {
@@ -307,9 +313,10 @@ public class VariableEliminationEssential extends InferenceAlgorithm{
 
 	/**
 	 * @param variable
-	 * @return 
+	 * @return A <code>TablePotential</code> whose unique variable is the received variable. 
 	 */
 	private TablePotential getIndividualProbabilityOrUtility(Variable variable) {
+		
 		List<Variable> variablesToKeep = new ArrayList<Variable>();
 		variablesToKeep.add(variable);
 		
@@ -332,9 +339,13 @@ public class VariableEliminationEssential extends InferenceAlgorithm{
 	@Override
 	public HashMap<Variable, TablePotential> getProbsAndUtilities(
 			List<Variable> variablesOfInterest)
-			throws IncompatibleEvidenceException, UnexpectedInferenceException {
-		// TODO Auto-generated method stub
-		return null;
+					throws IncompatibleEvidenceException, UnexpectedInferenceException {
+		HashMap<Variable, TablePotential> probsAndUtilities = new HashMap<Variable, TablePotential>();
+		
+		for (Variable variable : variablesOfInterest) {
+			probsAndUtilities.put(variable, getIndividualProbabilityOrUtility(variable));
+		}
+		return probsAndUtilities;
 	}
 
 	@Override
@@ -366,8 +377,10 @@ public class VariableEliminationEssential extends InferenceAlgorithm{
      */
     private void getListOfVariablesToEliminate(List<List<Variable>> listOfListOfVariablesToEliminate) {
     	this.variablesToEliminate = new ArrayList<Variable>();
-    	for (Collection<Variable> list : listOfListOfVariablesToEliminate) {
-    		this.variablesToEliminate.addAll(list);
+    	if (listOfListOfVariablesToEliminate != null) {
+    		for (Collection<Variable> list : listOfListOfVariablesToEliminate) {
+    			this.variablesToEliminate.addAll(list);
+    		}
     	}
     }
     

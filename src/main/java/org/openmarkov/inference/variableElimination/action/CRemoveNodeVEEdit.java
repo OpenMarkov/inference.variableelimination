@@ -21,9 +21,6 @@ import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
-import org.openmarkov.inference.variableElimination.VariableElimination;
-import org.openmarkov.inference.variableElimination.VariableElimination.InferencePurpose;
-import org.openmarkov.inference.variableElimination.VariableElimination.InferenceState;
 import org.openmarkov.inference.variableElimination.operation.VariableEliminationOperations;
 
 @SuppressWarnings("serial")
@@ -32,10 +29,6 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
     protected Variable         variable;
 
     protected NodeType         nodeType;
-
-    protected InferenceState   inferenceState;
-
-    protected InferencePurpose inferencePurpose;
 
     /**
      * Policy generated after eliminating a decision variable

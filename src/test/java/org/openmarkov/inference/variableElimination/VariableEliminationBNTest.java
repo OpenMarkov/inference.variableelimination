@@ -45,7 +45,7 @@ public class VariableEliminationBNTest extends InferenceAlgorithmBNTest {
 	@Override
 	public InferenceAlgorithm buildInferenceAlgorithm(ProbNet probNet) throws NotEvaluableNetworkException {
 		
-		return new VariableElimination(probNet);
+		return new VariableEliminationCore(probNet);
 	}
 
 	
