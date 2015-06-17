@@ -98,16 +98,20 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
         public void removeConstantPotentials()
                 throws IncompatibleEvidenceException {
 
-            // Probability potential
-            if (!VariableElimination.checkIfIncludeInMarkovDecisionNetwork(probabilityPotential)) {
+        	// Probability potential
+        	if (!(probabilityPotential != null && probabilityPotential.getNumVariables() > 0)) {
                 probabilityPotential = null;
             }
 
             // Utility potential
-            if (VariableElimination.checkIfAddToConstantPotentials(utilityPotential)) {
+    		if (utilityPotential != null && utilityPotential.getPotentialRole() != PotentialRole.UTILITY
+    				&& utilityPotential.getVariables().size() == 0 && utilityPotential.values[0] == 0.0) {
+    			throw new IncompatibleEvidenceException("Incompatible Evidence");
+    		}
+    		if (utilityPotential != null && utilityPotential.getNumVariables() == 0) {
                 constantPotentials.add(utilityPotential);
             }
-            if (!VariableElimination.checkIfIncludeInMarkovDecisionNetwork(utilityPotential)) {
+            if (!(utilityPotential != null && utilityPotential.getNumVariables() > 0)) {
                 utilityPotential = null;
             }
 

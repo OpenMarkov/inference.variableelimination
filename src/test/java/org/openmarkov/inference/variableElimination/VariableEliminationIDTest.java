@@ -39,7 +39,7 @@ public class VariableEliminationIDTest extends InferenceAlgorithmIDTest {
 			ConstraintViolationException, NotEvaluableNetworkException {
 		ProbNet network = IDFactory.buildIDPerfectKnowledge();
 		addUniformPolicy(network,"Therapy");	
-		InferenceAlgorithm algorithm = new VariableEliminationCore(network, null);
+		InferenceAlgorithm algorithm = new VariableEliminationCore(network, null, null);
 		
 		try {
 			// test max expected utility
@@ -58,6 +58,13 @@ public class VariableEliminationIDTest extends InferenceAlgorithmIDTest {
 		variables.add(variableD);
 		Potential potentialD = new UniformPotential(variables,PotentialRole.POLICY);
 		network.addPotential(potentialD);
+	}
+
+
+	@Override
+	public InferenceAlgorithm buildInferenceAlgorithm(ProbNet probNet) throws NotEvaluableNetworkException {
+		// TODO Auto-generated method stub
+		return null;
 	}
 	
 	
