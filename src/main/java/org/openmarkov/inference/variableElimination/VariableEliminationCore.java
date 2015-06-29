@@ -40,7 +40,6 @@ import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.PotentialOperations;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
-import org.openmarkov.inference.heuristic.minimalFillIn.MinimalFillIn;
 import org.openmarkov.inference.variableElimination.action.CERemoveChanceVariable;
 import org.openmarkov.inference.variableElimination.action.CERemoveDecisionVariable;
 import org.openmarkov.inference.variableElimination.action.CRemoveChanceNodeVEEdit;
@@ -107,12 +106,6 @@ public class VariableEliminationCore extends InferenceAlgorithm{
         super(probNet);
 
         getListOfVariablesToEliminate(variablesToEliminate);
-        
-        if (heuristic != null) {
-        	this.heuristic = heuristic;
-        } else {
-        	this.heuristic = new MinimalFillIn(probNet, variablesToEliminate);
-        }
         
         pNESupport = this.probNet.getPNESupport();
         pNESupport.addUndoableEditListener(heuristic);
