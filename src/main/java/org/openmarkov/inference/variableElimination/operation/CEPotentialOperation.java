@@ -12,7 +12,6 @@ import org.openmarkov.core.exception.NonProjectablePotentialException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.PotentialOperationException;
 import org.openmarkov.core.exception.WrongCriterionException;
-import org.openmarkov.core.model.network.MarkovDecisionNetwork;
 import org.openmarkov.core.model.network.Node;
 import org.openmarkov.core.model.network.NodeType;
 import org.openmarkov.core.model.network.ProbNet;
@@ -37,9 +36,8 @@ public class CEPotentialOperation {
 	private final static int FIRST_VARIABLE_POSITION = 0;
 	
 	/** Receives an influence diagram with several utilities. 
-	 * @throws NotEvaluableNetworkException */
-	public static MarkovDecisionNetwork getCostEffectivenessNetwork(
-			MarkovDecisionNetwork markovDecisionNetwork) {
+	 * @param markovDecisionNetwork. <code>ProbNet</code> */
+	public static ProbNet getCostEffectivenessNetwork(ProbNet markovDecisionNetwork) {
 		
 		List<Node> utilityNodes = markovDecisionNetwork.getNodes(NodeType.UTILITY);
 		List<Node> utilityNodesWithoutChildren = getUtilitiesWithoutChildren(utilityNodes);
@@ -344,11 +342,16 @@ public class CEPotentialOperation {
 	 * <code>Node</code> has as parents the parents of all the cost and
 	 * effectiveness parents. This method assumes that there are no super value
 	 * nodes 
-	 * @throws PotentialOperationException 
+	 * @param influenceDiagram. <code>ProbNet</code>
+	 * @param lambdaMin. <code>Double</code>
+	 * @param lambdaMax. <code>Double</code>
 	 * @throws CostEffectivenessException 
 	 * @throws NotEvaluableNetworkException */
-	public static MarkovDecisionNetwork getInitializedID(MarkovDecisionNetwork influenceDiagram, double lambdaMin, double lambdaMax) 
-			throws CostEffectivenessException, NotEvaluableNetworkException {
+	public static ProbNet getInitializedID(
+			ProbNet influenceDiagram, 
+			double lambdaMin, 
+			double lambdaMax) 
+					throws CostEffectivenessException, NotEvaluableNetworkException {
 		influenceDiagram = getCostEffectivenessNetwork(influenceDiagram);
 		// Gets cost and effectiveness potentials of id
 		TablePotential costPotential = getCostPotential(influenceDiagram);

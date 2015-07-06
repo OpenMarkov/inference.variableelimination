@@ -2,7 +2,7 @@ package org.openmarkov.inference.variableElimination.action;
 
 import java.util.List;
 
-import org.openmarkov.core.model.network.MarkovDecisionNetwork;
+import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
@@ -14,7 +14,7 @@ import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOp
 @SuppressWarnings("serial")
 public class CRemoveDecisionNodeVEEdit extends CRemoveNodeVEEdit {
 
-	public CRemoveDecisionNodeVEEdit(MarkovDecisionNetwork probNet , Variable variableToDelete) {
+	public CRemoveDecisionNodeVEEdit(ProbNet probNet , Variable variableToDelete) {
 		super(probNet, variableToDelete);
 	}
 

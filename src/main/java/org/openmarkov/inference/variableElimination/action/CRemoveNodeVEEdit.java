@@ -13,9 +13,9 @@ import org.openmarkov.core.action.RemoveNodeEdit;
 import org.openmarkov.core.action.RemovePotentialEdit;
 import org.openmarkov.core.action.UsesVariable;
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
-import org.openmarkov.core.model.network.MarkovDecisionNetwork;
 import org.openmarkov.core.model.network.Node;
 import org.openmarkov.core.model.network.NodeType;
+import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.PotentialRole;
@@ -129,7 +129,7 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
 
     }
 
-    public CRemoveNodeVEEdit(MarkovDecisionNetwork probNet , Variable variableToDelete) {
+    public CRemoveNodeVEEdit(ProbNet probNet , Variable variableToDelete) {
         this (probNet,variableToDelete, null);
     }
 
@@ -141,7 +141,7 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
      * @param decisionsUntilEnd
      */
     public CRemoveNodeVEEdit(
-    		MarkovDecisionNetwork probNet ,
+    		ProbNet probNet ,
     		Variable variableToDelete,
             List<Variable> decisionsUntilEnd) {
         super(probNet);
@@ -228,8 +228,7 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
         // add edit to remove the variable
         addEdit(new RemoveNodeEdit(probNet, variable));
 
-        // TODO Study if Compound edits have to catch the
-        // IncompatibleEvidenceException
+        // TODO Study if Compound edits have to catch the IncompatibleEvidenceException
         try {
             newPotentials.removeConstantPotentials();
         } catch (IncompatibleEvidenceException e) {
