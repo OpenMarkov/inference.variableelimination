@@ -60,7 +60,7 @@ public class VariableEliminationCore extends InferenceAlgorithm{
 	
     private TablePotential globalUtility;
     
-    private List<Variable> variablesToEliminate;
+    //private List<Variable> variablesToEliminate;
     
     private boolean isBiCriteria;
     
@@ -101,11 +101,11 @@ public class VariableEliminationCore extends InferenceAlgorithm{
     	
         super(probNet); // pointer to the original network.
 
-        if (variablesToEliminate == null) {
+        if (variablesToEliminate == null) { // The list can be empty // TODO eliminar
         	variablesToEliminate = new ArrayList<List<Variable>>();
         	variablesToEliminate.add(new ArrayList<Variable>());
         }
-        getListOfVariablesToEliminate(variablesToEliminate);
+//        getListOfVariablesToEliminate(variablesToEliminate);
         
         if (heuristic == null) {
         	throw new NotEvaluableNetworkException("No heuristic defined.");
@@ -122,9 +122,7 @@ public class VariableEliminationCore extends InferenceAlgorithm{
         	lambdaMin = defLambdaMin;
         	lambdaMax = defLambdaMax;
         }
-        
-        CEPotentialOperation.removeSuperValueNodes(this.probNet, isBiCriteria);
-        
+
         optimalStrategy = initializeStrategy();
     }
 
@@ -370,18 +368,18 @@ public class VariableEliminationCore extends InferenceAlgorithm{
 		return joinProbability;
 	}
     
-    /**
-     * @param variables. <code>Collection</code> of <code>Collection</code> of <code>Variable</code>s.
-     * @return List of the received variables in a single list.
-     */
-    private void getListOfVariablesToEliminate(List<List<Variable>> listOfListOfVariablesToEliminate) {
-    	this.variablesToEliminate = new ArrayList<Variable>();
-    	if (listOfListOfVariablesToEliminate != null) {
-    		for (Collection<Variable> list : listOfListOfVariablesToEliminate) {
-    			this.variablesToEliminate.addAll(list);
-    		}
-    	}
-    }
+//    /**
+//     * @param variables. <code>Collection</code> of <code>Collection</code> of <code>Variable</code>s.
+//     * @return List of the received variables in a single list.
+//     */
+//    private void getListOfVariablesToEliminate(List<List<Variable>> listOfListOfVariablesToEliminate) {
+//    	this.variablesToEliminate = new ArrayList<Variable>();
+//    	if (listOfListOfVariablesToEliminate != null) {
+//    		for (Collection<Variable> list : listOfListOfVariablesToEliminate) {
+//    			this.variablesToEliminate.addAll(list);
+//    		}
+//    	}
+//    }
     
 
 }
