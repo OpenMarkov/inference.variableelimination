@@ -182,14 +182,17 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
         List<? extends Potential> utilityPotentialsVariable = probNet.getUtilityPotentials(variable);
 
         //if (useCoalescedInterventions){
-        utilityPotentialsVariable = VariableEliminationOperations.orderPotentialsByPartialOrder((List<TablePotential>) utilityPotentialsVariable,decisionsUntilEnd);
+        utilityPotentialsVariable = VariableEliminationOperations.orderPotentialsByPartialOrder(
+        		(List<TablePotential>) utilityPotentialsVariable,decisionsUntilEnd);
         //}
 
         // ... multiply and eliminate the variable
-        PotentialsAfterElimination newPotentials = multiplyAndEliminatePotentials((List<TablePotential>) probPotentialsVariable,
+        PotentialsAfterElimination newPotentials = multiplyAndEliminatePotentials(
+        		(List<TablePotential>) probPotentialsVariable,
                 (List<TablePotential>) utilityPotentialsVariable);
 
-        List<TablePotential>  potentialsContainingVariable = new ArrayList<>((List<TablePotential>) probPotentialsVariable);
+        List<TablePotential>  potentialsContainingVariable = new ArrayList<>((
+        		List<TablePotential>) probPotentialsVariable);
         potentialsContainingVariable.addAll((List<TablePotential>) utilityPotentialsVariable);
 
         for (Potential potential : potentialsContainingVariable) {

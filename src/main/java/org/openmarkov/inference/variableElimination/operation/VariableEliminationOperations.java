@@ -36,12 +36,15 @@ public class VariableEliminationOperations {
 			}
 		}
 	
-		for (Variable decision: decisionsUntilEnd){
-			Set<TablePotential> potentialsWithDecisionInIntervention;
-			potentialsWithDecisionInIntervention = VariableEliminationOperations.getPotentialsWithDecisionInIntervention(decision,setOfInputPotentials);
-			setOfInputPotentials.removeAll(potentialsWithDecisionInIntervention);
-			orderedPotentials.addAll(potentialsWithDecisionInIntervention);
-		}	
+		if (decisionsUntilEnd != null) {
+			for (Variable decision: decisionsUntilEnd){
+				Set<TablePotential> potentialsWithDecisionInIntervention;
+				potentialsWithDecisionInIntervention = VariableEliminationOperations.
+						getPotentialsWithDecisionInIntervention(decision,setOfInputPotentials);
+				setOfInputPotentials.removeAll(potentialsWithDecisionInIntervention);
+				orderedPotentials.addAll(potentialsWithDecisionInIntervention);
+			}	
+		}
 	
 		orderedPotentials.addAll(potentialsWithoutIntervention);
 		setOfInputPotentials.removeAll(potentialsWithoutIntervention);

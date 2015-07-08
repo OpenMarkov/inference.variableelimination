@@ -101,9 +101,17 @@ public class VariableEliminationCore extends InferenceAlgorithm{
     	
         super(probNet); // pointer to the original network.
 
+        if (variablesToEliminate == null) {
+        	variablesToEliminate = new ArrayList<List<Variable>>();
+        	variablesToEliminate.add(new ArrayList<Variable>());
+        }
         getListOfVariablesToEliminate(variablesToEliminate);
         
+        if (heuristic == null) {
+        	throw new NotEvaluableNetworkException("No heuristic defined.");
+        }
         this.heuristic = heuristic;
+        
         pNESupport = this.probNet.getPNESupport();
         pNESupport.addUndoableEditListener(heuristic);
 
