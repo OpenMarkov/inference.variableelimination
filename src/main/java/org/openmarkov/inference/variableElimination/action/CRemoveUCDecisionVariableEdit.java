@@ -12,9 +12,9 @@ import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOp
  * This Edit class is valid for Bayesian networks and influence diagrams.
  * */
 @SuppressWarnings("serial")
-public class CRemoveDecisionNodeVEEdit extends CRemoveNodeVEEdit {
+public class CRemoveUCDecisionVariableEdit extends CRemoveUCVariableEdit {
 
-	public CRemoveDecisionNodeVEEdit(ProbNet probNet , Variable variableToDelete) {
+	public CRemoveUCDecisionVariableEdit(ProbNet probNet , Variable variableToDelete) {
 		super(probNet, variableToDelete);
 	}
 

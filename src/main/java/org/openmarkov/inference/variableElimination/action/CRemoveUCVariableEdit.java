@@ -24,23 +24,14 @@ import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOp
 import org.openmarkov.inference.variableElimination.operation.VariableEliminationOperations;
 
 @SuppressWarnings("serial")
-public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVariable {
-
-    protected Variable         variable;
-
-    protected NodeType         nodeType;
-
-    /**
-     * Policy generated after eliminating a decision variable
-     */
-    protected TablePotential policy;
+public abstract class CRemoveUCVariableEdit extends CRemoveVariableEdit implements UsesVariable {
 
     protected boolean isLastVariable;
 
     /**
      * Posterior utility for a utility node
      */
-    private TablePotential utilityPotential;
+//    private TablePotential utilityPotential;
 
     /**
      * List of constant potentials used in the inference. Probability constant
@@ -109,11 +100,14 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
     			throw new IncompatibleEvidenceException("Incompatible Evidence");
     		}
     		if (utilityPotential != null && utilityPotential.getNumVariables() == 0) {
+    			if (constantPotentials == null) {
+    				constantPotentials = new HashSet<TablePotential>();
+    			}
                 constantPotentials.add(utilityPotential);
             }
-            if (!(utilityPotential != null && utilityPotential.getNumVariables() > 0)) {
-                utilityPotential = null;
-            }
+//            if (!(utilityPotential != null && utilityPotential.getNumVariables() > 0)) {
+//                utilityPotential = null;
+//            }
 
         }
 
@@ -129,34 +123,23 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
 
     }
 
-    public CRemoveNodeVEEdit(ProbNet probNet , Variable variableToDelete) {
-        this (probNet,variableToDelete, null);
-    }
-
-
     /**
      * @param probNet
      * @param variableToDelete
      * @param isLastVariable
      * @param decisionsUntilEnd
      */
-    public CRemoveNodeVEEdit(
+    public CRemoveUCVariableEdit(
     		ProbNet probNet ,
-    		Variable variableToDelete,
-            List<Variable> decisionsUntilEnd) {
-        super(probNet);
+    		Variable variableToDelete) {
+        super(probNet, variableToDelete);
         this.variable = variableToDelete;
         this.nodeType = probNet.getNode(variable).getNodeType();
         this.constantPotentials = probNet.getConstantPotentials();
-        this.decisionsUntilEnd = decisionsUntilEnd;
     }
 
     public void undo() {
         super.undo();
-    }
-
-    public TablePotential getUtility() {
-        return utilityPotential;
     }
 
     public TablePotential getPolicy() {
@@ -245,7 +228,7 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
         // add edit to add the new potentials
         //addNewPotentials = true;
         //} else {
-        utilityPotential = newPotentials.getUtilityPotential();
+        globalUtilityPotential = newPotentials.getUtilityPotential();
         //}
        /*} else {// POSTRESOLUTION
           if ((inferencePurpose == InferencePurpose.POSTERIOR_PROB)
@@ -261,7 +244,9 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
         //if (addNewPotentials) {
         // add edit to add the new potentials
         for (Potential newPotential : newPotentials.getListOfProbAndUtilityPotentials()) {
-            edits.add(new AddPotentialEdit(probNet, newPotential));
+            if (newPotential != null) {
+            	edits.add(new AddPotentialEdit(probNet, newPotential));
+            }
         }
         //}
     }
@@ -355,11 +340,12 @@ public abstract class CRemoveNodeVEEdit extends CompoundPNEdit implements UsesVa
 
         List<TablePotential> outputProbPotentials = new ArrayList<>();
         List<TablePotential> outputUtilPotentials = new ArrayList<>();
-        DiscretePotentialOperations.classifyProbAndUtilityPotentials(potentialsAfterElim,outputProbPotentials,outputUtilPotentials);
+        DiscretePotentialOperations.classifyProbAndUtilityPotentials(
+        		potentialsAfterElim, outputProbPotentials, outputUtilPotentials);
 
         TablePotential auxPolicy = extractPolicy(outputProbPotentials);
 
-        if (auxPolicy!=null){
+        if (auxPolicy != null) {
             outputProbPotentials.remove(auxPolicy);
             auxPolicy.setPotentialRole(PotentialRole.CONDITIONAL_PROBABILITY);
             policy = auxPolicy;

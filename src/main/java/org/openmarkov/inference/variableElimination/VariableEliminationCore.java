@@ -39,10 +39,11 @@ import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.PotentialOperations;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
-import org.openmarkov.inference.variableElimination.action.CERemoveChanceVariable;
-import org.openmarkov.inference.variableElimination.action.CERemoveDecisionVariable;
-import org.openmarkov.inference.variableElimination.action.CRemoveChanceNodeVEEdit;
-import org.openmarkov.inference.variableElimination.action.CRemoveDecisionNodeVEEdit;
+import org.openmarkov.inference.variableElimination.action.CRemoveBCChanceVariable;
+import org.openmarkov.inference.variableElimination.action.CRemoveBCDecisionVariable;
+import org.openmarkov.inference.variableElimination.action.CRemoveUCChanceVariableEdit;
+import org.openmarkov.inference.variableElimination.action.CRemoveUCDecisionVariableEdit;
+import org.openmarkov.inference.variableElimination.action.CRemoveVariableEdit;
 import org.openmarkov.inference.variableElimination.action.CreatePotentialUtility;
 import org.openmarkov.inference.variableElimination.model.CEP;
 import org.openmarkov.inference.variableElimination.operation.CEPotentialOperation;
@@ -174,14 +175,14 @@ public class VariableEliminationCore extends InferenceAlgorithm{
             		throws NotEvaluableNetworkException {
 
         NodeType nodeType = probNet.getNode(variableToDelete).getNodeType();
-        CompoundPNEdit edit = null;
+        CRemoveVariableEdit edit = null;
         
         if (nodeType == NodeType.CHANCE) { // Remove chance variable
         	if (isBiCriteria && firstDecisionReached) { // Cost-effectiveness chance variable
-        		edit = new CERemoveChanceVariable(probNet, variableToDelete);
+        		edit = new CRemoveBCChanceVariable(probNet, variableToDelete);
         	}
         	else { // Unicriteria chance variable 
-                edit = new CRemoveChanceNodeVEEdit(probNet, variableToDelete);        		
+                edit = new CRemoveUCChanceVariableEdit(probNet, variableToDelete);        		
         	}
         } else { // Remove decision variable
 			lastDecision = variableToDelete;
@@ -190,15 +191,20 @@ public class VariableEliminationCore extends InferenceAlgorithm{
         			firstDecisionReached = true;
         			createCEDataStructures();
         		}
-        		edit = new CERemoveDecisionVariable(probNet, variableToDelete, optimalStrategy);
+        		edit = new CRemoveBCDecisionVariable(probNet, variableToDelete, optimalStrategy);
         	}
         	else { // Unicriteria decision variable 
-        		edit = new CRemoveDecisionNodeVEEdit(probNet, variableToDelete);
+        		edit = new CRemoveUCDecisionVariableEdit(probNet, variableToDelete);
         	}
         }
 
         try {
         	probNet.getPNESupport().doEdit(edit);
+            if (nodeType == NodeType.DECISION) { 
+        		optimalStrategy.put(variableToDelete, edit.getPolicy());
+            }        	
+    		globalUtility = edit.getGlobalUtility();
+        	
         } catch (DoEditException | NonProjectablePotentialException | WrongCriterionException e) {
             e.printStackTrace();  
         }
@@ -289,7 +295,7 @@ public class VariableEliminationCore extends InferenceAlgorithm{
 			throws IncompatibleEvidenceException, UnexpectedInferenceException {
 
 		performVariableElimination();
-		return (TablePotential)optimalStrategy.get(lastDecision);
+		return globalUtility;
 	}
 
 	@Override

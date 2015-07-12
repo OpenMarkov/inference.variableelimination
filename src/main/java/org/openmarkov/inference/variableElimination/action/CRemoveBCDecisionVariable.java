@@ -22,11 +22,9 @@ import org.openmarkov.inference.variableElimination.model.CEP;
 import org.openmarkov.inference.variableElimination.operation.CEPotentialOperation;
 
 @SuppressWarnings("serial")
-public class CERemoveDecisionVariable extends CERemoveVariableEdit implements PNEdit, UsesVariable  {
+public class CRemoveBCDecisionVariable extends CRemoveBCVariableEdit implements PNEdit, UsesVariable  {
 
 	// Attributes
-	private CEP lambdaIntervals = null;
-	
 	private HashMap<Variable, Potential> optimalStrategy;
 
 	private GTablePotential<CEP> cePotential = null;
@@ -37,7 +35,7 @@ public class CERemoveDecisionVariable extends CERemoveVariableEdit implements PN
 	 * @param variableToDelete. <code>Variable</code>
 	 * @param optimalStrategy. <code>HashMap key = Variable, value = GTablePotential of CEPartition</code> 
 	 */
-	public CERemoveDecisionVariable(
+	public CRemoveBCDecisionVariable(
 			ProbNet probNet, Variable decisionVariable, 
 			HashMap<Variable, Potential> optimalStrategy) {
 		super(probNet, decisionVariable);
@@ -109,19 +107,9 @@ public class CERemoveDecisionVariable extends CERemoveVariableEdit implements PN
 			}
 			this.addEdit(new AddPotentialEdit(probNet, cePotential));
 		} else { // the end
-			globalUtility = cePotential.elementTable.get(0);
-			lambdaIntervals = cePotential.elementTable.get(0);
+			globalUtility = cePotential;
+			globalCEP = cePotential.elementTable.get(0);
 		}
-	}
-
-	@Override
-	public Variable getVariable() {
-		return variable;
-	}
-	
-	/** @return <code>PartitionLCE</code> */
-	public CEP getFinalCEP() {
-		return lambdaIntervals;
 	}
 
 }

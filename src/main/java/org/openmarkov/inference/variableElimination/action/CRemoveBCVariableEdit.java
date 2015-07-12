@@ -5,6 +5,7 @@ import org.openmarkov.core.exception.NonProjectablePotentialException;
 import org.openmarkov.core.exception.WrongCriterionException;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;
+import org.openmarkov.core.model.network.potential.GTablePotential;
 import org.openmarkov.inference.variableElimination.model.CEP;
 
 /**
@@ -12,10 +13,12 @@ import org.openmarkov.inference.variableElimination.model.CEP;
  * Base class to remove chance and decision variables in a cost-effectiveness network.
  */
 @SuppressWarnings("serial")
-public class CERemoveVariableEdit extends CompoundPNEdit {
+public class CRemoveBCVariableEdit extends CRemoveVariableEdit {
 
 	// Attributes
-	protected CEP globalUtility = null;
+	protected CEP globalCEP = null;
+	
+	protected GTablePotential<CEP> globalUtility;
 	
 	protected Variable variable;
 	
@@ -23,19 +26,11 @@ public class CERemoveVariableEdit extends CompoundPNEdit {
 	/**
 	 * @param probNet
 	 */
-	public CERemoveVariableEdit(ProbNet probNet, Variable variable) {
-		super(probNet);
-		this.variable = variable;
+	public CRemoveBCVariableEdit(ProbNet probNet, Variable variable) {
+		super(probNet, variable);
 	}
 
 	// Methods
-	/**
-	 * @return <code>CEPartition</code>
-	 */
-	public CEP getGlobalUtility() {
-		return globalUtility;
-	}
-
 	@Override
 	public void generateEdits() throws NonProjectablePotentialException, WrongCriterionException {
 	}

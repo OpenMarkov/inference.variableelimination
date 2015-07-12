@@ -24,11 +24,11 @@ import org.openmarkov.inference.variableElimination.model.CEP;
 import org.openmarkov.inference.variableElimination.operation.CEPotentialOperation;
 
 @SuppressWarnings("serial")
-public class CERemoveChanceVariable  extends CERemoveVariableEdit implements PNEdit, UsesVariable {
+public class CRemoveBCChanceVariable  extends CRemoveBCVariableEdit implements PNEdit, UsesVariable {
 
 	private GTablePotential<CEP> utilityPotential = null;
 	
-	public CERemoveChanceVariable(ProbNet probNet, Variable chanceVariable) {
+	public CRemoveBCChanceVariable(ProbNet probNet, Variable chanceVariable) {
 		super(probNet, chanceVariable);
 	}
 
@@ -80,7 +80,8 @@ public class CERemoveChanceVariable  extends CERemoveVariableEdit implements PNE
 			utilityPotential.setPotentialRole(PotentialRole.UTILITY);
 			utilityPotential.setUtilityVariable(utilityVariable);
 			if (utilityPotential.getTableSize() == 1) { 
-				globalUtility = utilityPotential.elementTable.get(0); // the end
+				globalUtility = utilityPotential;
+				globalCEP = utilityPotential.elementTable.get(0);
 			} else {
 				this.addEdit(new AddPotentialEdit(probNet, utilityPotential));
 			}

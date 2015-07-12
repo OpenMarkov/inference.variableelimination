@@ -11,9 +11,9 @@ import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOp
 /** Removes a chance node in a variable elimination algorithm.
  * This Edit class is valid for Bayesian networks and influence diagrams.
  * */
-public class CRemoveChanceNodeVEEdit extends CRemoveNodeVEEdit {
+public class CRemoveUCChanceVariableEdit extends CRemoveUCVariableEdit {
 
-	public CRemoveChanceNodeVEEdit(ProbNet probNet, Variable variableToDelete) {
+	public CRemoveUCChanceVariableEdit(ProbNet probNet, Variable variableToDelete) {
 		super(probNet, variableToDelete);
 	}
 
