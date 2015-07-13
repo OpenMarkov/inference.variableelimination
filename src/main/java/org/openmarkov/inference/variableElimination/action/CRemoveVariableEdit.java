@@ -18,11 +18,11 @@ public class CRemoveVariableEdit extends CompoundPNEdit {
 
     protected NodeType nodeType;
 
-    protected TablePotential globalUtilityPotential;
+    protected TablePotential lastUtilityPotential;
     
     protected CEP globalCEP;
     
-    protected GTablePotential globalCEPPotential;
+    protected GTablePotential lastCEPPotential;
     
     protected TablePotential policy;
 
@@ -49,8 +49,8 @@ public class CRemoveVariableEdit extends CompoundPNEdit {
 		return globalCEP;
 	}
 	
-	public TablePotential getGlobalUtility() {
-		return globalUtilityPotential;
+	public TablePotential getLastUtility() {
+		return lastUtilityPotential;
 	}
 
 	public Variable getVariable() {
@@ -59,6 +59,10 @@ public class CRemoveVariableEdit extends CompoundPNEdit {
 	
 	public TablePotential getPolicy() {
 		return policy;
+	}
+	
+	public String toString() {
+		return variable.toString();
 	}
 
 }

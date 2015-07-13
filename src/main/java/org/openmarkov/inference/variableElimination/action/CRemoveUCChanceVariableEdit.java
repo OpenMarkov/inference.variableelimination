@@ -17,20 +17,6 @@ public class CRemoveUCChanceVariableEdit extends CRemoveUCVariableEdit {
 		super(probNet, variableToDelete);
 	}
 
-	/*@Override
-	protected TablePotential marginalizePotentials(List<TablePotential> potentials) {
-
-		return DiscretePotentialOperations.multiplyAndMarginalize(potentials, variable);
-	}*/
-
-	@Override
-	public String toString() {
-		return "CRemoveChanceNodeVEEdit: " + variable;
-	}
-	
-	  
-    
-	
 	@Override
 	protected List<TablePotential> marginalizeOutVariable(Variable varToMarginalize, List<TablePotential> potentials) {
 		//return DiscretePotentialOperations.sumOutVariable(varToMarginalize,potentials,useCoalescedInterventions);

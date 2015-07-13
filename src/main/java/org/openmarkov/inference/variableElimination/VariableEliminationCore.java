@@ -59,7 +59,7 @@ public class VariableEliminationCore extends InferenceAlgorithm{
 	/** Decision variables with their policies. */
 	private Map<Variable, TablePotential> optimalStrategy;	
 	
-    private TablePotential globalUtility;
+    private TablePotential lastUtility;
     
     //private List<Variable> variablesToEliminate;
     
@@ -203,7 +203,7 @@ public class VariableEliminationCore extends InferenceAlgorithm{
             if (nodeType == NodeType.DECISION) { 
         		optimalStrategy.put(variableToDelete, edit.getPolicy());
             }        	
-    		globalUtility = edit.getGlobalUtility();
+    		lastUtility = edit.getLastUtility();
         	
         } catch (DoEditException | NonProjectablePotentialException | WrongCriterionException e) {
             e.printStackTrace();  
@@ -252,7 +252,7 @@ public class VariableEliminationCore extends InferenceAlgorithm{
 			throws IncompatibleEvidenceException, UnexpectedInferenceException {
 
 		performVariableElimination();
-		Intervention[] interventions = globalUtility.interventions;
+		Intervention[] interventions = lastUtility.interventions;
 		return interventions != null ? interventions[0] : null;
 	}
 
@@ -274,7 +274,7 @@ public class VariableEliminationCore extends InferenceAlgorithm{
 			throws IncompatibleEvidenceException, UnexpectedInferenceException {
 
 		performVariableElimination();
-		return globalUtility;
+		return lastUtility;
 	}
 
 	public Map<Variable, TablePotential> getProbsAndUtilities()

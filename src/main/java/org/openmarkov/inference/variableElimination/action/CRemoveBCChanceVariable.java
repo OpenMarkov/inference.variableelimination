@@ -26,15 +26,8 @@ import org.openmarkov.inference.variableElimination.operation.CEPotentialOperati
 @SuppressWarnings("serial")
 public class CRemoveBCChanceVariable  extends CRemoveBCVariableEdit implements PNEdit, UsesVariable {
 
-	private GTablePotential utilityPotential = null;
-	
 	public CRemoveBCChanceVariable(ProbNet probNet, Variable chanceVariable) {
 		super(probNet, chanceVariable);
-	}
-
-	@Override
-	public Variable getVariable() {
-		return variable;
 	}
 
 	@SuppressWarnings("unchecked")
@@ -62,28 +55,27 @@ public class CRemoveBCChanceVariable  extends CRemoveBCVariableEdit implements P
 		List<Potential> utilityPotentials = probNet.getUtilityPotentials(variable);
 		boolean thereAreUtilities = !utilityPotentials.isEmpty();
 		if (thereAreUtilities) {
-			utilityPotential = (GTablePotential)utilityPotentials.get(0);
-			Variable utilityVariable = utilityPotential.getUtilityVariable();
-			addEdit(new RemovePotentialEdit(probNet, utilityPotential));
+			lastCEPPotential = (GTablePotential)utilityPotentials.get(0);
+			Variable utilityVariable = lastCEPPotential.getUtilityVariable();
+			addEdit(new RemovePotentialEdit(probNet, lastCEPPotential));
 
 			// computes the new utility potential
-			if (utilityPotential.getTableSize() > 1) {
+			if (lastCEPPotential.getTableSize() > 1) {
 				try {
-					utilityPotential = CEPotentialOperation.multiplyAndMarginalize(utilityPotential, joinProb, variable);
+					lastCEPPotential = CEPotentialOperation.multiplyAndMarginalize(lastCEPPotential, joinProb, variable);
 					if (marginalProb.getNumVariables() > 0) {
-						utilityPotential = CEPotentialOperation.divide(utilityPotential, marginalProb);
+						lastCEPPotential = CEPotentialOperation.divide(lastCEPPotential, marginalProb);
 					}
 				} catch (Exception e) {
 					throw new NonProjectablePotentialException(e.getMessage(), e.getCause());
 				}
 			}
-			utilityPotential.setPotentialRole(PotentialRole.UTILITY);
-			utilityPotential.setUtilityVariable(utilityVariable);
-			if (utilityPotential.getTableSize() == 1) { 
-				globalUtility = utilityPotential;
-				globalCEP = (CEP)utilityPotential.elementTable.get(0);
+			lastCEPPotential.setPotentialRole(PotentialRole.UTILITY);
+			lastCEPPotential.setUtilityVariable(utilityVariable);
+			if (lastCEPPotential.getTableSize() == 1) { 
+				globalCEP = (CEP)lastCEPPotential.elementTable.get(0);
 			} else {
-				this.addEdit(new AddPotentialEdit(probNet, utilityPotential));
+				this.addEdit(new AddPotentialEdit(probNet, lastCEPPotential));
 			}
 		}
 	}

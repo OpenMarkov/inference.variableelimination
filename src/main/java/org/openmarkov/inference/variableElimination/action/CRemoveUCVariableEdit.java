@@ -142,16 +142,6 @@ public abstract class CRemoveUCVariableEdit extends CRemoveVariableEdit implemen
         super.undo();
     }
 
-    public TablePotential getPolicy() {
-        return policy;
-    }
-
-    @Override
-    /** @return variableToDelete <code>Variable</code> */
-    public Variable getVariable() {
-        return variable;
-    }
-
     @SuppressWarnings("unchecked")
     public void generateEdits() {
         Node node = probNet.getNode(variable);
@@ -228,7 +218,7 @@ public abstract class CRemoveUCVariableEdit extends CRemoveVariableEdit implemen
         // add edit to add the new potentials
         //addNewPotentials = true;
         //} else {
-        globalUtilityPotential = newPotentials.getUtilityPotential();
+        lastUtilityPotential = newPotentials.getUtilityPotential();
         //}
        /*} else {// POSTRESOLUTION
           if ((inferencePurpose == InferencePurpose.POSTERIOR_PROB)

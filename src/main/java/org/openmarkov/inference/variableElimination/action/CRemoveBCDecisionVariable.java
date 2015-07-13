@@ -34,7 +34,7 @@ public class CRemoveBCDecisionVariable extends CRemoveBCVariableEdit implements 
 	/**
 	 * @param probNet. <code>ProbNet</code>
 	 * @param variableToDelete. <code>Variable</code>
-	 * @param optimalStrategy. <code>HashMap key = Variable, value = GTablePotential of CEPartition</code> 
+	 * @param optimalStrategy. <code>Map key = Variable, value = GTablePotential of CEPartition</code> 
 	 */
 	public CRemoveBCDecisionVariable(
 			ProbNet probNet, Variable decisionVariable, 
@@ -108,7 +108,7 @@ public class CRemoveBCDecisionVariable extends CRemoveBCVariableEdit implements 
 			}
 			this.addEdit(new AddPotentialEdit(probNet, cePotential));
 		} else { // the end
-			globalUtility = cePotential;
+			lastCEPPotential = cePotential;
 			globalCEP = (CEP)cePotential.elementTable.get(0);
 		}
 	}

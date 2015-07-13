@@ -15,14 +15,10 @@ import org.openmarkov.inference.variableElimination.model.CEP;
 @SuppressWarnings("serial")
 public class CRemoveBCVariableEdit extends CRemoveVariableEdit {
 
-	// Attributes
-	protected CEP globalCEP = null;
-	
-	protected GTablePotential globalUtility;
-	
 	// Constructor
 	/**
 	 * @param probNet
+	 * @param variable
 	 */
 	public CRemoveBCVariableEdit(ProbNet probNet, Variable variable) {
 		super(probNet, variable);
@@ -31,10 +27,6 @@ public class CRemoveBCVariableEdit extends CRemoveVariableEdit {
 	// Methods
 	@Override
 	public void generateEdits() throws NonProjectablePotentialException, WrongCriterionException {
-	}
-	
-	public String toString() {
-		return variable.toString();
 	}
 	
 }
