@@ -133,8 +133,6 @@ public abstract class CRemoveUCVariableEdit extends CRemoveVariableEdit implemen
     		ProbNet probNet ,
     		Variable variableToDelete) {
         super(probNet, variableToDelete);
-        this.variable = variableToDelete;
-        this.nodeType = probNet.getNode(variable).getNodeType();
         this.constantPotentials = probNet.getConstantPotentials();
     }
 
