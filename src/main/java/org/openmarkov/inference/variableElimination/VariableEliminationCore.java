@@ -200,16 +200,38 @@ public class VariableEliminationCore extends InferenceAlgorithm{
 
         try {
         	probNet.getPNESupport().doEdit(edit);
-            if (nodeType == NodeType.DECISION) { 
-        		optimalStrategy.put(variableToDelete, edit.getPolicy());
-            }        	
-    		lastUtility = edit.getLastUtility();
+        	updateStategy(edit, variableToDelete, nodeType);
+        	setLastUtilityAndUpdateWithConstantUtilitiesIfNecessary(edit);
         	
         } catch (DoEditException | NonProjectablePotentialException | WrongCriterionException e) {
             e.printStackTrace();  
         }
     }
     
+	private void updateStategy(CRemoveVariableEdit edit, Variable variableToDelete, NodeType nodeType) {
+        if (nodeType == NodeType.DECISION) { 
+    		optimalStrategy.put(variableToDelete, edit.getPolicy());
+        }        	
+	}
+
+	private void setLastUtilityAndUpdateWithConstantUtilitiesIfNecessary(
+			CRemoveVariableEdit edit) {
+		
+		lastUtility = edit.getLastUtility();
+		
+		Collection<TablePotential> constantPotentials = probNet.getConstantPotentials();
+		if (!isBiCriteria && lastUtility != null && lastUtility.values.length == 1 && constantPotentials != null) {
+			// lastUtility is the sum of the constant utility potentials. 
+			// Instead of calling the method to sum potentials, in this particular case we can do faster in the following way:
+			lastUtility = new TablePotential(null, PotentialRole.UTILITY); 
+			for (TablePotential constantPotential : constantPotentials) {
+				if (constantPotential.isUtility()) {
+					lastUtility.values[0] += constantPotential.values[0];
+				}
+			}
+		}
+	}
+
 	private void createCEDataStructures() throws NotEvaluableNetworkException {
 		
 		// Prepare network. It needs two utilities: cost and effectiveness. Otherwise the network is not evaluable.
