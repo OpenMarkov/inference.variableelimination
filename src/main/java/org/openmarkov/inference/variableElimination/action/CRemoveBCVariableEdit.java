@@ -18,9 +18,7 @@ public class CRemoveBCVariableEdit extends CRemoveVariableEdit {
 	// Attributes
 	protected CEP globalCEP = null;
 	
-	protected GTablePotential<CEP> globalUtility;
-	
-	protected Variable variable;
+	protected GTablePotential globalUtility;
 	
 	// Constructor
 	/**

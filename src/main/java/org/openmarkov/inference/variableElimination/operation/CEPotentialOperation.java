@@ -135,9 +135,7 @@ public class CEPotentialOperation {
 	 *         <code>TablePotential</code> not contained in the
 	 *         <code>GTablePotential</code> at the end.
 	 */
-	public static GTablePotential<CEP> multiply(
-			GTablePotential<CEP> gPotential,
-			TablePotential potential) {
+	public static GTablePotential multiply(GTablePotential gPotential, TablePotential potential) {
 		
 		// Create returning potential
 		ArrayList<Variable> gVariables = new ArrayList<Variable>(gPotential.getVariables());
@@ -147,7 +145,7 @@ public class CEPotentialOperation {
 		ArrayList<Variable> variablesResult = new ArrayList<Variable>(variablesSet);
 
 		int numVariablesResult = variablesResult.size();
-		GTablePotential<CEP> result = new GTablePotential<CEP>(variablesResult, PotentialRole.UTILITY);
+		GTablePotential result = new GTablePotential(variablesResult, PotentialRole.UTILITY);
 
 		int[] accOffGPot = result.getAccumulatedOffsets(gVariables);
 		int[] accOffPPot = result.getAccumulatedOffsets(pVariables);
@@ -159,7 +157,7 @@ public class CEPotentialOperation {
 
 		while (incrementedVariable != numVariablesResult) {
 			// fill arrays with data to multiply
-			CEP partition = gPotential.elementTable.get(gPosition);
+			CEP partition = (CEP)gPotential.elementTable.get(gPosition);
 			double probability = potential.values[pPosition];
 			partition.multiply(probability);
 			result.elementTable.add(partition);
@@ -187,16 +185,14 @@ public class CEPotentialOperation {
 	 * @param probabilityPotential
 	 * @return
 	 */
-	public static GTablePotential<CEP> divide(
-			GTablePotential<CEP> utilityPotential,
-			TablePotential probabilityPotential) {
+	public static GTablePotential divide(GTablePotential utilityPotential, TablePotential probabilityPotential) {
 		// variables to create the divided potential
 		List<Variable> utilityVariables = utilityPotential.getVariables();
 		List<Variable> probabilityVariables = probabilityPotential.getVariables();
 		HashSet<Variable> setResultVariables = new LinkedHashSet<Variable>(utilityVariables);
 		setResultVariables.addAll(probabilityVariables);
 		List<Variable> resultVariables = new ArrayList<Variable>(setResultVariables);
-		GTablePotential<CEP> result = new GTablePotential<CEP>(resultVariables, PotentialRole.UTILITY);
+		GTablePotential result = new GTablePotential(resultVariables, PotentialRole.UTILITY);
 		// variables for accOffsets algorithm
 		int[] accOffsetsUtility = result.getAccumulatedOffsets(resultVariables);
 		int[] accOffsetsProbability = result.getAccumulatedOffsets(probabilityVariables);
@@ -208,7 +204,7 @@ public class CEPotentialOperation {
 		int[] resultDimensions = result.getDimensions();
 		do {
 			// gets partition and probability, then divide
-			CEP partition = utilityPotential.elementTable.get(utilityPosition);
+			CEP partition = (CEP)utilityPotential.elementTable.get(utilityPosition);
 			double probability = probabilityPotential.values[probabilityPosition];
 			partition.divide(probability);
 			result.elementTable.add(partition);
@@ -247,8 +243,7 @@ public class CEPotentialOperation {
 	 *         <code>GTablePotential</code> at the end.
 	 * @throws CostEffectivenessException 
 	 */
-	public static GTablePotential<CEP> multiplyAndMarginalize(
-			GTablePotential<CEP> utilityPotential,
+	public static GTablePotential multiplyAndMarginalize(GTablePotential utilityPotential,
 			TablePotential probabilityPotential, 
 			Variable variableToRemove) 
 					throws CostEffectivenessException {
@@ -266,8 +261,8 @@ public class CEPotentialOperation {
 
 		List<Variable> variablesResult = new ArrayList<Variable>(variablesResultSet);
 		// Finally, this is the result
-		GTablePotential<CEP> result = null;
-		result = new GTablePotential<CEP>(variablesResult, PotentialRole.UTILITY);
+		GTablePotential result = null;
+		result = new GTablePotential(variablesResult, PotentialRole.UTILITY);
 
 		// Using accumulated offsets
 		int[] accOffProbabilityPot = TablePotential.getAccumulatedOffsets(referenceVariables, probabilityVariables);
@@ -291,7 +286,7 @@ public class CEPotentialOperation {
 		int i = 0;
 		while (incrementedVariable != numReferenceVariables) {
 			// fill arrays with data to apply weighted average algorithm
-			CEP partition = utilityPotential.elementTable.get(utilityPosition);
+			CEP partition = (CEP)utilityPotential.elementTable.get(utilityPosition);
 			partitions.add(partition);
 			probabilities[i++] = probabilityPotential.values[probabilityPosition];
 			// next iteration
@@ -356,7 +351,7 @@ public class CEPotentialOperation {
 		// Gets cost and effectiveness potentials of id
 		TablePotential costPotential = getCostPotential(influenceDiagram);
 		TablePotential effectivenessPotential = getEffectivenessPotential(influenceDiagram);
-		GTablePotential<CEP> utilityPotential = getCEPotential(
+		GTablePotential utilityPotential = getCEPotential(
 				costPotential, effectivenessPotential, lambdaMin, lambdaMax);
 		utilityPotential.setPotentialRole(PotentialRole.UTILITY);
 
@@ -409,9 +404,10 @@ public class CEPotentialOperation {
      * @argCondition <code>fsVariables</code> must be equal to 
      *   <code>effectiveness.getVariables()</code> union 
      *   <code>cost.getVariables()</code>. */
-    public static GTablePotential<CEP> getCEPotential(
-    		TablePotential costPotential, TablePotential effectivenessPotential,
-    		double lambdaMin, double lambdaMax) throws CostEffectivenessException {
+    public static GTablePotential getCEPotential(TablePotential costPotential, TablePotential effectivenessPotential,
+    		double lambdaMin, double lambdaMax) 
+    				throws CostEffectivenessException {
+    	
     	// Gets the union of the variables of cost and effectiveness potential
     	ArrayList<Variable> costVariables = new ArrayList<Variable>();
     	costVariables.addAll(costPotential.getVariables());
@@ -426,7 +422,7 @@ public class CEPotentialOperation {
     	}
     	
     	// Get cost and effectiveness potential
-    	GTablePotential<CEP> gPotential = new GTablePotential<CEP>(
+    	GTablePotential gPotential = new GTablePotential(
     			new ArrayList<Variable>(costAndEffectivenessVariables), PotentialRole.UTILITY);
    		double cost, effectiveness;
 
@@ -523,15 +519,13 @@ public class CEPotentialOperation {
 	 * @throws CostEffectivenessException 
 	 * @throws NotEnoughMemoryException 
 	 */
-	public static GTablePotential<CEP> marginalize(
-			GTablePotential<CEP> cepsPotential, Variable variableToDelete, double[] chanceVariableDistribution) 
+	public static GTablePotential marginalize(GTablePotential cepsPotential, Variable variableToDelete, double[] chanceVariableDistribution) 
 			throws PotentialOperationException, CostEffectivenessException {
 		// create returning potential
 		ArrayList<Variable> potentialVariables = new ArrayList<Variable>(cepsPotential.getVariables());
 		int numVariables = potentialVariables.size();
 		potentialVariables.remove(variableToDelete);
-		GTablePotential<CEP> marginalized = 
-			new GTablePotential<CEP>(potentialVariables, PotentialRole.UNSPECIFIED);
+		GTablePotential marginalized = new GTablePotential(potentialVariables, PotentialRole.UNSPECIFIED);
 
 		// create a fictitious potential with variables: decision + remainder
 		ArrayList<Variable> fictitiousVariables = new ArrayList<Variable>();
@@ -557,7 +551,7 @@ public class CEPotentialOperation {
 			ArrayList<CEP> partitions = new ArrayList<CEP>();
 			for (int i = 0; i < numVariableOptions; i++) {// cross same decision
 				// get partitions of a configuration
-				partitions.add(cepsPotential.elementTable.get(potentialPosition));
+				partitions.add((CEP)cepsPotential.elementTable.get(potentialPosition));
 				if (i < numVariableOptions - 1) {
 					potentialPosition += offsetsAccPotential[0];// decision in 0
 				}
@@ -682,14 +676,13 @@ public class CEPotentialOperation {
 	 * @argCondition <code>decision</code> belongs to <code>potential</code>
 	 *               variables.
 	 */
-	public static GTablePotential<CEP> ceMaximize(GTablePotential<CEP> potential, Variable decision)
+	public static GTablePotential ceMaximize(GTablePotential potential, Variable decision)
 			throws PotentialOperationException {
 		// Generate result potential
 		// Get variables
 		ArrayList<Variable> resultPotentialVariables = new ArrayList<Variable>(potential.getVariables());
 		resultPotentialVariables.remove(decision);
-		GTablePotential<CEP> resultPotential = new GTablePotential<CEP>(
-				resultPotentialVariables, PotentialRole.UTILITY);
+		GTablePotential resultPotential = new GTablePotential(resultPotentialVariables, PotentialRole.UTILITY);
 
 		// Offsets accumulated algorithm.
 		// Create the order potential that imposes the order to be followed
@@ -714,7 +707,7 @@ public class CEPotentialOperation {
 			ArrayList<CEP> partitions = new ArrayList<CEP>();
 			for (int i = 0; i < numDecisionOptions; i++) {// cross same decision
 				// get partitions of a configuration
-				partitions.add(potential.elementTable.get(potentialPosition));
+				partitions.add((CEP)potential.elementTable.get(potentialPosition));
 				if (i < numDecisionOptions - 1) {
 					potentialPosition += accOffsetsPotential[0];// decision in 0
 				}

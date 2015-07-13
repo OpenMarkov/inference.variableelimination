@@ -26,7 +26,7 @@ import org.openmarkov.inference.variableElimination.operation.CEPotentialOperati
 @SuppressWarnings("serial")
 public class CRemoveBCChanceVariable  extends CRemoveBCVariableEdit implements PNEdit, UsesVariable {
 
-	private GTablePotential<CEP> utilityPotential = null;
+	private GTablePotential utilityPotential = null;
 	
 	public CRemoveBCChanceVariable(ProbNet probNet, Variable chanceVariable) {
 		super(probNet, chanceVariable);
@@ -62,7 +62,7 @@ public class CRemoveBCChanceVariable  extends CRemoveBCVariableEdit implements P
 		List<Potential> utilityPotentials = probNet.getUtilityPotentials(variable);
 		boolean thereAreUtilities = !utilityPotentials.isEmpty();
 		if (thereAreUtilities) {
-			utilityPotential = (GTablePotential<CEP>)utilityPotentials.get(0);
+			utilityPotential = (GTablePotential)utilityPotentials.get(0);
 			Variable utilityVariable = utilityPotential.getUtilityVariable();
 			addEdit(new RemovePotentialEdit(probNet, utilityPotential));
 
@@ -81,7 +81,7 @@ public class CRemoveBCChanceVariable  extends CRemoveBCVariableEdit implements P
 			utilityPotential.setUtilityVariable(utilityVariable);
 			if (utilityPotential.getTableSize() == 1) { 
 				globalUtility = utilityPotential;
-				globalCEP = utilityPotential.elementTable.get(0);
+				globalCEP = (CEP)utilityPotential.elementTable.get(0);
 			} else {
 				this.addEdit(new AddPotentialEdit(probNet, utilityPotential));
 			}

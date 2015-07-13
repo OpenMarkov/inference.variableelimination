@@ -57,7 +57,7 @@ public class VariableEliminationCore extends InferenceAlgorithm{
 
 	// Attributes
 	/** Decision variables with their policies. */
-	private HashMap optimalStrategy;	
+	private Map<Variable, TablePotential> optimalStrategy;	
 	
     private TablePotential globalUtility;
     
@@ -124,7 +124,7 @@ public class VariableEliminationCore extends InferenceAlgorithm{
         	lambdaMax = defLambdaMax;
         }
 
-        optimalStrategy = initializeStrategy();
+        optimalStrategy = new HashMap<Variable, TablePotential>();
     }
 
     /**
@@ -210,20 +210,6 @@ public class VariableEliminationCore extends InferenceAlgorithm{
         }
     }
     
-	/**
-	 * @return <code>HashMap</code> of <code>Variable</code> and some type of <code>TablePotential</code>
-	 */
-	@SuppressWarnings("rawtypes")
-	private HashMap initializeStrategy() {
-		HashMap strategy;
-		if (isBiCriteria) {
-			strategy = new HashMap<Variable, GTablePotential<CEP>>();
-		} else { 
-			strategy = new HashMap<Variable, TablePotential>();
-		}
-		return strategy;
-	}
-
 	private void createCEDataStructures() throws NotEvaluableNetworkException {
 		
 		// Prepare network. It needs two utilities: cost and effectiveness. Otherwise the network is not evaluable.
@@ -235,17 +221,14 @@ public class VariableEliminationCore extends InferenceAlgorithm{
 		} catch (CostEffectivenessException e) {
 			throw new NotEvaluableNetworkException(e.getMessage());
 		}
-//		markovDecisionNetwork = new MarkovDecisionNetwork(initializedID);
-		optimalStrategy = new HashMap<Variable, GTablePotential<CEP>>();
+		optimalStrategy = new HashMap<Variable, TablePotential>();
 	}
-	
-
 
     public Map<? extends Variable, ? extends Potential> getStrategy() {
         return optimalStrategy;
     }
 
-    //  This method must be used if the elimination heuristic is received as a .class
+//    This method must be used if the elimination heuristic is received as a .class
 //    /**
 //     * Creates an <code>EliminationHeuristic</code> object given the <code>Class</code> of an 
 //     * elimination heuristic, the <code>probNet</code> and the <code>List</code> of <code>List</code>
@@ -265,7 +248,6 @@ public class VariableEliminationCore extends InferenceAlgorithm{
 //    	return eliminationHeuristic;
 //    }
 
-	@Override
 	public Intervention getOptimalStrategy()
 			throws IncompatibleEvidenceException, UnexpectedInferenceException {
 
@@ -274,7 +256,6 @@ public class VariableEliminationCore extends InferenceAlgorithm{
 		return interventions != null ? interventions[0] : null;
 	}
 
-	@Override
 	public Potential getOptimizedPolicy(Variable decisionVariable)
 			throws IncompatibleEvidenceException, UnexpectedInferenceException {
 
@@ -282,7 +263,6 @@ public class VariableEliminationCore extends InferenceAlgorithm{
 		return (Potential)optimalStrategy.get(decisionVariable);
 	}
 
-	@Override
 	public Potential getExpectedUtilities(Variable decisionVariable)
 			throws IncompatibleEvidenceException, UnexpectedInferenceException {
 
@@ -290,7 +270,6 @@ public class VariableEliminationCore extends InferenceAlgorithm{
 		return getIndividualProbabilityOrUtility(decisionVariable);
 	}
 
-	@Override
 	public TablePotential getGlobalUtility()
 			throws IncompatibleEvidenceException, UnexpectedInferenceException {
 
@@ -298,7 +277,6 @@ public class VariableEliminationCore extends InferenceAlgorithm{
 		return globalUtility;
 	}
 
-	@Override
 	public Map<Variable, TablePotential> getProbsAndUtilities()
 			throws IncompatibleEvidenceException, UnexpectedInferenceException {
 
@@ -339,7 +317,6 @@ public class VariableEliminationCore extends InferenceAlgorithm{
 				variablesToEliminate);
 	}
 
-	@Override
 	public HashMap<Variable, TablePotential> getProbsAndUtilities(
 			List<Variable> variablesOfInterest)
 					throws IncompatibleEvidenceException, UnexpectedInferenceException {
@@ -351,7 +328,6 @@ public class VariableEliminationCore extends InferenceAlgorithm{
 		return probsAndUtilities;
 	}
 
-	@Override
 	public TablePotential getJointProbability(List<Variable> variables)
 			throws IncompatibleEvidenceException, UnexpectedInferenceException {
 		if (!hasBeenEvaluated) {
@@ -373,19 +349,5 @@ public class VariableEliminationCore extends InferenceAlgorithm{
 		}
 		return joinProbability;
 	}
-    
-//    /**
-//     * @param variables. <code>Collection</code> of <code>Collection</code> of <code>Variable</code>s.
-//     * @return List of the received variables in a single list.
-//     */
-//    private void getListOfVariablesToEliminate(List<List<Variable>> listOfListOfVariablesToEliminate) {
-//    	this.variablesToEliminate = new ArrayList<Variable>();
-//    	if (listOfListOfVariablesToEliminate != null) {
-//    		for (Collection<Variable> list : listOfListOfVariablesToEliminate) {
-//    			this.variablesToEliminate.addAll(list);
-//    		}
-//    	}
-//    }
-    
 
 }

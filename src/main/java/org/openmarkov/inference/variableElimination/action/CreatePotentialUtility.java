@@ -43,7 +43,7 @@ public class CreatePotentialUtility {
 		// Gets cost and effectiveness potentials of id
 		TablePotential costPotential = getCostPotential(influenceDiagram);
 		TablePotential effectivenessPotential = getEffectivenessPotential(influenceDiagram);
-		GTablePotential<CEP> utilityPotential = getCEPotential(	costPotential, effectivenessPotential, lambdaMin, lambdaMax);
+		GTablePotential utilityPotential = getCEPotential(	costPotential, effectivenessPotential, lambdaMin, lambdaMax);
 		utilityPotential.setPotentialRole(PotentialRole.UTILITY);
 
 		// Remove cost and effectiveness potentials and adds the GTablePotential
@@ -94,7 +94,7 @@ public class CreatePotentialUtility {
      * @argCondition <code>fsVariables</code> must be equal to 
      *   <code>effectiveness.getVariables()</code> union 
      *   <code>cost.getVariables()</code>. */
-    public static GTablePotential<CEP> getCEPotential(
+    public static GTablePotential getCEPotential(
     		TablePotential costPotential, TablePotential effectivenessPotential,
     		double lambdaMin, double lambdaMax) throws CostEffectivenessException {
 
@@ -110,8 +110,7 @@ public class CreatePotentialUtility {
     	}
     	
     	// Get cost and effectiveness potential
-    	GTablePotential<CEP> gPotential = 
-    		new GTablePotential<CEP>(
+    	GTablePotential gPotential = new GTablePotential(
     			new ArrayList<Variable>(variables), PotentialRole.UTILITY);
 
    		int[] dimensionsResult = gPotential.getDimensions();

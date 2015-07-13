@@ -22,7 +22,7 @@ public class CRemoveVariableEdit extends CompoundPNEdit {
     
     protected CEP globalCEP;
     
-    protected GTablePotential<CEP> globalCEPPotential;
+    protected GTablePotential globalCEPPotential;
     
     protected TablePotential policy;
 

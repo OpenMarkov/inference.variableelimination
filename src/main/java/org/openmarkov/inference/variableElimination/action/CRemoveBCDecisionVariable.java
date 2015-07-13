@@ -3,6 +3,7 @@ package org.openmarkov.inference.variableElimination.action;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.openmarkov.core.action.AddPotentialEdit;
 import org.openmarkov.core.action.PNEdit;
@@ -25,9 +26,9 @@ import org.openmarkov.inference.variableElimination.operation.CEPotentialOperati
 public class CRemoveBCDecisionVariable extends CRemoveBCVariableEdit implements PNEdit, UsesVariable  {
 
 	// Attributes
-	private HashMap<Variable, Potential> optimalStrategy;
+	private Map<Variable, TablePotential> optimalStrategy;
 
-	private GTablePotential<CEP> cePotential = null;
+	private GTablePotential cePotential = null;
 
 	// Constructor
 	/**
@@ -37,7 +38,7 @@ public class CRemoveBCDecisionVariable extends CRemoveBCVariableEdit implements 
 	 */
 	public CRemoveBCDecisionVariable(
 			ProbNet probNet, Variable decisionVariable, 
-			HashMap<Variable, Potential> optimalStrategy) {
+			Map<Variable, TablePotential> optimalStrategy) {
 		super(probNet, decisionVariable);
 		this.optimalStrategy = optimalStrategy;
 	}
@@ -49,7 +50,7 @@ public class CRemoveBCDecisionVariable extends CRemoveBCVariableEdit implements 
 		// Gets all the potentials that depends on variableToDelete. 
 		List<Potential> probPotentials = probNet.getProbPotentials(variable);
 		// There is only one potential
-		cePotential = (GTablePotential<CEP>) probNet.getUtilityPotentials(variable).get(0);
+		cePotential = (GTablePotential)probNet.getUtilityPotentials(variable).get(0);
 		Variable utilityVariable = cePotential.getUtilityVariable();
 		
 		// Remove the variable from the graph
@@ -108,7 +109,7 @@ public class CRemoveBCDecisionVariable extends CRemoveBCVariableEdit implements 
 			this.addEdit(new AddPotentialEdit(probNet, cePotential));
 		} else { // the end
 			globalUtility = cePotential;
-			globalCEP = cePotential.elementTable.get(0);
+			globalCEP = (CEP)cePotential.elementTable.get(0);
 		}
 	}
 
