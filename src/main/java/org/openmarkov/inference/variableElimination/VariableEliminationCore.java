@@ -15,7 +15,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.openmarkov.core.action.CompoundPNEdit;
 import org.openmarkov.core.exception.CostEffectivenessException;
 import org.openmarkov.core.exception.DoEditException;
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
@@ -27,12 +26,9 @@ import org.openmarkov.core.exception.WrongCriterionException;
 import org.openmarkov.core.inference.InferenceAlgorithm;
 import org.openmarkov.core.inference.MulticriteriaOptions.Type;
 import org.openmarkov.core.inference.heuristic.EliminationHeuristic;
-import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.NodeType;
 import org.openmarkov.core.model.network.ProbNet;
-import org.openmarkov.core.model.network.ProbNetOperations;
 import org.openmarkov.core.model.network.Variable;
-import org.openmarkov.core.model.network.potential.GTablePotential;
 import org.openmarkov.core.model.network.potential.Intervention;
 import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.PotentialRole;
@@ -45,23 +41,23 @@ import org.openmarkov.inference.variableElimination.action.CRemoveUCChanceVariab
 import org.openmarkov.inference.variableElimination.action.CRemoveUCDecisionVariableEdit;
 import org.openmarkov.inference.variableElimination.action.CRemoveVariableEdit;
 import org.openmarkov.inference.variableElimination.action.CreatePotentialUtility;
-import org.openmarkov.inference.variableElimination.model.CEP;
 import org.openmarkov.inference.variableElimination.operation.CEPotentialOperation;
-
 
 /**
  * Essential variable elimination algorithm for Bayesian networks and influence diagrams.
- * @author marias
+ * @author Manuel Arias
  */
 public class VariableEliminationCore extends InferenceAlgorithm{
 
 	// Attributes
+	/** Control of the algorithm execution. The class is a states machine with two states and only one transition. */
+	private boolean hasBeenEvaluated;
+	
 	/** Decision variables with their policies. */
 	private Map<Variable, TablePotential> optimalStrategy;	
 	
+    /** In case of decision variables, the last utility is used to update the strategy. */
     private TablePotential lastUtility;
-    
-    //private List<Variable> variablesToEliminate;
     
     private boolean isBiCriteria;
     
@@ -81,13 +77,11 @@ public class VariableEliminationCore extends InferenceAlgorithm{
 	/** Higher threshold applicable to this case. */
 	protected double lambdaMax;
 	
-	private boolean hasBeenEvaluated;
-	
     // Constructors
     /**
-     * @param probNet is a Markov decision network
-     * @param heuristic
-     * @param variablesToEliminate
+     * @param probNet is a Markov decision network. <code>ProbNet</code>
+     * @param heuristic. <code>EliminationHeuristic</code>
+     * @param variablesToEliminate. <code>ArrayList</code> of <code>ArrayList</code> of <code>Variable</code> 
      * @throws NotEvaluableNetworkException 
      */
     public VariableEliminationCore(
@@ -97,15 +91,9 @@ public class VariableEliminationCore extends InferenceAlgorithm{
             		throws NotEvaluableNetworkException {
     	
         super(probNet); // pointer to the original network.
-
-        if (variablesToEliminate == null) { // The list can be empty // TODO eliminar
-        	variablesToEliminate = new ArrayList<List<Variable>>();
-        	variablesToEliminate.add(new ArrayList<Variable>());
-        }
         
-        if (heuristic == null) {
-        	throw new NotEvaluableNetworkException("No heuristic defined.");
-        }
+        checkConditionsToBegin(variablesToEliminate, heuristic);
+
         this.heuristic = heuristic;
         
         pNESupport = this.probNet.getPNESupport();
@@ -122,7 +110,7 @@ public class VariableEliminationCore extends InferenceAlgorithm{
         optimalStrategy = new HashMap<Variable, TablePotential>();
     }
 
-    /**
+	/**
      * @param probNet. <code>ProbNet</code>
      * @param heuristic. <code>EliminationHeuristic</code>
      * @param variablesToEliminate. <code>List</code> of . <code>Variable</code>s
@@ -308,10 +296,38 @@ public class VariableEliminationCore extends InferenceAlgorithm{
 		return joinProbability;
 	}
 
+	/**
+	 * When the variable is a decision, adds its policy to <code>optimalStrategy</code>.
+	 * @param edit. <code>CRemoveVariableEdit</code>
+	 * @param variableToDelete. <code>Variable</code>
+	 * @param nodeType. <code>NodeType</code>
+	 */
 	private void updateStategy(CRemoveVariableEdit edit, Variable variableToDelete, NodeType nodeType) {
         if (nodeType == NodeType.DECISION) { 
     		optimalStrategy.put(variableToDelete, edit.getPolicy());
         }        	
+	}
+
+    /**
+     * Ensures that heuristic is not <code>null</code>. If the list of variables to eliminate is <code>null</code>, 
+     * creates an empty list.
+     * @param variablesToEliminate.  <code>ArrayList</code> of  <code>ArrayList</code> of  <code>Variable</code>
+     * @param heuristic. <code>EliminationHeuristic</code>
+     * @throws NotEvaluableNetworkException
+     */
+    private void checkConditionsToBegin(
+			List<List<Variable>> variablesToEliminate,
+			EliminationHeuristic heuristic) 
+					throws NotEvaluableNetworkException {
+    	
+        if (variablesToEliminate == null) { // The list can be empty // TODO eliminar
+        	variablesToEliminate = new ArrayList<List<Variable>>();
+        	variablesToEliminate.add(new ArrayList<Variable>());
+        }
+        
+        if (heuristic == null) {
+        	throw new NotEvaluableNetworkException("No heuristic defined.");
+        }
 	}
 
 	private void setLastUtilityAndUpdateWithConstantUtilitiesIfNecessary(
