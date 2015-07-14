@@ -83,10 +83,6 @@ public class VariableEliminationCore extends InferenceAlgorithm{
 	
 	private boolean hasBeenEvaluated;
 	
-	private Variable lastDecision;
-	
-	// TODO Recordar que una CEP no es un TablePotential y la utilidad global puede ser un CEP o un float
-
     // Constructors
     /**
      * @param probNet is a Markov decision network
@@ -106,7 +102,6 @@ public class VariableEliminationCore extends InferenceAlgorithm{
         	variablesToEliminate = new ArrayList<List<Variable>>();
         	variablesToEliminate.add(new ArrayList<Variable>());
         }
-//        getListOfVariablesToEliminate(variablesToEliminate);
         
         if (heuristic == null) {
         	throw new NotEvaluableNetworkException("No heuristic defined.");
@@ -185,7 +180,6 @@ public class VariableEliminationCore extends InferenceAlgorithm{
                 edit = new CRemoveUCChanceVariableEdit(probNet, variableToDelete);        		
         	}
         } else { // Remove decision variable
-			lastDecision = variableToDelete;
         	if (isBiCriteria) { // Cost-effectiveness decision variable
         		if (!firstDecisionReached) { // Convert to Cost-effectiveness network
         			firstDecisionReached = true;
@@ -199,7 +193,7 @@ public class VariableEliminationCore extends InferenceAlgorithm{
         }
 
         try {
-        	probNet.getPNESupport().doEdit(edit);
+        	pNESupport.doEdit(edit);
         	updateStategy(edit, variableToDelete, nodeType);
         	setLastUtilityAndUpdateWithConstantUtilitiesIfNecessary(edit);
         	
@@ -208,67 +202,9 @@ public class VariableEliminationCore extends InferenceAlgorithm{
         }
     }
     
-	private void updateStategy(CRemoveVariableEdit edit, Variable variableToDelete, NodeType nodeType) {
-        if (nodeType == NodeType.DECISION) { 
-    		optimalStrategy.put(variableToDelete, edit.getPolicy());
-        }        	
-	}
-
-	private void setLastUtilityAndUpdateWithConstantUtilitiesIfNecessary(
-			CRemoveVariableEdit edit) {
-		
-		lastUtility = edit.getLastUtility();
-		
-		Collection<TablePotential> constantPotentials = probNet.getConstantPotentials();
-		if (!isBiCriteria && lastUtility != null && lastUtility.values.length == 1 && constantPotentials != null) {
-			// lastUtility is the sum of the constant utility potentials. 
-			// Instead of calling the method to sum potentials, in this particular case we can do faster in the following way:
-			lastUtility = new TablePotential(null, PotentialRole.UTILITY); 
-			for (TablePotential constantPotential : constantPotentials) {
-				if (constantPotential.isUtility()) {
-					lastUtility.values[0] += constantPotential.values[0];
-				}
-			}
-		}
-	}
-
-	private void createCEDataStructures() throws NotEvaluableNetworkException {
-		
-		// Prepare network. It needs two utilities: cost and effectiveness. Otherwise the network is not evaluable.
-		probNet = CEPotentialOperation.getCostEffectivenessNetwork(probNet);
-			
-		// Now the probNet (attribute) is the influence diagram.
-		try {
-			probNet = CreatePotentialUtility.getInitializedID(probNet,lambdaMin, lambdaMax);
-		} catch (CostEffectivenessException e) {
-			throw new NotEvaluableNetworkException(e.getMessage());
-		}
-		optimalStrategy = new HashMap<Variable, TablePotential>();
-	}
-
     public Map<? extends Variable, ? extends Potential> getStrategy() {
         return optimalStrategy;
     }
-
-//    This method must be used if the elimination heuristic is received as a .class
-//    /**
-//     * Creates an <code>EliminationHeuristic</code> object given the <code>Class</code> of an 
-//     * elimination heuristic, the <code>probNet</code> and the <code>List</code> of <code>List</code>
-//     * of <code>variables</code> in <code>variablesToEliminate</code>
-//     * @param heuristicClass. <code>Class</code>
-//     * @return <code>EliminationHeuristic</code>
-//     */
-//    private EliminationHeuristic getEliminationHeuristic(Class heuristicClass) {
-//    	EliminationHeuristic eliminationHeuristic = null;
-//    	try {
-//    		eliminationHeuristic = (EliminationHeuristic)heuristicClass.getConstructor(ProbNet.class, List.class).
-//    				newInstance(probNet, variablesToEliminate);
-//		} catch (InstantiationException | IllegalAccessException | IllegalArgumentException | InvocationTargetException
-//				| NoSuchMethodException | SecurityException e) {
-//			e.printStackTrace();
-//		}
-//    	return eliminationHeuristic;
-//    }
 
 	public Intervention getOptimalStrategy()
 			throws IncompatibleEvidenceException, UnexpectedInferenceException {
@@ -370,6 +306,44 @@ public class VariableEliminationCore extends InferenceAlgorithm{
 			throw new UnexpectedInferenceException(e.getMessage());
 		}
 		return joinProbability;
+	}
+
+	private void updateStategy(CRemoveVariableEdit edit, Variable variableToDelete, NodeType nodeType) {
+        if (nodeType == NodeType.DECISION) { 
+    		optimalStrategy.put(variableToDelete, edit.getPolicy());
+        }        	
+	}
+
+	private void setLastUtilityAndUpdateWithConstantUtilitiesIfNecessary(
+			CRemoveVariableEdit edit) {
+		
+		lastUtility = edit.getLastUtility();
+		
+		Collection<TablePotential> constantPotentials = probNet.getConstantPotentials();
+		if (!isBiCriteria && lastUtility != null && lastUtility.values.length == 1 && constantPotentials != null) {
+			// lastUtility is the sum of the constant utility potentials. 
+			// Instead of calling the method to sum potentials, in this particular case we can do faster in the following way:
+			lastUtility = new TablePotential(null, PotentialRole.UTILITY); 
+			for (TablePotential constantPotential : constantPotentials) {
+				if (constantPotential.isUtility()) {
+					lastUtility.values[0] += constantPotential.values[0];
+				}
+			}
+		}
+	}
+
+	private void createCEDataStructures() throws NotEvaluableNetworkException {
+		
+		// Prepare network. It needs two utilities: cost and effectiveness. Otherwise the network is not evaluable.
+		probNet = CEPotentialOperation.getCostEffectivenessNetwork(probNet);
+			
+		// Now the probNet (attribute) is the influence diagram.
+		try {
+			probNet = CreatePotentialUtility.getInitializedID(probNet,lambdaMin, lambdaMax);
+		} catch (CostEffectivenessException e) {
+			throw new NotEvaluableNetworkException(e.getMessage());
+		}
+		optimalStrategy = new HashMap<Variable, TablePotential>();
 	}
 
 }
