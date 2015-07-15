@@ -26,6 +26,7 @@ import org.openmarkov.core.exception.WrongCriterionException;
 import org.openmarkov.core.inference.InferenceAlgorithm;
 import org.openmarkov.core.inference.MulticriteriaOptions.Type;
 import org.openmarkov.core.inference.heuristic.EliminationHeuristic;
+import org.openmarkov.core.model.network.Node;
 import org.openmarkov.core.model.network.NodeType;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;
@@ -241,26 +242,125 @@ public class VariableEliminationCore extends InferenceAlgorithm{
 	/**
 	 * @param variable
 	 * @return A <code>TablePotential</code> whose unique variable is the received variable. 
+	 * @throws UnexpectedInferenceException 
 	 */
-	private TablePotential getIndividualProbabilityOrUtility(Variable variable) {
+	private TablePotential getIndividualProbabilityOrUtility(Variable variable) throws UnexpectedInferenceException {
 		
-		List<Variable> variablesToKeep = new ArrayList<Variable>();
-		variablesToKeep.add(variable);
-		
-		List<Variable> variablesToEliminate = new ArrayList<Variable>();
-		variablesToEliminate.addAll(probNet.getVariables());
-		variablesToEliminate.remove(variable);
-		
-		List<Potential> potentialsVariable = probNet.getPotentials(variable);
-		List<TablePotential> tablePotentialsVariables = new ArrayList<TablePotential>(potentialsVariable.size());
-		for (Potential potential : potentialsVariable) {
-			tablePotentialsVariables.add((TablePotential)potential);
+		Node node = probNet.getNode(variable);
+		if (node == null) {
+			throw new UnexpectedInferenceException("Variable " + variable.getName() + " does not exists in the network.");
 		}
 		
-		return DiscretePotentialOperations.multiplyAndMarginalize(
-				tablePotentialsVariables, 
-				variablesToKeep,
-				variablesToEliminate);
+		TablePotential individualProbabilityOrUtility = null;
+		if (node.getNodeType() == NodeType.CHANCE) { // Calculate the probability.
+			individualProbabilityOrUtility = getIndividualProbabilityOrUtilityForChanceVariable(variable);
+		} else { // Calculate the utility.
+			// TODO Uncomment
+//			individualProbabilityOrUtility = getIndividualUtilityForDecisionVariable(variable);
+		}
+		return individualProbabilityOrUtility;
+	}
+
+	/**
+	 * @param variable. <code>Variable</code>
+	 * @return <code>TablePotential</code>
+	 */
+	private TablePotential getIndividualProbabilityOrUtilityForChanceVariable(Variable variable) {
+
+		TablePotential individualProbabilityOrUtility = null;
+
+		List<Potential> potentialsVariable = probNet.getPotentials(variable);
+		List<TablePotential> chancePotentials = new ArrayList<TablePotential>();
+		List<TablePotential> utilityPotentials = new ArrayList<TablePotential>();
+		List<Variable> variablesOfInterest = new ArrayList<Variable>(1);
+		variablesOfInterest.add(variable);
+		classifyOnChanceAndUtilityPotentials(potentialsVariable, chancePotentials, utilityPotentials);
+
+		boolean thereAreUtilitiesThatDependOnVariable = utilityPotentials.size() > 0;
+		if (thereAreUtilitiesThatDependOnVariable) { // Utility potentials and maybe chance potentials.
+
+			TablePotential conditionedProbability = DiscretePotentialOperations.divide(
+					DiscretePotentialOperations.multiply(chancePotentials), 
+					DiscretePotentialOperations.multiplyAndMarginalize(chancePotentials, variablesOfInterest));
+			
+			TablePotential sumOfUtilities = DiscretePotentialOperations.sum(utilityPotentials);
+			
+			List<TablePotential> utilityAndConditionedProbability = new ArrayList<TablePotential>(2);
+			utilityAndConditionedProbability.add(sumOfUtilities);
+			utilityAndConditionedProbability.add(conditionedProbability);
+			
+			individualProbabilityOrUtility = DiscretePotentialOperations.multiplyAndMarginalize(
+					utilityAndConditionedProbability, 
+					variablesOfInterest);
+			individualProbabilityOrUtility.setUtilityVariable(variable);
+
+		} else { // Only chance potentials.
+			
+			List<Variable> variablesToEliminate = probNet.getVariables();
+			variablesToEliminate.remove(variable);
+			List<Variable> variablesToKeep = new ArrayList<Variable>(1);
+			variablesToKeep.add(variable);
+			individualProbabilityOrUtility = DiscretePotentialOperations.multiplyAndMarginalize(
+					chancePotentials, 
+					variablesToKeep,
+					variablesToEliminate);
+		}
+		
+		return individualProbabilityOrUtility;
+	}
+
+	// TODO
+//	private TablePotential getIndividualUtilityForDecisionVariable(Variable variable) {
+//
+//		TablePotential individualProbabilityOrUtility = null;
+//
+//		List<Potential> potentialsVariable = probNet.getPotentials(variable);
+//		List<TablePotential> chancePotentials = new ArrayList<TablePotential>();
+//		List<TablePotential> utilityPotentials = new ArrayList<TablePotential>();
+//		List<Variable> variablesOfInterest = new ArrayList<Variable>(1);
+//		variablesOfInterest.add(variable);
+//		classifyOnChanceAndUtilityPotentials(potentialsVariable, chancePotentials, utilityPotentials);
+//
+//		TablePotential proyectedProbability = DiscretePotentialOperations.multiplyAndMarginalize(
+//				chancePotentials, variablesOfInterest);
+//		
+//		TablePotential sumOfUtilities = DiscretePotentialOperations.sum(utilityPotentials);
+//		
+//		TablePotential maximizedUtility = DiscretePotentialOperations.
+//		
+//		
+//		
+//		List<Variable> variablesToKeep = new ArrayList<Variable>();
+//		variablesToKeep.add(variable);
+//		
+//		List<Variable> variablesToEliminate = new ArrayList<Variable>();
+//		variablesToEliminate.addAll(probNet.getVariables());
+//		variablesToEliminate.remove(variable);
+//		
+//		List<Potential> potentialsVariable = probNet.getPotentials(variable);
+//		List<TablePotential> tablePotentialsVariables = new ArrayList<TablePotential>(potentialsVariable.size());
+//		for (Potential potential : potentialsVariable) {
+//			if (potential.isUtility()) {
+//				tablePotentialsVariables.add((TablePotential)potential);
+//			}
+//		}
+//		
+//		return DiscretePotentialOperations.marginalize(
+//					DiscretePotentialOperations.sum(tablePotentialsVariables), 
+//					variablesToKeep);
+//	}
+
+	private void classifyOnChanceAndUtilityPotentials(
+			List<Potential> potentialsVariable,
+			List<TablePotential> chancePotentials, 
+			List<TablePotential> utilityPotentials) {
+		for (Potential potential : potentialsVariable) {
+			if (potential.isUtility()) {
+				utilityPotentials.add((TablePotential)potential);
+			} else {
+				chancePotentials.add((TablePotential)potential);
+			}
+		}
 	}
 
 	public HashMap<Variable, TablePotential> getProbsAndUtilities(
@@ -320,7 +420,7 @@ public class VariableEliminationCore extends InferenceAlgorithm{
 			EliminationHeuristic heuristic) 
 					throws NotEvaluableNetworkException {
     	
-        if (variablesToEliminate == null) { // The list can be empty // TODO eliminar
+        if (variablesToEliminate == null) { // The list can be empty
         	variablesToEliminate = new ArrayList<List<Variable>>();
         	variablesToEliminate.add(new ArrayList<Variable>());
         }
