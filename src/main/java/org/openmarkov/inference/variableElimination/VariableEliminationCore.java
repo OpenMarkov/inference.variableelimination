@@ -240,25 +240,47 @@ public class VariableEliminationCore extends InferenceAlgorithm{
 	}
 
 	/**
-	 * @param variable
+	 * @param queryVariable
 	 * @return A <code>TablePotential</code> whose unique variable is the received variable. 
 	 * @throws UnexpectedInferenceException 
 	 */
-	private TablePotential getIndividualProbabilityOrUtility(Variable variable) 
+	private TablePotential getIndividualProbabilityOrUtility(Variable queryVariable) 
 				throws UnexpectedInferenceException {
 		
-		Node node = probNet.getNode(variable);
-		if (node == null) {
-			throw new UnexpectedInferenceException("Variable " + variable.getName() + " does not exists in the network.");
+		Node nodeQueryVariable = probNet.getNode(queryVariable);
+		if (nodeQueryVariable == null) {
+			throw new UnexpectedInferenceException("Variable " + queryVariable.getName() + " does not exists in the network.");
 		}
 		
-		TablePotential individualProbabilityOrUtility = null;
-		if (node.getNodeType() == NodeType.CHANCE) { // Calculate the probability.
-			individualProbabilityOrUtility = getIndividualProbabilityOrUtilityForChanceVariable(variable);
-		} else { // Calculate the utility.
-			individualProbabilityOrUtility = getIndividualUtilityForDecisionVariable(variable);
+		ProbNet auxProbNet = probNet.copy();
+		List<Variable> probNetVariables = auxProbNet.getVariables();
+		probNetVariables.remove(queryVariable);
+		for (Variable variableToRemove : probNetVariables) {
+			Node nodeVariableToRemove = auxProbNet.getNode(variableToRemove);
+			List<TablePotential> variablePotentials = convertToTablePotentials(
+					auxProbNet.getPotentials(variableToRemove));
+			List<TablePotential> newPotentials = null;
+			if (nodeVariableToRemove.getNodeType() == NodeType.CHANCE) {
+				newPotentials = DiscretePotentialOperations.sumOutVariable(variableToRemove, variablePotentials, false);
+			} else {
+				newPotentials = DiscretePotentialOperations.maxOutVariable(variableToRemove, variablePotentials, false);
+			}
+			auxProbNet.removePotentials(variablePotentials);
+			newPotentials.addAll(convertToTablePotentials(nodeVariableToRemove.getPotentials()));
+			auxProbNet.removeNode(nodeVariableToRemove);
+			for (Potential potential : newPotentials) {
+				auxProbNet.addPotential(potential);
+			}
 		}
-		return individualProbabilityOrUtility;
+		
+		List<Potential> remainingPotentials = null;
+		if (nodeQueryVariable.getNodeType() == NodeType.CHANCE) {
+			remainingPotentials = auxProbNet.getPotentialsByRole(PotentialRole.CONDITIONAL_PROBABILITY);
+		} else {
+			remainingPotentials = auxProbNet.getPotentialsByRole(PotentialRole.UTILITY);
+		}
+		
+		return (TablePotential)remainingPotentials.get(0); // Probability or utility
 	}
 
 	/**
@@ -267,8 +289,28 @@ public class VariableEliminationCore extends InferenceAlgorithm{
 	 */
 	private TablePotential getIndividualProbabilityOrUtilityForChanceVariable(Variable chanceVariable) {
 
-		List<TablePotential> result = DiscretePotentialOperations.sumOutVariable(chanceVariable, getTablePotentials(chanceVariable));
-		return result.get(0); // Probability
+		ProbNet auxProbNet = probNet.copy();
+		List<Variable> probNetVariables = auxProbNet.getVariables();
+		probNetVariables.remove(chanceVariable);
+		for (Variable variable : probNetVariables) {
+			Node node = auxProbNet.getNode(variable);
+			List<TablePotential> variablePotentials = convertToTablePotentials(auxProbNet.getPotentials(variable));
+			List<TablePotential> newPotentials = null;
+			if (node.getNodeType() == NodeType.CHANCE) {
+				newPotentials = DiscretePotentialOperations.sumOutVariable(variable, variablePotentials, false);
+			} else {
+				newPotentials = DiscretePotentialOperations.maxOutVariable(variable, variablePotentials, false);
+			}
+			auxProbNet.removePotentials(variablePotentials);
+			newPotentials.addAll(convertToTablePotentials(node.getPotentials()));
+			for (Potential potential : newPotentials) {
+				auxProbNet.addPotential(potential);
+			}
+			auxProbNet.removeNode(node);
+		}
+		List<Potential> remainingPotentials = auxProbNet.getPotentialsByRole(PotentialRole.CONDITIONAL_PROBABILITY);
+		
+		return (TablePotential)remainingPotentials.get(0); // Probability
 	}
 
 	private TablePotential getIndividualUtilityForDecisionVariable(Variable decisionVariable) {
@@ -289,6 +331,14 @@ public class VariableEliminationCore extends InferenceAlgorithm{
 			tablePotentialsVariable.add((TablePotential)potential);
 		}
 		return tablePotentialsVariable;
+	}
+	
+	private List<TablePotential> convertToTablePotentials(Collection<Potential> potentials) {
+		List<TablePotential> tablePotentials = new ArrayList<TablePotential>(potentials.size());
+		for (Potential potential : potentials) {
+			tablePotentials.add((TablePotential)potential);
+		}
+		return tablePotentials;
 	}
 
 	public Map<Variable, TablePotential> getProbsAndUtilities(
