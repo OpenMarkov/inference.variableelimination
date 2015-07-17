@@ -88,12 +88,12 @@ public class VariableEliminationCore extends InferenceAlgorithm{
     public VariableEliminationCore(
     		ProbNet probNet,
             EliminationHeuristic heuristic,
-            List<Collection<Variable>> variablesToEliminate) 
+            List<List<Variable>> variablesToEliminateLofL) 
             		throws NotEvaluableNetworkException {
     	
         super(probNet); // pointer to the original network.
         
-        checkConditionsToBegin(variablesToEliminate, heuristic);
+        checkConditionsToBegin(variablesToEliminateLofL, heuristic);
 
         this.heuristic = heuristic;
         
@@ -122,7 +122,7 @@ public class VariableEliminationCore extends InferenceAlgorithm{
     public VariableEliminationCore(
     		ProbNet probNet,
             EliminationHeuristic heuristic,
-            List<Collection<Variable>> variablesToEliminate,
+            List<List<Variable>> variablesToEliminate,
             double lambdaMin,
             double lambdaMax) 
             		throws NotEvaluableNetworkException {
@@ -344,13 +344,13 @@ public class VariableEliminationCore extends InferenceAlgorithm{
      * @throws NotEvaluableNetworkException
      */
     private void checkConditionsToBegin(
-			List<Collection<Variable>> variablesToEliminate,
+			List<List<Variable>> variablesToEliminateLofL,
 			EliminationHeuristic heuristic) 
 					throws NotEvaluableNetworkException {
     	
-        if (variablesToEliminate == null) { // The list can be empty
-        	variablesToEliminate = new ArrayList<Collection<Variable>>();
-        	variablesToEliminate.add(new ArrayList<Variable>());
+        if (variablesToEliminateLofL == null) { // The list can be empty
+        	variablesToEliminateLofL = new ArrayList<List<Variable>>();
+        	variablesToEliminateLofL.add(new ArrayList<Variable>());
         }
         
         if (heuristic == null) {
