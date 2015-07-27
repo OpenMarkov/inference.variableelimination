@@ -15,6 +15,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.openmarkov.core.action.PNESupport;
 import org.openmarkov.core.exception.CostEffectivenessException;
 import org.openmarkov.core.exception.DoEditException;
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
@@ -48,9 +49,13 @@ import org.openmarkov.inference.variableElimination.operation.CEPotentialOperati
  * Essential variable elimination algorithm for Bayesian networks and influence diagrams.
  * @author Manuel Arias
  */
-public class VariableEliminationCore extends InferenceAlgorithm{
+public class VariableEliminationCore {
 
 	// Attributes
+	private ProbNet probNet;
+	
+	private PNESupport pneSupport;
+	
 	/** Control of the algorithm execution. The class is a states machine with two states and only one transition. */
 	private boolean hasBeenEvaluated;
 	
@@ -91,14 +96,14 @@ public class VariableEliminationCore extends InferenceAlgorithm{
             List<List<Variable>> variablesToEliminateLofL) 
             		throws NotEvaluableNetworkException {
     	
-        super(probNet); // pointer to the original network.
+        this.probNet = probNet;
         
         checkConditionsToBegin(variablesToEliminateLofL, heuristic);
 
         this.heuristic = heuristic;
         
-        pNESupport = this.probNet.getPNESupport();
-        pNESupport.addUndoableEditListener(heuristic);
+        pneSupport = probNet.getPNESupport();
+        pneSupport.addUndoableEditListener(heuristic);
 
         isBiCriteria = this.probNet.getInferenceOptions().getMultiCriteriaOptions().
         		getMulticriteriaType() == Type.COST_EFFECTIVENESS;
@@ -182,7 +187,7 @@ public class VariableEliminationCore extends InferenceAlgorithm{
         }
 
         try {
-        	pNESupport.doEdit(edit);
+        	pneSupport.doEdit(edit);
         	updateStategy(edit, variableToDelete, nodeType);
         	setLastUtilityAndUpdateWithConstantUtilitiesIfNecessary(edit);
         	
