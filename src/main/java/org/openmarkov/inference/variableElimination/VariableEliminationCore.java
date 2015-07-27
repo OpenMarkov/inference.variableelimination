@@ -24,7 +24,6 @@ import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.PotentialOperationException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.exception.WrongCriterionException;
-import org.openmarkov.core.inference.InferenceAlgorithm;
 import org.openmarkov.core.inference.MulticriteriaOptions.Type;
 import org.openmarkov.core.inference.heuristic.EliminationHeuristic;
 import org.openmarkov.core.model.network.Node;
@@ -92,14 +91,11 @@ public class VariableEliminationCore {
      */
     public VariableEliminationCore(
     		ProbNet probNet,
-            EliminationHeuristic heuristic,
-            List<List<Variable>> variablesToEliminateLofL) 
+            EliminationHeuristic heuristic) 
             		throws NotEvaluableNetworkException {
     	
         this.probNet = probNet;
         
-        checkConditionsToBegin(variablesToEliminateLofL, heuristic);
-
         this.heuristic = heuristic;
         
         pneSupport = probNet.getPNESupport();
@@ -127,12 +123,11 @@ public class VariableEliminationCore {
     public VariableEliminationCore(
     		ProbNet probNet,
             EliminationHeuristic heuristic,
-            List<List<Variable>> variablesToEliminate,
             double lambdaMin,
             double lambdaMax) 
             		throws NotEvaluableNetworkException {
     	
-    	this(probNet, heuristic, variablesToEliminate);
+    	this(probNet, heuristic);
         if (isBiCriteria) {
         	this.lambdaMin = lambdaMin;
         	this.lambdaMax = lambdaMax;
@@ -342,28 +337,6 @@ public class VariableEliminationCore {
         if (nodeType == NodeType.DECISION) { 
     		optimalStrategy.put(variableToDelete, edit.getPolicy());
         }        	
-	}
-
-    /**
-     * Ensures that heuristic is not <code>null</code>. 
-     * If the list of variables to eliminate is <code>null</code>, the method creates an empty list.
-     * @param variablesToEliminate.  <code>ArrayList</code> of  <code>ArrayList</code> of  <code>Variable</code>
-     * @param heuristic. <code>EliminationHeuristic</code>
-     * @throws NotEvaluableNetworkException
-     */
-    private void checkConditionsToBegin(
-			List<List<Variable>> variablesToEliminateLofL,
-			EliminationHeuristic heuristic) 
-					throws NotEvaluableNetworkException {
-    	
-        if (variablesToEliminateLofL == null) { // The list can be empty
-        	variablesToEliminateLofL = new ArrayList<List<Variable>>();
-        	variablesToEliminateLofL.add(new ArrayList<Variable>());
-        }
-        
-        if (heuristic == null) {
-        	throw new NotEvaluableNetworkException("No heuristic defined.");
-        }
 	}
 
 	/**
