@@ -253,6 +253,7 @@ public class VariableEliminationCore {
 					" does not exists in the network.");
 		}
 		
+		// TODO Aquí está el error
 		ProbNet auxProbNet = probNet.copy();
 		List<Variable> probNetVariables = auxProbNet.getVariables();
 		probNetVariables.remove(queryVariable);
