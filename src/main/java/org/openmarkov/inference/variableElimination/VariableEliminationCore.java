@@ -249,42 +249,31 @@ public class VariableEliminationCore {
 		
 		Node nodeQueryVariable = probNet.getNode(queryVariable);
 		if (nodeQueryVariable == null) {
-			throw new UnexpectedInferenceException("Variable " + queryVariable.getName() + 
-					" does not exists in the network.");
+			throw new UnexpectedInferenceException("Variable '" + queryVariable.getName() + 
+					"' does not exists in the network.");
 		}
 		
-		// TODO Aquí está el error
-		ProbNet auxProbNet = probNet.copy();
-		List<Variable> probNetVariables = auxProbNet.getVariables();
-		probNetVariables.remove(queryVariable);
-		for (Variable variableToRemove : probNetVariables) {
-			Node nodeVariableToRemove = auxProbNet.getNode(variableToRemove);
-			List<TablePotential> variablePotentials = convertToTablePotentials(
-					auxProbNet.getPotentials(variableToRemove));
-			List<TablePotential> newPotentials = null;
-			if (nodeVariableToRemove.getNodeType() == NodeType.CHANCE) {
-				newPotentials = DiscretePotentialOperations.sumOutVariable(variableToRemove, variablePotentials, false);
-			} else {
-				newPotentials = DiscretePotentialOperations.maxOutVariable(variableToRemove, variablePotentials, false);
-			}
-			for (Potential potential : variablePotentials) {
-				auxProbNet.removePotential(potential);
-			}
-			newPotentials.addAll(convertToTablePotentials(nodeVariableToRemove.getPotentials()));
-			auxProbNet.removeNode(nodeVariableToRemove);
-			for (Potential potential : newPotentials) {
-				auxProbNet.addPotential(potential);
-			}
-		}
-		
-		List<Potential> remainingPotentials = null;
-		if (nodeQueryVariable.getNodeType() == NodeType.CHANCE) {
-			remainingPotentials = auxProbNet.getPotentialsByRole(PotentialRole.CONDITIONAL_PROBABILITY);
+		List<TablePotential> variablePotentials = convertToTablePotentials(probNet.getPotentials(queryVariable));
+    	// Get probability and utility potentials
+    	List<TablePotential> probPotentials = new ArrayList<TablePotential>();
+    	List<TablePotential> utilityPotentials = new ArrayList<TablePotential>();
+    	DiscretePotentialOperations.classifyProbAndUtilityPotentials(
+    			variablePotentials, probPotentials, utilityPotentials);
+    	List<Variable> variablesToEliminate = probNet.getVariables();
+    	variablesToEliminate.remove(queryVariable);
+    	List<Variable> variablesToKeep = new ArrayList<Variable>(1);
+    	variablesToKeep.add(queryVariable);
+    	
+    	TablePotential individualProbOrUtility = null;
+		if (nodeQueryVariable.getNodeType() == NodeType.CHANCE || utilityPotentials.size() == 0) {
+			individualProbOrUtility = DiscretePotentialOperations.
+					multiplyAndMarginalize(probPotentials, variablesToKeep, variablesToEliminate);
 		} else {
-			remainingPotentials = auxProbNet.getPotentialsByRole(PotentialRole.UTILITY);
+			individualProbOrUtility = (TablePotential)DiscretePotentialOperations.multiplyAndMaximize(
+					utilityPotentials, queryVariable)[0];
 		}
 		
-		return (TablePotential)remainingPotentials.get(0); // Probability or utility
+		return individualProbOrUtility;
 	}
 
 	private List<TablePotential> convertToTablePotentials(Collection<Potential> potentials) {
