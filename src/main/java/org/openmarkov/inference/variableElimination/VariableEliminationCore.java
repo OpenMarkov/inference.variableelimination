@@ -203,18 +203,15 @@ public class VariableEliminationCore {
 	 * @return A <code>TablePotential</code> whose unique variable is the received variable. 
 	 * @throws UnexpectedInferenceException 
 	 */
-	public TablePotential getProbability(Variable queryVariable) 
-				throws UnexpectedInferenceException {
-		Node nodeQueryVariable = probNet.getNode(queryVariable);
-		if (nodeQueryVariable == null) {
-			throw new UnexpectedInferenceException("Variable '" + queryVariable.getName() + 
-					"' does not exists in the network.");
-		} else if (nodeQueryVariable.getNodeType() != NodeType.CHANCE) {
-			throw new UnexpectedInferenceException("Variable '" + queryVariable.getName() + 
-					"' is not a CHANCE variable");
+	public TablePotential getProbability() 
+				 {
+		List<Variable> variables = probNet.getVariables();
+		Variable queryVariable = null;
+		if (variables.size() == 1) {
+			queryVariable = variables.get(0);
 		}
-		
-		List<TablePotential> variablePotentials = convertToTablePotentials(probNet.getPotentials(queryVariable));
+	
+		List<TablePotential> variablePotentials = convertToTablePotentials(probNet.getPotentials());
     	// Get probability and utility potentials
     	List<TablePotential> probPotentials = new ArrayList<TablePotential>();
     	List<TablePotential> utilityPotentials = new ArrayList<TablePotential>();
