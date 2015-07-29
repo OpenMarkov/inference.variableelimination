@@ -21,7 +21,6 @@ import org.openmarkov.core.exception.DoEditException;
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.NonProjectablePotentialException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
-import org.openmarkov.core.exception.PotentialOperationException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.exception.WrongCriterionException;
 import org.openmarkov.core.inference.MulticriteriaOptions.Type;
@@ -34,7 +33,6 @@ import org.openmarkov.core.model.network.potential.Intervention;
 import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
-import org.openmarkov.core.model.network.potential.operation.PotentialOperations;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
 import org.openmarkov.inference.variableElimination.action.CRemoveBCChanceVariable;
 import org.openmarkov.inference.variableElimination.action.CRemoveBCDecisionVariable;
@@ -88,28 +86,15 @@ public class VariableEliminationCore {
      * @param heuristic. <code>EliminationHeuristic</code>
      * @param variablesToEliminate. <code>ArrayList</code> of <code>ArrayList</code> of <code>Variable</code> 
      * @throws NotEvaluableNetworkException 
+     * @throws UnexpectedInferenceException 
      */
     public VariableEliminationCore(
     		ProbNet probNet,
             EliminationHeuristic heuristic) 
-            		throws NotEvaluableNetworkException {
-    	
-        this.probNet = probNet;
-        
-        this.heuristic = heuristic;
-        
-        pneSupport = probNet.getPNESupport();
-        pneSupport.addUndoableEditListener(heuristic);
+            		throws NotEvaluableNetworkException, UnexpectedInferenceException {
 
-        isBiCriteria = this.probNet.getInferenceOptions().getMultiCriteriaOptions().
-        		getMulticriteriaType() == Type.COST_EFFECTIVENESS;
-
-        if (isBiCriteria) {
-        	lambdaMin = defLambdaMin;
-        	lambdaMax = defLambdaMax;
-        }
-
-        optimalStrategy = new HashMap<Variable, TablePotential>();
+    	initialize(probNet, heuristic);
+		performVariableElimination();
     }
 
 	/**
@@ -119,23 +104,25 @@ public class VariableEliminationCore {
      * @param lambdaMin. <code>double</code>
      * @param lambdaMax. <code>double</code>
      * @throws NotEvaluableNetworkException 
+	 * @throws UnexpectedInferenceException 
      */
     public VariableEliminationCore(
     		ProbNet probNet,
             EliminationHeuristic heuristic,
             double lambdaMin,
             double lambdaMax) 
-            		throws NotEvaluableNetworkException {
+            		throws NotEvaluableNetworkException, UnexpectedInferenceException {
     	
-    	this(probNet, heuristic);
+    	initialize(probNet, heuristic);
         if (isBiCriteria) {
         	this.lambdaMin = lambdaMin;
         	this.lambdaMax = lambdaMax;
         }
+		performVariableElimination();
     }
     	
 	// Methods
-    public void performVariableElimination() 
+    private void performVariableElimination() 
     		throws UnexpectedInferenceException {
 
     	if (!hasBeenEvaluated) {
@@ -191,52 +178,24 @@ public class VariableEliminationCore {
         }
     }
     
-    public Map<? extends Variable, ? extends Potential> getStrategy() {
+    public Map<? extends Variable, ? extends Potential> getStrategy() throws UnexpectedInferenceException {
         return optimalStrategy;
     }
 
-	public Intervention getOptimalStrategy()
+	public Intervention getIntervention()
 			throws IncompatibleEvidenceException, UnexpectedInferenceException {
-
-		performVariableElimination();
 		Intervention[] interventions = lastUtility.interventions;
 		return interventions != null ? interventions[0] : null;
 	}
 
 	public Potential getOptimizedPolicy(Variable decisionVariable)
 			throws IncompatibleEvidenceException, UnexpectedInferenceException {
-
-		performVariableElimination();
 		return (Potential)optimalStrategy.get(decisionVariable);
 	}
 
-	public Potential getExpectedUtilities(Variable decisionVariable)
+	public TablePotential getUtility()
 			throws IncompatibleEvidenceException, UnexpectedInferenceException {
-
-		performVariableElimination();
-		return getIndividualProbabilityOrUtility(decisionVariable);
-	}
-
-	public TablePotential getGlobalUtility()
-			throws IncompatibleEvidenceException, UnexpectedInferenceException {
-
-		performVariableElimination();
 		return lastUtility;
-	}
-
-	public Map<Variable, TablePotential> getProbsAndUtilities()
-			throws IncompatibleEvidenceException, UnexpectedInferenceException {
-
-		performVariableElimination();
-		
-		List<Variable> interestVariables = probNet.getVariables();
-		Map<Variable, TablePotential> individualProbabilities = new HashMap<Variable, TablePotential>();
-
-		for (Variable variable : interestVariables) {
-			individualProbabilities.put(variable,
-					getIndividualProbabilityOrUtility(variable));
-		}
-		return individualProbabilities;
 	}
 
 	/**
@@ -244,13 +203,15 @@ public class VariableEliminationCore {
 	 * @return A <code>TablePotential</code> whose unique variable is the received variable. 
 	 * @throws UnexpectedInferenceException 
 	 */
-	private TablePotential getIndividualProbabilityOrUtility(Variable queryVariable) 
+	public TablePotential getProbability(Variable queryVariable) 
 				throws UnexpectedInferenceException {
-		
 		Node nodeQueryVariable = probNet.getNode(queryVariable);
 		if (nodeQueryVariable == null) {
 			throw new UnexpectedInferenceException("Variable '" + queryVariable.getName() + 
 					"' does not exists in the network.");
+		} else if (nodeQueryVariable.getNodeType() != NodeType.CHANCE) {
+			throw new UnexpectedInferenceException("Variable '" + queryVariable.getName() + 
+					"' is not a CHANCE variable");
 		}
 		
 		List<TablePotential> variablePotentials = convertToTablePotentials(probNet.getPotentials(queryVariable));
@@ -264,59 +225,57 @@ public class VariableEliminationCore {
     	List<Variable> variablesToKeep = new ArrayList<Variable>(1);
     	variablesToKeep.add(queryVariable);
     	
-    	TablePotential individualProbOrUtility = null;
-		if (nodeQueryVariable.getNodeType() == NodeType.CHANCE || utilityPotentials.size() == 0) {
-			individualProbOrUtility = DiscretePotentialOperations.
-					multiplyAndMarginalize(probPotentials, variablesToKeep, variablesToEliminate);
-		} else {
-			individualProbOrUtility = (TablePotential)DiscretePotentialOperations.multiplyAndMaximize(
-					utilityPotentials, queryVariable)[0];
-		}
-		
-		return individualProbOrUtility;
+    	return DiscretePotentialOperations.multiplyAndMarginalize(probPotentials, variablesToKeep,variablesToEliminate);
 	}
 
-	private List<TablePotential> convertToTablePotentials(Collection<Potential> potentials) {
-		List<TablePotential> tablePotentials = new ArrayList<TablePotential>(potentials.size());
-		for (Potential potential : potentials) {
-			tablePotentials.add((TablePotential)potential);
-		}
-		return tablePotentials;
-	}
-
-	public Map<Variable, TablePotential> getProbsAndUtilities(
-			List<Variable> variablesOfInterest)
-					throws IncompatibleEvidenceException, UnexpectedInferenceException {
-		HashMap<Variable, TablePotential> probsAndUtilities = new HashMap<Variable, TablePotential>();
-		
-		for (Variable variable : variablesOfInterest) {
-			probsAndUtilities.put(variable, getIndividualProbabilityOrUtility(variable));
-		}
-		return probsAndUtilities;
-	}
-
-	public TablePotential getJointProbability(List<Variable> variables)
-			throws IncompatibleEvidenceException, UnexpectedInferenceException {
-		if (!hasBeenEvaluated) {
-			performVariableElimination();
-		}
-		
-		// Get the conditional probability potentials
-		List<TablePotential> conditionalProbabilityPotentials = new ArrayList<TablePotential>();
-		for (Potential potential : probNet.getPotentialsByRole(PotentialRole.CONDITIONAL_PROBABILITY)) {
-			conditionalProbabilityPotentials.add((TablePotential)potential);
-		}
-
-		TablePotential joinProbability = null;
-		try {
-			joinProbability = (TablePotential) PotentialOperations.multiplyAndMarginalize(
-					conditionalProbabilityPotentials, new ArrayList<Variable>(variables));
-		} catch (PotentialOperationException e) {
-			throw new UnexpectedInferenceException(e.getMessage());
-		}
-		return joinProbability;
-	}
-
+//	public Map<Variable, TablePotential> getProbabilities(
+//			List<Variable> variablesOfInterest)
+//					throws IncompatibleEvidenceException, UnexpectedInferenceException {
+//		HashMap<Variable, TablePotential> probsAndUtilities = new HashMap<Variable, TablePotential>();
+//		
+//		for (Variable variable : variablesOfInterest) {
+//			probsAndUtilities.put(variable, getProbability(variable));
+//		}
+//		return probsAndUtilities;
+//	}
+//
+//	public TablePotential getJointProbability(List<Variable> variables)
+//			throws IncompatibleEvidenceException, UnexpectedInferenceException {
+//		if (!hasBeenEvaluated) {
+//			performVariableElimination();
+//		}
+//		
+//		// Get the conditional probability potentials
+//		List<TablePotential> conditionalProbabilityPotentials = new ArrayList<TablePotential>();
+//		for (Potential potential : probNet.getPotentialsByRole(PotentialRole.CONDITIONAL_PROBABILITY)) {
+//			conditionalProbabilityPotentials.add((TablePotential)potential);
+//		}
+//
+//		TablePotential joinProbability = null;
+//		try {
+//			joinProbability = (TablePotential) PotentialOperations.multiplyAndMarginalize(
+//					conditionalProbabilityPotentials, new ArrayList<Variable>(variables));
+//		} catch (PotentialOperationException e) {
+//			throw new UnexpectedInferenceException(e.getMessage());
+//		}
+//		return joinProbability;
+//	}
+//
+//	public Map<Variable, TablePotential> getProbabilities()
+//			throws IncompatibleEvidenceException, UnexpectedInferenceException {
+//
+//		performVariableElimination();
+//
+//		List<Variable> interestVariables = probNet.getVariables();
+//		Map<Variable, TablePotential> individualProbabilities = new HashMap<Variable, TablePotential>();
+//
+//		for (Variable variable : interestVariables) {
+//			individualProbabilities.put(variable,
+//					getProbability(variable));
+//		}
+//		return individualProbabilities;
+//	}
+//
 	/**
 	 * When the variable is a decision, adds its policy to <code>optimalStrategy</code>.
 	 * @param edit. <code>CRemoveVariableEdit</code>
@@ -334,9 +293,8 @@ public class VariableEliminationCore {
 	 */
 	private void setLastUtilityAndUpdateWithConstantUtilitiesIfNecessary(
 			CRemoveVariableEdit edit) {
-		
+
 		lastUtility = edit.getLastUtility();
-		
 		Collection<TablePotential> constantPotentials = probNet.getConstantPotentials();
 		if (!isBiCriteria && lastUtility != null && lastUtility.values.length == 1 && constantPotentials != null) {
 			// lastUtility is the sum of the constant utility potentials. 
@@ -366,6 +324,34 @@ public class VariableEliminationCore {
 			throw new NotEvaluableNetworkException(e.getMessage());
 		}
 		optimalStrategy = new HashMap<Variable, TablePotential>();
+	}
+
+	private List<TablePotential> convertToTablePotentials(Collection<Potential> potentials) {
+
+		List<TablePotential> tablePotentials = new ArrayList<TablePotential>(potentials.size());
+		for (Potential potential : potentials) {
+			tablePotentials.add((TablePotential)potential);
+		}
+		return tablePotentials;
+	}
+
+	private void initialize(ProbNet probNet, EliminationHeuristic heuristic) {
+
+		this.probNet = probNet;
+        this.heuristic = heuristic;
+        
+        pneSupport = probNet.getPNESupport();
+        pneSupport.addUndoableEditListener(heuristic);
+
+        isBiCriteria = this.probNet.getInferenceOptions().getMultiCriteriaOptions().
+        		getMulticriteriaType() == Type.COST_EFFECTIVENESS;
+
+        if (isBiCriteria) {
+        	lambdaMin = defLambdaMin;
+        	lambdaMax = defLambdaMax;
+        }
+
+        optimalStrategy = new HashMap<Variable, TablePotential>();
 	}
 
 }
