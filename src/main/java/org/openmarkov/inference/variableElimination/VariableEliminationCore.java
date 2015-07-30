@@ -79,9 +79,8 @@ public class VariableEliminationCore {
     // Constructors
     /**
      * @param probNet is a Markov decision network. <code>ProbNet</code>
-     * @param heuristic. <code>EliminationHeuristic</code>
-     * @param variablesToEliminate. <code>ArrayList</code> of <code>ArrayList</code> of <code>Variable</code> 
-     * @throws UnexpectedInferenceException 
+     * @param heuristic <code>EliminationHeuristic</code>
+     * @throws UnexpectedInferenceException
      */
     public VariableEliminationCore(
     		ProbNet probNet,
@@ -93,11 +92,10 @@ public class VariableEliminationCore {
     }
 
 	/**
-     * @param probNet. <code>ProbNet</code>
-     * @param heuristic. <code>EliminationHeuristic</code>
-     * @param variablesToEliminate. <code>List</code> of . <code>Variable</code>s
-     * @param lambdaMin. <code>double</code>
-     * @param lambdaMax. <code>double</code>
+     * @param probNet <code>ProbNet</code>
+     * @param heuristic <code>EliminationHeuristic</code>
+     * @param lambdaMin <code>double</code>
+     * @param lambdaMax <code>double</code>
 	 * @throws UnexpectedInferenceException 
      */
     public VariableEliminationCore(
@@ -189,17 +187,15 @@ public class VariableEliminationCore {
 	}
 
 	/**
-	 * @param decisionVariable
+	 * @param decisionVariable A decision variables
 	 * @return The policy of <code>decisionVariable</code>. <code>Potential</code>
-	 * @throws IncompatibleEvidenceException
-	 * @throws UnexpectedInferenceException
 	 */
 	public Potential getOptimizedPolicy(Variable decisionVariable) {
 		return (Potential)optimalStrategy.get(decisionVariable);
 	}
 
 	/**
-	 * @return. <code>TablePotential</code>
+	 * @return <code>TablePotential</code>
 	 */
 	public TablePotential getUtility() {
 		return lastUtility;
@@ -208,10 +204,9 @@ public class VariableEliminationCore {
 	/**
 	 * @param queryVariable
 	 * @return A <code>TablePotential</code> whose unique variable is the received variable. 
-	 * @throws UnexpectedInferenceException 
 	 */
 	public TablePotential getProbability() {
-		
+		/*
 		List<Variable> variables = probNet.getVariables();
 		Variable queryVariable = null;
 		if (variables.size() == 1) {
@@ -222,14 +217,24 @@ public class VariableEliminationCore {
     	// Get probability and utility potentials
     	List<TablePotential> probPotentials = new ArrayList<TablePotential>();
     	List<TablePotential> utilityPotentials = new ArrayList<TablePotential>();
-    	DiscretePotentialOperations.classifyProbAndUtilityPotentials(
-    			variablePotentials, probPotentials, utilityPotentials);
+    	DiscretePotentialOperations.classifyProbAndUtilityPotentials(variablePotentials, probPotentials, utilityPotentials);
     	List<Variable> variablesToEliminate = probNet.getVariables();
     	variablesToEliminate.remove(queryVariable);
     	List<Variable> variablesToKeep = new ArrayList<Variable>(1);
     	variablesToKeep.add(queryVariable);
-    	
-    	return DiscretePotentialOperations.multiplyAndMarginalize(probPotentials, variablesToKeep,variablesToEliminate);
+    	    	return DiscretePotentialOperations.multiplyAndMarginalize(probPotentials, variablesToKeep,variablesToEliminate);
+    */
+
+		List<TablePotential> probPotentials = new ArrayList<>();
+
+		for (Potential potential : probNet.getPotentials()) {
+			if (potential.getPotentialRole() == PotentialRole.CONDITIONAL_PROBABILITY ||
+					potential.getPotentialRole() == PotentialRole.JOINT_PROBABILITY) {
+				probPotentials.add((TablePotential) potential);
+			}
+		}
+    	return DiscretePotentialOperations.multiply(probPotentials);
+
 	}
 
 //  TODO Remove when the class is sufficiently stable. 
@@ -283,9 +288,9 @@ public class VariableEliminationCore {
 //
 	/**
 	 * When the variable is a decision, adds its policy to <code>optimalStrategy</code>.
-	 * @param edit. <code>CRemoveVariableEdit</code>
-	 * @param variableToDelete. <code>Variable</code>
-	 * @param nodeType. <code>NodeType</code>
+	 * @param edit <code>CRemoveVariableEdit</code>
+	 * @param variableToDelete <code>Variable</code>
+	 * @param nodeType <code>NodeType</code>
 	 */
 	private void updateStategy(CRemoveVariableEdit edit, Variable variableToDelete, NodeType nodeType) {
         if (nodeType == NodeType.DECISION) { 
