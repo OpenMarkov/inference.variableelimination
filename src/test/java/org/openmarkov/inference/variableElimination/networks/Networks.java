@@ -2,10 +2,8 @@ package org.openmarkov.inference.variableElimination.networks;
 
 import java.util.Arrays;
 
-import org.openmarkov.core.model.network.Node;
-import org.openmarkov.core.model.network.NodeType;
-import org.openmarkov.core.model.network.ProbNet;
-import org.openmarkov.core.model.network.Variable;
+import org.openmarkov.core.inference.MulticriteriaOptions;
+import org.openmarkov.core.model.network.*;
 import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.type.InfluenceDiagramType;
@@ -14,11 +12,23 @@ public class Networks {
 
 	public static ProbNet buildID_CEA_2therapies_java () {
 		ProbNet probNet = new ProbNet(InfluenceDiagramType.getUniqueInstance());
+		// Criteria
+		probNet.getInferenceOptions().getMultiCriteriaOptions().setMulticriteriaType(MulticriteriaOptions.Type.COST_EFFECTIVENESS);
+
+		Criterion costCriterion = new Criterion("cost");
+		costCriterion.setCECriterion(Criterion.CECriterion.Cost);
+		Criterion effectivenessCriterion = new Criterion("effectiveness");
+		effectivenessCriterion.setCECriterion(Criterion.CECriterion.Effectiveness);
+
 		// Variables
 		Variable varDisease = new Variable("Disease", "absent", "present");
 		Variable varTherapy = new Variable("Therapy", "no", "therapy 1", "therapy 2");
+
 		Variable varCost_of_therapy = new Variable("Cost of therapy");
+		varCost_of_therapy.setDecisionCriterion(costCriterion);
+
 		Variable varEffectiveness = new Variable("Effectiveness");
+		varEffectiveness.setDecisionCriterion(effectivenessCriterion);
 
 		// Nodes
 		Node nodeDisease= probNet.addNode(varDisease, NodeType.CHANCE);
@@ -53,10 +63,21 @@ public class Networks {
 
 	public static ProbNet buildID_CEA_minimal_java () {
 		ProbNet probNet = new ProbNet(InfluenceDiagramType.getUniqueInstance());
+		// Criteria
+		probNet.getInferenceOptions().getMultiCriteriaOptions().setMulticriteriaType(MulticriteriaOptions.Type.COST_EFFECTIVENESS);
+
+		Criterion costCriterion = new Criterion("cost");
+		costCriterion.setCECriterion(Criterion.CECriterion.Cost);
+		Criterion effectivenessCriterion = new Criterion("effectiveness");
+		effectivenessCriterion.setCECriterion(Criterion.CECriterion.Effectiveness);
+
 		// Variables
 		Variable varTherapy = new Variable("Therapy", "no", "yes");
 		Variable varEffectiveness = new Variable("Effectiveness");
+		varEffectiveness.setDecisionCriterion(effectivenessCriterion);
+
 		Variable varCost = new Variable("Cost");
+		varCost.setDecisionCriterion(costCriterion);
 
 		// Nodes
 		Node nodeTherapy= probNet.addNode(varTherapy, NodeType.DECISION);
