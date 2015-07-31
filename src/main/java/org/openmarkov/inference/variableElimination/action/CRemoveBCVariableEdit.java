@@ -1,12 +1,9 @@
 package org.openmarkov.inference.variableElimination.action;
 
-import org.openmarkov.core.action.CompoundPNEdit;
 import org.openmarkov.core.exception.NonProjectablePotentialException;
 import org.openmarkov.core.exception.WrongCriterionException;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;
-import org.openmarkov.core.model.network.potential.GTablePotential;
-import org.openmarkov.inference.variableElimination.model.CEP;
 
 /**
  * @author Manuel Arias

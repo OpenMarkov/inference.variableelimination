@@ -1,7 +1,6 @@
 package org.openmarkov.inference.variableElimination.action;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -44,7 +43,6 @@ public class CRemoveBCDecisionVariable extends CRemoveBCVariableEdit implements 
 	}
 
 	// Methods
-	@SuppressWarnings("unchecked")
 	@Override
 	public void generateEdits() {
 		// Gets all the potentials that depends on variableToDelete. 

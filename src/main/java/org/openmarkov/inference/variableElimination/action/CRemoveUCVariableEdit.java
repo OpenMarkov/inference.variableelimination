@@ -12,7 +12,6 @@ import org.openmarkov.core.action.RemoveNodeEdit;
 import org.openmarkov.core.action.RemovePotentialEdit;
 import org.openmarkov.core.action.UsesVariable;
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
-import org.openmarkov.core.exception.NormalizeNullVectorException;
 import org.openmarkov.core.model.network.Node;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;

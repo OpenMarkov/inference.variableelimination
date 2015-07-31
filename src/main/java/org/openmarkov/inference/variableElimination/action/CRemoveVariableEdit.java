@@ -14,6 +14,8 @@ import org.openmarkov.inference.variableElimination.model.CEP;
 public class CRemoveVariableEdit extends CompoundPNEdit {
 
 	// Attributes
+	private static final long serialVersionUID = 5906073732163528970L;
+
 	protected Variable variable;
 
     protected NodeType nodeType;

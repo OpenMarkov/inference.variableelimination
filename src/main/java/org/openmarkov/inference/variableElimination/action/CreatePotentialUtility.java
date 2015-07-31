@@ -94,7 +94,8 @@ public class CreatePotentialUtility {
      * @argCondition <code>fsVariables</code> must be equal to 
      *   <code>effectiveness.getVariables()</code> union 
      *   <code>cost.getVariables()</code>. */
-    public static GTablePotential getCEPotential(
+    @SuppressWarnings("unchecked")
+	public static GTablePotential getCEPotential(
     		TablePotential costPotential, TablePotential effectivenessPotential,
     		double lambdaMin, double lambdaMax) throws CostEffectivenessException {
 

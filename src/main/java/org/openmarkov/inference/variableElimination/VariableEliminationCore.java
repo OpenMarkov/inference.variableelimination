@@ -20,7 +20,6 @@ import org.openmarkov.core.exception.CostEffectivenessException;
 import org.openmarkov.core.exception.DoEditException;
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.NonProjectablePotentialException;
-import org.openmarkov.core.exception.NormalizeNullVectorException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.exception.WrongCriterionException;
@@ -40,7 +39,6 @@ import org.openmarkov.inference.variableElimination.action.CRemoveUCChanceVariab
 import org.openmarkov.inference.variableElimination.action.CRemoveUCDecisionVariableEdit;
 import org.openmarkov.inference.variableElimination.action.CRemoveVariableEdit;
 import org.openmarkov.inference.variableElimination.action.CreatePotentialUtility;
-import org.openmarkov.inference.variableElimination.operation.CEPotentialOperation;
 
 /**
  * Essential variable elimination algorithm for Bayesian networks and influence diagrams.
@@ -49,7 +47,19 @@ import org.openmarkov.inference.variableElimination.operation.CEPotentialOperati
 public class VariableEliminationCore {
 
 	// Attributes
-	private ProbNet probNet;
+	/** Minimum threshold by default. */
+	protected static final double defLambdaMin = 0.0;
+	
+	/** Higher threshold by default. */
+	protected static final double defLambdaMax = Double.POSITIVE_INFINITY;
+	
+	/** Minimum threshold applicable to this case. */
+	protected double lambdaMin;
+	
+	/** Higher threshold applicable to this case. */
+	protected double lambdaMax;
+
+	private ProbNet markovDecisionNetwork;
 	
 	private PNESupport pneSupport;
 	
@@ -67,31 +77,19 @@ public class VariableEliminationCore {
 
 	private EliminationHeuristic heuristic;
 	
-	/** Minimum threshold by default. */
-	protected static final double defLambdaMin = 0.0;
-	
-	/** Higher threshold by default. */
-	protected static final double defLambdaMax = Double.POSITIVE_INFINITY;
-	
-	/** Minimum threshold applicable to this case. */
-	protected double lambdaMin;
-	
-	/** Higher threshold applicable to this case. */
-	protected double lambdaMax;
-	
     // Constructors
     /**
-     * @param probNet is a Markov decision network. <code>ProbNet</code>
+     * @param markovDecisionNetwork. <code>ProbNet</code>
      * @param heuristic. <code>EliminationHeuristic</code>
      * @param variablesToEliminate. <code>ArrayList</code> of <code>ArrayList</code> of <code>Variable</code> 
      * @throws UnexpectedInferenceException 
      */
     public VariableEliminationCore(
-    		ProbNet probNet,
+    		ProbNet markovDecisionNetwork,
             EliminationHeuristic heuristic) 
             		throws UnexpectedInferenceException {
 
-    	initialize(probNet, heuristic);
+    	initialize(markovDecisionNetwork, heuristic);
 		performVariableElimination();
     }
 
@@ -104,13 +102,13 @@ public class VariableEliminationCore {
 	 * @throws UnexpectedInferenceException 
      */
     public VariableEliminationCore(
-    		ProbNet probNet,
+    		ProbNet markovDecisionNetwork,
             EliminationHeuristic heuristic,
             double lambdaMin,
             double lambdaMax) 
             		throws UnexpectedInferenceException {
     	
-    	initialize(probNet, heuristic);
+    	initialize(markovDecisionNetwork, heuristic);
         if (isBiCriteria) {
         	this.lambdaMin = lambdaMin;
         	this.lambdaMax = lambdaMax;
@@ -139,16 +137,16 @@ public class VariableEliminationCore {
     private void eliminateVariable(Variable variableToDelete) 
             		throws UnexpectedInferenceException {
 
-        NodeType nodeType = probNet.getNode(variableToDelete).getNodeType();
+        NodeType nodeType = markovDecisionNetwork.getNode(variableToDelete).getNodeType();
         CRemoveVariableEdit edit = null;
         
         try {
         	if (nodeType == NodeType.CHANCE) { // Remove chance variable
         		if (isBiCriteria && firstDecisionReached) { // Cost-effectiveness chance variable
-        			edit = new CRemoveBCChanceVariable(probNet, variableToDelete);
+        			edit = new CRemoveBCChanceVariable(markovDecisionNetwork, variableToDelete);
         		}
         		else { // Uni-criteria chance variable 
-        			edit = new CRemoveUCChanceVariableEdit(probNet, variableToDelete);
+        			edit = new CRemoveUCChanceVariableEdit(markovDecisionNetwork, variableToDelete);
         		}
         	} else { // Remove decision variable
         		if (isBiCriteria) { // Cost-effectiveness decision variable
@@ -156,10 +154,10 @@ public class VariableEliminationCore {
         				firstDecisionReached = true;
         				createCEDataStructures();
         			}
-        			edit = new CRemoveBCDecisionVariable(probNet, variableToDelete, optimalStrategy);
+        			edit = new CRemoveBCDecisionVariable(markovDecisionNetwork, variableToDelete, optimalStrategy);
         		}
         		else { // Uni-criteria decision variable 
-        			edit = new CRemoveUCDecisionVariableEdit(probNet, variableToDelete);
+        			edit = new CRemoveUCDecisionVariableEdit(markovDecisionNetwork, variableToDelete);
         		}
         	}
 
@@ -206,7 +204,7 @@ public class VariableEliminationCore {
 	 */
 	public TablePotential getUtility() {
 		// Get utility potentials
-		List<TablePotential> potentials = convertToTablePotentials(probNet.getPotentials());
+		List<TablePotential> potentials = convertToTablePotentials(markovDecisionNetwork.getPotentials());
 		List<TablePotential> probPotentials = new ArrayList<TablePotential>();
 		List<TablePotential> utilityPotentials = new ArrayList<TablePotential>();
 		DiscretePotentialOperations.classifyProbAndUtilityPotentials(
@@ -233,7 +231,7 @@ public class VariableEliminationCore {
 	public TablePotential getProbability() {
 		
 		// Get probability potentials
-		List<TablePotential> potentials = convertToTablePotentials(probNet.getPotentials());
+		List<TablePotential> potentials = convertToTablePotentials(markovDecisionNetwork.getPotentials());
 		List<TablePotential> probPotentials = new ArrayList<TablePotential>();
 		List<TablePotential> utilityPotentials = new ArrayList<TablePotential>();
 		DiscretePotentialOperations.classifyProbAndUtilityPotentials(
@@ -248,55 +246,6 @@ public class VariableEliminationCore {
 		return probability;
 	}
 
-//  TODO Remove when the class is sufficiently stable. 
-//	public Map<Variable, TablePotential> getProbabilities(
-//			List<Variable> variablesOfInterest)
-//					throws IncompatibleEvidenceException, UnexpectedInferenceException {
-//		HashMap<Variable, TablePotential> probsAndUtilities = new HashMap<Variable, TablePotential>();
-//		
-//		for (Variable variable : variablesOfInterest) {
-//			probsAndUtilities.put(variable, getProbability(variable));
-//		}
-//		return probsAndUtilities;
-//	}
-//
-//	public TablePotential getJointProbability(List<Variable> variables)
-//			throws IncompatibleEvidenceException, UnexpectedInferenceException {
-//		if (!hasBeenEvaluated) {
-//			performVariableElimination();
-//		}
-//		
-//		// Get the conditional probability potentials
-//		List<TablePotential> conditionalProbabilityPotentials = new ArrayList<TablePotential>();
-//		for (Potential potential : probNet.getPotentialsByRole(PotentialRole.CONDITIONAL_PROBABILITY)) {
-//			conditionalProbabilityPotentials.add((TablePotential)potential);
-//		}
-//
-//		TablePotential joinProbability = null;
-//		try {
-//			joinProbability = (TablePotential) PotentialOperations.multiplyAndMarginalize(
-//					conditionalProbabilityPotentials, new ArrayList<Variable>(variables));
-//		} catch (PotentialOperationException e) {
-//			throw new UnexpectedInferenceException(e.getMessage());
-//		}
-//		return joinProbability;
-//	}
-//
-//	public Map<Variable, TablePotential> getProbabilities()
-//			throws IncompatibleEvidenceException, UnexpectedInferenceException {
-//
-//		performVariableElimination();
-//
-//		List<Variable> interestVariables = probNet.getVariables();
-//		Map<Variable, TablePotential> individualProbabilities = new HashMap<Variable, TablePotential>();
-//
-//		for (Variable variable : interestVariables) {
-//			individualProbabilities.put(variable,
-//					getProbability(variable));
-//		}
-//		return individualProbabilities;
-//	}
-//
 	/**
 	 * When the variable is a decision, adds its policy to <code>optimalStrategy</code>.
 	 * @param edit. <code>CRemoveVariableEdit</code>
@@ -316,7 +265,7 @@ public class VariableEliminationCore {
 			CRemoveVariableEdit edit) {
 
 		lastUtility = edit.getLastUtility();
-		Collection<TablePotential> constantPotentials = probNet.getConstantPotentials();
+		Collection<TablePotential> constantPotentials = markovDecisionNetwork.getConstantPotentials();
 		if (!isBiCriteria && lastUtility != null && lastUtility.values.length == 1 && constantPotentials != null) {
 			// lastUtility is the sum of the constant utility potentials. 
 			// Instead of calling the method to sum potentials, in this particular case we can do faster in the following way:
@@ -339,16 +288,13 @@ public class VariableEliminationCore {
 	 */
 	private void createCEDataStructures() throws NotEvaluableNetworkException {
 		
-		// Prepare network. It needs two utilities: cost and effectiveness. Otherwise the network is not evaluable.
-		probNet = CEPotentialOperation.getCostEffectivenessNetwork(probNet);
-			
-		// Now the probNet (attribute) is the influence diagram.
+		// Creates one utility that is a GTablePotential with a CEP potential 
+		// and removes the Cost and Effectiveness utilities.
 		try {
-			probNet = CreatePotentialUtility.getInitializedID(probNet,lambdaMin, lambdaMax);
+			markovDecisionNetwork = CreatePotentialUtility.getInitializedID(markovDecisionNetwork,lambdaMin, lambdaMax);
 		} catch (CostEffectivenessException e) {
 			throw new NotEvaluableNetworkException(e.getMessage());
 		}
-		optimalStrategy = new HashMap<Variable, TablePotential>();
 	}
 
 	/**
@@ -366,18 +312,18 @@ public class VariableEliminationCore {
 
 	/**
 	 * Common code of the two constructors.
-	 * @param probNet
+	 * @param markovDecisionNetwork
 	 * @param heuristic
 	 */
-	private void initialize(ProbNet probNet, EliminationHeuristic heuristic) {
+	private void initialize(ProbNet markovDecisionNetwork, EliminationHeuristic heuristic) {
 
-		this.probNet = probNet;
+		this.markovDecisionNetwork = markovDecisionNetwork;
         this.heuristic = heuristic;
         
-        pneSupport = probNet.getPNESupport();
+        pneSupport = markovDecisionNetwork.getPNESupport();
         pneSupport.addUndoableEditListener(heuristic);
 
-        isBiCriteria = this.probNet.getInferenceOptions().getMultiCriteriaOptions().
+        isBiCriteria = this.markovDecisionNetwork.getInferenceOptions().getMultiCriteriaOptions().
         		getMulticriteriaType() == Type.COST_EFFECTIVENESS;
 
         if (isBiCriteria) {

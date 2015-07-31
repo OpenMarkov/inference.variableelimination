@@ -135,6 +135,7 @@ public class CEPotentialOperation {
 	 *         <code>TablePotential</code> not contained in the
 	 *         <code>GTablePotential</code> at the end.
 	 */
+	@SuppressWarnings("unchecked")
 	public static GTablePotential multiply(GTablePotential gPotential, TablePotential potential) {
 		
 		// Create returning potential
@@ -185,6 +186,7 @@ public class CEPotentialOperation {
 	 * @param probabilityPotential
 	 * @return
 	 */
+	@SuppressWarnings("unchecked")
 	public static GTablePotential divide(GTablePotential utilityPotential, TablePotential probabilityPotential) {
 		// variables to create the divided potential
 		List<Variable> utilityVariables = utilityPotential.getVariables();
@@ -243,6 +245,7 @@ public class CEPotentialOperation {
 	 *         <code>GTablePotential</code> at the end.
 	 * @throws CostEffectivenessException 
 	 */
+	@SuppressWarnings("unchecked")
 	public static GTablePotential multiplyAndMarginalize(GTablePotential utilityPotential,
 			TablePotential probabilityPotential, 
 			Variable variableToRemove) 
@@ -404,7 +407,8 @@ public class CEPotentialOperation {
      * @argCondition <code>fsVariables</code> must be equal to 
      *   <code>effectiveness.getVariables()</code> union 
      *   <code>cost.getVariables()</code>. */
-    public static GTablePotential getCEPotential(TablePotential costPotential, TablePotential effectivenessPotential,
+    @SuppressWarnings("unchecked")
+	public static GTablePotential getCEPotential(TablePotential costPotential, TablePotential effectivenessPotential,
     		double lambdaMin, double lambdaMax) 
     				throws CostEffectivenessException {
     	
@@ -519,6 +523,7 @@ public class CEPotentialOperation {
 	 * @throws CostEffectivenessException 
 	 * @throws NotEnoughMemoryException 
 	 */
+	@SuppressWarnings("unchecked")
 	public static GTablePotential marginalize(GTablePotential cepsPotential, Variable variableToDelete, double[] chanceVariableDistribution) 
 			throws PotentialOperationException, CostEffectivenessException {
 		// create returning potential
@@ -676,6 +681,7 @@ public class CEPotentialOperation {
 	 * @argCondition <code>decision</code> belongs to <code>potential</code>
 	 *               variables.
 	 */
+	@SuppressWarnings("unchecked")
 	public static GTablePotential ceMaximize(GTablePotential potential, Variable decision)
 			throws PotentialOperationException {
 		// Generate result potential
