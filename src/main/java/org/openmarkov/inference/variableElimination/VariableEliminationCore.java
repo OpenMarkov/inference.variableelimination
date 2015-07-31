@@ -334,7 +334,4 @@ public class VariableEliminationCore {
         optimalStrategy = new HashMap<Variable, TablePotential>();
 	}
 
-	private List<TablePotential> getAllPotentials(ProbNet probNet) {
-		
-	}
 }
