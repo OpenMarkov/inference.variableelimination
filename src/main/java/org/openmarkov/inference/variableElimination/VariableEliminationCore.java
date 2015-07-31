@@ -20,6 +20,7 @@ import org.openmarkov.core.exception.CostEffectivenessException;
 import org.openmarkov.core.exception.DoEditException;
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.NonProjectablePotentialException;
+import org.openmarkov.core.exception.NormalizeNullVectorException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.exception.WrongCriterionException;
@@ -204,7 +205,24 @@ public class VariableEliminationCore {
 	 * @return. <code>TablePotential</code>
 	 */
 	public TablePotential getUtility() {
-		return lastUtility;
+		// Get utility potentials
+		List<TablePotential> potentials = convertToTablePotentials(probNet.getPotentials());
+		List<TablePotential> probPotentials = new ArrayList<TablePotential>();
+		List<TablePotential> utilityPotentials = new ArrayList<TablePotential>();
+		DiscretePotentialOperations.classifyProbAndUtilityPotentials(
+				potentials, probPotentials, utilityPotentials);
+		
+		TablePotential utility = null;
+		if (utilityPotentials.size() == 0) {
+			utility = lastUtility; // Last not null utility potential
+		} else {
+			if (isBiCriteria) {
+				utility = utilityPotentials.get(0); // There is always only one.
+			} else {
+				utility = DiscretePotentialOperations.sum(utilityPotentials);
+			}
+		}
+		return utility;
 	}
 
 	/**
@@ -212,37 +230,20 @@ public class VariableEliminationCore {
 	 * @return A <code>TablePotential</code> whose unique variable is the received variable. 
 	 * @throws UnexpectedInferenceException 
 	 */
-	public TablePotential getProbability() throws UnexpectedInferenceException {
+	public TablePotential getProbability() {
 		
-		List<Variable> variables = probNet.getVariables();
-		int numVariables = variables.size();
-		Variable queryVariable = null;
+		// Get probability potentials
+		List<TablePotential> potentials = convertToTablePotentials(probNet.getPotentials());
+		List<TablePotential> probPotentials = new ArrayList<TablePotential>();
+		List<TablePotential> utilityPotentials = new ArrayList<TablePotential>();
+		DiscretePotentialOperations.classifyProbAndUtilityPotentials(
+				potentials, probPotentials, utilityPotentials);
+		
 		TablePotential probability = null;
-		switch (numVariables) {
-		case 0: {
-			probability = lastProbability;
-			break;
-		}
-		case 1: {
-			queryVariable = variables.get(0);
-
-			List<TablePotential> variablePotentials = convertToTablePotentials(probNet.getPotentials());
-			// Get probability and utility potentials
-			List<TablePotential> probPotentials = new ArrayList<TablePotential>();
-			List<TablePotential> utilityPotentials = new ArrayList<TablePotential>();
-			DiscretePotentialOperations.classifyProbAndUtilityPotentials(
-					variablePotentials, probPotentials, utilityPotentials);
-			List<Variable> variablesToEliminate = probNet.getVariables();
-			variablesToEliminate.remove(queryVariable);
-			List<Variable> variablesToKeep = new ArrayList<Variable>(1);
-			variablesToKeep.add(queryVariable);
-
-			probability = DiscretePotentialOperations.multiplyAndMarginalize(probPotentials, variablesToKeep,variablesToEliminate);
-			break;
-		}
-		default: {
-			throw new UnexpectedInferenceException("Variables must be eliminated first.");
-		}
+		if (probPotentials.size() == 0) {
+			probability = lastProbability; // Last not null probability potential
+		} else {
+			probability = DiscretePotentialOperations.multiply(probPotentials);
 		}
 		return probability;
 	}
@@ -326,7 +327,8 @@ public class VariableEliminationCore {
 				}
 			}
 		}
-		if (edit.getLastProbability() != null) {
+		TablePotential possibleLastProbability = edit.getLastProbability(); 
+		if (possibleLastProbability != null && possibleLastProbability.values.length > 1) {
 			lastProbability = edit.getLastProbability();
 		}
 	}
