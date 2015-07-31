@@ -204,7 +204,7 @@ public class VariableEliminationCore {
 	 */
 	public TablePotential getUtility() {
 		// Get utility potentials
-		List<TablePotential> potentials = convertToTablePotentials(markovDecisionNetwork.getPotentials());
+		List<TablePotential> potentials = convertToTablePotentials(markovDecisionNetwork.getAllPotentials());
 		List<TablePotential> probPotentials = new ArrayList<TablePotential>();
 		List<TablePotential> utilityPotentials = new ArrayList<TablePotential>();
 		DiscretePotentialOperations.classifyProbAndUtilityPotentials(
@@ -231,7 +231,7 @@ public class VariableEliminationCore {
 	public TablePotential getProbability() {
 		
 		// Get probability potentials
-		List<TablePotential> potentials = convertToTablePotentials(markovDecisionNetwork.getPotentials());
+		List<TablePotential> potentials = convertToTablePotentials(markovDecisionNetwork.getAllPotentials());
 		List<TablePotential> probPotentials = new ArrayList<TablePotential>();
 		List<TablePotential> utilityPotentials = new ArrayList<TablePotential>();
 		DiscretePotentialOperations.classifyProbAndUtilityPotentials(
@@ -334,4 +334,7 @@ public class VariableEliminationCore {
         optimalStrategy = new HashMap<Variable, TablePotential>();
 	}
 
+	private List<TablePotential> getAllPotentials(ProbNet probNet) {
+		
+	}
 }
