@@ -78,6 +78,13 @@
 			<artifactId>junit</artifactId>
 			<version>4.10</version>
 		</dependency>
+		<dependency>
+			<groupId>org.openmarkov.inference.heuristic</groupId>
+			<artifactId>
+				org.openmarkov.inference.heuristic.simpleElimination
+			</artifactId>
+			<version>0.1.6-SNAPSHOT</version>
+		</dependency>
 	</dependencies>
 
 	<repositories>
