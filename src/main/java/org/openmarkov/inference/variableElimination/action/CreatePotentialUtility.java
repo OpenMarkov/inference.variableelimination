@@ -43,7 +43,7 @@ public class CreatePotentialUtility {
 		// Gets cost and effectiveness potentials of id
 		TablePotential costPotential = getCostPotential(influenceDiagram);
 		TablePotential effectivenessPotential = getEffectivenessPotential(influenceDiagram);
-		GTablePotential utilityPotential = getCEPotential(	costPotential, effectivenessPotential, lambdaMin, lambdaMax);
+		GTablePotential utilityPotential = createCEPotential(costPotential, effectivenessPotential, lambdaMin, lambdaMax);
 		utilityPotential.setPotentialRole(PotentialRole.UTILITY);
 
 		// Remove cost and effectiveness potentials and adds the GTablePotential
@@ -95,9 +95,9 @@ public class CreatePotentialUtility {
      *   <code>effectiveness.getVariables()</code> union 
      *   <code>cost.getVariables()</code>. */
     @SuppressWarnings("unchecked")
-	public static GTablePotential getCEPotential(
-    		TablePotential costPotential, TablePotential effectivenessPotential,
-    		double lambdaMin, double lambdaMax) throws CostEffectivenessException {
+	public static GTablePotential createCEPotential(
+			TablePotential costPotential, TablePotential effectivenessPotential,
+			double lambdaMin, double lambdaMax) throws CostEffectivenessException {
 
     	// Gets the union of the variables of cost and effectiveness potential
     	ArrayList<Variable> variables = 
@@ -149,7 +149,8 @@ public class CreatePotentialUtility {
    	        for (int j = 0; j < positions.length; j++) {
    	            positions[j] += accumulatedOffsets[j][increasedVariable];
    	        }   			
-   		}	
+   		}
+		gPotential.setPotentialRole(PotentialRole.UTILITY);
    		return gPotential;
     }
 
@@ -159,6 +160,7 @@ public class CreatePotentialUtility {
 	 * @throws CostEffectivenessException   */
 	private static TablePotential getCostPotential(ProbNet influenceDiagram) 
 			throws CostEffectivenessException {
+
 		List<Variable> variables = influenceDiagram.getVariables();
 		ArrayList<TablePotential> costPotentials = new ArrayList<TablePotential>();
 		for (Variable variable : variables) {
