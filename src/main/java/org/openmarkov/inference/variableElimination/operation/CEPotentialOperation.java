@@ -27,8 +27,6 @@ import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOp
 import org.openmarkov.core.model.network.potential.treeadd.TreeADDBranch;
 import org.openmarkov.inference.variableElimination.model.CEP;
 
-import cern.colt.Arrays;
-
 public class CEPotentialOperation {
 
 	private final static int COST = 0;
@@ -389,8 +387,7 @@ public class CEPotentialOperation {
 			try {
 				influenceDiagram.addLink(parent.getVariable(), ceVariable, true);
 			} catch (NodeNotFoundException e) {
-				System.err.println(e.getMessage());
-				System.err.println(Arrays.toString(e.getStackTrace()));
+				throw new NotEvaluableNetworkException(e.getMessage());
 			}
 		}
 		return influenceDiagram;

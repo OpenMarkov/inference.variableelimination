@@ -20,7 +20,6 @@ import org.openmarkov.core.exception.CostEffectivenessException;
 import org.openmarkov.core.exception.DoEditException;
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.NonProjectablePotentialException;
-import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.exception.WrongCriterionException;
 import org.openmarkov.core.inference.MulticriteriaOptions.Type;
@@ -91,6 +90,7 @@ public class VariableEliminationCore {
     }
 
 	/**
+	 * This constructor must be used only in bi-criteria analysis.
      * @param markovDecisionNetwork <code>ProbNet</code>
      * @param heuristic <code>EliminationHeuristic</code>
      * @param lambdaMin <code>double</code>
@@ -101,16 +101,13 @@ public class VariableEliminationCore {
     		ProbNet markovDecisionNetwork,
             EliminationHeuristic heuristic,
             double lambdaMin,
-            double lambdaMax) 
-            		throws UnexpectedInferenceException {
+            double lambdaMax)
+            	throws UnexpectedInferenceException {
     	
     	initialize(markovDecisionNetwork, heuristic);
         if (isBiCriteria) {
         	this.lambdaMin = lambdaMin;
         	this.lambdaMax = lambdaMax;
-        } else {
-        	throw new UnexpectedInferenceException(
-        			"The values lambdaMin and lambdaMax have no sense in uni-criteria analysis.");
         }
 		performVariableElimination();
     }
@@ -128,73 +125,80 @@ public class VariableEliminationCore {
     /**
      * @param variableToDelete
      * @throws UnexpectedInferenceException 
-     * @throws NotEvaluableNetworkException 
      */
     private void eliminateVariable(Variable variableToDelete) 
             		throws UnexpectedInferenceException {
 
-        NodeType nodeType = markovDecisionNetwork.getNode(variableToDelete).getNodeType();
-        CRemoveVariableEdit edit = null;
-        
-        try {
-        	if (nodeType == NodeType.CHANCE) { // Remove chance variable
-        		if (isBiCriteria && firstDecisionReached) { // Cost-effectiveness chance variable
-        			edit = new CRemoveBCChanceVariable(markovDecisionNetwork, variableToDelete);
-        		}
-        		else { // Uni-criteria chance variable 
-        			edit = new CRemoveUCChanceVariableEdit(markovDecisionNetwork, variableToDelete);
-        		}
-        	} else { // Remove decision variable
-        		if (isBiCriteria) { // Cost-effectiveness decision variable
-        			if (!firstDecisionReached) { // Convert to Cost-effectiveness network
-        				firstDecisionReached = true;
+    	NodeType nodeType = markovDecisionNetwork.getNode(variableToDelete).getNodeType();
+    	CRemoveVariableEdit edit = null;
 
-						// TODO - Codigo añadido
-						// Join all the utility potentials into a GTablePotential of CEPs
-						ArrayList<TablePotential> costPotentials = new ArrayList<TablePotential>();
-						ArrayList<TablePotential> effectivenessPotentials = new ArrayList<TablePotential>();
+    	if (nodeType == NodeType.CHANCE) { // Remove chance variable
+    		if (isBiCriteria && firstDecisionReached) { // Cost-effectiveness chance variable
+    			edit = new CRemoveBCChanceVariable(markovDecisionNetwork, variableToDelete);
+    		}
+    		else { // Uni-criteria chance variable. If no decision has been eliminated yet, the elimination of a 
+    			// chance variable in the unicriterion case and in the cost-effectiveness case is identical  
+    			edit = new CRemoveUCChanceVariableEdit(markovDecisionNetwork, variableToDelete);
+    		}
+    	} else { // Remove decision variable
+    		if (isBiCriteria) { // Cost-effectiveness decision variable
+    			if (!firstDecisionReached) { // Convert to Cost-effectiveness network
+    				firstDecisionReached = true;
+    				joinUtilityPotentials();
+    			}
+    			edit = new CRemoveBCDecisionVariable(markovDecisionNetwork, variableToDelete, optimalStrategy);
+    		}
+    		else { // Uni-criterion case
+    			edit = new CRemoveUCDecisionVariableEdit(markovDecisionNetwork, variableToDelete);
+    		}
+    	}
 
-						for(Potential potential : markovDecisionNetwork.getPotentialsByRole(PotentialRole.UTILITY)){
-							markovDecisionNetwork.removePotential(potential);
-							if(potential.getUtilityVariable().getDecisionCriterion().getCECriterion().equals(
-									Criterion.CECriterion.Cost)){
-								costPotentials.add(potential.getCPT());
-							} else {
-								effectivenessPotentials.add(potential.getCPT());
-							}
-						}
-
-						TablePotential costPotential = DiscretePotentialOperations.sum(costPotentials);
-						TablePotential effectivenessPotential = DiscretePotentialOperations.sum(effectivenessPotentials);
-
-						try {
-							GTablePotential utilityPotential = CreatePotentialUtility.createCEPotential(
-									costPotential, effectivenessPotential, lambdaMin, lambdaMax);
-							markovDecisionNetwork.addPotential(utilityPotential);
-						} catch (CostEffectivenessException e) {
-							e.printStackTrace();
-						}
-						// BORRADO: createCEDataStructures();
-						// TODO - Fin codigo añadido
-        			}
-        			edit = new CRemoveBCDecisionVariable(markovDecisionNetwork, variableToDelete, optimalStrategy);
-        		}
-        		else { // Uni-criterion case
-        			edit = new CRemoveUCDecisionVariableEdit(markovDecisionNetwork, variableToDelete);
-        		}
-        	}
-
-        	pneSupport.doEdit(edit);
-        	updateStategy(edit, variableToDelete, nodeType);
-        	setLastUtilityAndUpdateWithConstantUtilitiesIfNecessary(edit);
-
-        } catch (DoEditException | NonProjectablePotentialException | 
-        		WrongCriterionException e) {
-        	throw new UnexpectedInferenceException(e.getMessage());  
-        }
+    	try {
+    		pneSupport.doEdit(edit);
+    	} catch (DoEditException | NonProjectablePotentialException
+    			| WrongCriterionException e) {
+    		throw new UnexpectedInferenceException(e.getMessage());
+    	}
+        if (nodeType == NodeType.DECISION) { 
+    		optimalStrategy.put(variableToDelete, edit.getPolicy());
+        }        	
+    	setLastUtilityAndUpdateWithConstantUtilitiesIfNecessary(edit);
     }
     
+
     /**
+     * Collects all the utility potentials, removes them from the network, and joins them
+     * into a GTablePotential of CEPs, which is added to the network and returned.
+     * @return a <code>GTablePotential</code> of <code>CEPs</code> */
+    private void joinUtilityPotentials() throws UnexpectedInferenceException {
+    	// Join all the utility potentials into a GTablePotential of CEPs
+    	ArrayList<TablePotential> costPotentials = new ArrayList<TablePotential>();
+    	ArrayList<TablePotential> effectivenessPotentials = new ArrayList<TablePotential>();
+
+    	for(Potential potential : markovDecisionNetwork.getPotentialsByRole(PotentialRole.UTILITY)){
+    		markovDecisionNetwork.removePotential(potential);
+    		if(potential.getUtilityVariable().getDecisionCriterion().getCECriterion().equals(
+    				Criterion.CECriterion.Cost)) {
+    			costPotentials.add((TablePotential) potential);
+    		} else {
+    			effectivenessPotentials.add((TablePotential)potential);
+    		}
+    	}
+
+    	TablePotential costPotential = DiscretePotentialOperations.sum(costPotentials);
+    	TablePotential effectivenessPotential = DiscretePotentialOperations.sum(effectivenessPotentials);
+
+    	GTablePotential utilityPotential = null;
+    	try {
+    		utilityPotential = CreatePotentialUtility.createCEPotential(
+    				costPotential, effectivenessPotential, lambdaMin, lambdaMax);
+    		markovDecisionNetwork.addPotential(utilityPotential);
+    	} catch (CostEffectivenessException e) {
+    		throw new UnexpectedInferenceException(e.getMessage());  
+    	}
+    }
+
+	/**
      * @return <code>Map</code> with key = <code>Variable</code> and value = <code>Potential</code>
      * @throws UnexpectedInferenceException
      */
@@ -227,14 +231,13 @@ public class VariableEliminationCore {
 	 */
 	public TablePotential getUtility() {
 		// Get utility potentials
-		List<TablePotential> potentials = convertToTablePotentials(markovDecisionNetwork.getAllPotentials());
+		List<Potential> potentials = markovDecisionNetwork.getAllPotentials();
 		List<TablePotential> probPotentials = new ArrayList<TablePotential>();
 		List<TablePotential> utilityPotentials = new ArrayList<TablePotential>();
-		DiscretePotentialOperations.classifyProbAndUtilityPotentials(
-				potentials, probPotentials, utilityPotentials);
+		DiscretePotentialOperations.classifyProbAndUtilityPotentials(potentials, probPotentials, utilityPotentials);
 		
 		TablePotential utility = null;
-		if (utilityPotentials.size() == 0) {
+		if (utilityPotentials.isEmpty()) {
 			utility = lastUtility; // Last not null utility potential
 		} else {
 			if (isBiCriteria) {
@@ -253,31 +256,18 @@ public class VariableEliminationCore {
 	public TablePotential getProbability() {
 		
 		// Get probability potentials
-		List<TablePotential> potentials = convertToTablePotentials(markovDecisionNetwork.getAllPotentials());
+		List<Potential> potentials = markovDecisionNetwork.getAllPotentials();
 		List<TablePotential> probPotentials = new ArrayList<TablePotential>();
 		List<TablePotential> utilityPotentials = new ArrayList<TablePotential>();
-		DiscretePotentialOperations.classifyProbAndUtilityPotentials(
-				potentials, probPotentials, utilityPotentials);
+		DiscretePotentialOperations.classifyProbAndUtilityPotentials(potentials, probPotentials, utilityPotentials);
 		
 		TablePotential probability = null;
-		if (probPotentials.size() == 0) {
+		if (probPotentials.isEmpty()) {
 			probability = lastProbability; // Last not null probability potential
 		} else {
 			probability = DiscretePotentialOperations.multiply(probPotentials);
 		}
 		return probability;
-	}
-
-	/**
-	 * When the variable is a decision, adds its policy to <code>optimalStrategy</code>.
-	 * @param edit <code>CRemoveVariableEdit</code>
-	 * @param variableToDelete <code>Variable</code>
-	 * @param nodeType <code>NodeType</code>
-	 */
-	private void updateStategy(CRemoveVariableEdit edit, Variable variableToDelete, NodeType nodeType) {
-        if (nodeType == NodeType.DECISION) { 
-    		optimalStrategy.put(variableToDelete, edit.getPolicy());
-        }        	
 	}
 
 	/**
@@ -305,37 +295,6 @@ public class VariableEliminationCore {
 	}
 
 	/**
-	 * Initializes the cost-effectiveness node.
-	 * @throws NotEvaluableNetworkException
-	 */
-	private void createCEDataStructures() throws NotEvaluableNetworkException {
-		
-		// Creates one utility that is a GTablePotential with a CEP potential 
-		// and removes the Cost and Effectiveness utilities.
-		try {
-
-
-			// TODO - Eliminar la creación de la red
-			markovDecisionNetwork = CreatePotentialUtility.getInitializedID(markovDecisionNetwork,lambdaMin, lambdaMax);
-		} catch (CostEffectivenessException e) {
-			throw new NotEvaluableNetworkException(e.getMessage());
-		}
-	}
-
-	/**
-	 * @param potentials <code>Collection</code> of <code>Potential</code>s
-	 * @return <code>List</code> of <code>TablePotential</code>s
-	 */
-	private List<TablePotential> convertToTablePotentials(Collection<Potential> potentials) {
-
-		List<TablePotential> tablePotentials = new ArrayList<TablePotential>(potentials.size());
-		for (Potential potential : potentials) {
-			tablePotentials.add((TablePotential)potential);
-		}
-		return tablePotentials;
-	}
-
-	/**
 	 * Common code of the two constructors.
 	 * @param markovDecisionNetwork
 	 * @param heuristic
@@ -354,9 +313,8 @@ public class VariableEliminationCore {
         if (isBiCriteria) {
         	lambdaMin = defLambdaMin;
         	lambdaMax = defLambdaMax;
-        } else {
-			optimalStrategy = new HashMap<Variable, TablePotential>();
 		}
+		optimalStrategy = new HashMap<Variable, TablePotential>();
 	}
 
 }

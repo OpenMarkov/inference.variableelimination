@@ -27,7 +27,7 @@ public class CRemoveBCDecisionVariable extends CRemoveBCVariableEdit implements 
 	// Attributes
 	private Map<Variable, TablePotential> optimalStrategy;
 
-	private GTablePotential cePotential = null;
+	private GTablePotential cePotential;
 
 	// Constructor
 	/**
@@ -36,7 +36,8 @@ public class CRemoveBCDecisionVariable extends CRemoveBCVariableEdit implements 
 	 * @param optimalStrategy. <code>Map key = Variable, value = GTablePotential of CEPartition</code> 
 	 */
 	public CRemoveBCDecisionVariable(
-			ProbNet probNet, Variable decisionVariable, 
+			ProbNet probNet, 
+			Variable decisionVariable, 
 			Map<Variable, TablePotential> optimalStrategy) {
 		super(probNet, decisionVariable);
 		this.optimalStrategy = optimalStrategy;

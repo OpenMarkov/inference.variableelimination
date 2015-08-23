@@ -96,8 +96,11 @@ public class CreatePotentialUtility {
      *   <code>cost.getVariables()</code>. */
     @SuppressWarnings("unchecked")
 	public static GTablePotential createCEPotential(
-			TablePotential costPotential, TablePotential effectivenessPotential,
-			double lambdaMin, double lambdaMax) throws CostEffectivenessException {
+			TablePotential costPotential, 
+			TablePotential effectivenessPotential,
+			double lambdaMin, 
+			double lambdaMax) 
+					throws CostEffectivenessException {
 
     	// Gets the union of the variables of cost and effectiveness potential
     	ArrayList<Variable> variables = 
