@@ -22,7 +22,8 @@ import org.openmarkov.inference.variableElimination.model.CEP;
 import org.openmarkov.inference.variableElimination.operation.CEPotentialOperation;
 
 @SuppressWarnings("serial")
-public class CRemoveBCDecisionVariable extends CRemoveBCVariableEdit implements PNEdit, UsesVariable  {
+public class CRemoveBCDecisionVariable extends CRemoveBCVariableEdit 
+		implements PNEdit, UsesVariable  {
 
 	// Attributes
 	private Map<Variable, TablePotential> optimalStrategy;
@@ -98,6 +99,10 @@ public class CRemoveBCDecisionVariable extends CRemoveBCVariableEdit implements 
 		}
 		cePotential.setPotentialRole(PotentialRole.UTILITY);
 		cePotential.setUtilityVariable(utilityVariable);
+		lastCEPPotential = cePotential;
+		if (cePotential != null) {
+			lastUtilityPotential = cePotential;
+		}
 
 		// adds the new potentials to the network
 		optimalStrategy.put(variable, cePotential);
@@ -107,7 +112,6 @@ public class CRemoveBCDecisionVariable extends CRemoveBCVariableEdit implements 
 			}
 			this.addEdit(new AddPotentialEdit(probNet, cePotential));
 		} else { // the end
-			lastCEPPotential = cePotential;
 			globalCEP = (CEP)cePotential.elementTable.get(0);
 		}
 	}

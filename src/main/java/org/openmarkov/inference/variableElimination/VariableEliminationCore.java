@@ -159,7 +159,7 @@ public class VariableEliminationCore {
     			| WrongCriterionException e) {
     		throw new UnexpectedInferenceException(e.getMessage());
     	}
-        if (nodeType == NodeType.DECISION) { 
+        if (nodeType == NodeType.DECISION && !isBiCriteria) { 
     		optimalStrategy.put(variableToDelete, edit.getPolicy());
         }        	
     	setLastUtilityAndUpdateWithConstantUtilitiesIfNecessary(edit);
@@ -288,6 +288,7 @@ public class VariableEliminationCore {
 				}
 			}
 		}
+		
 		TablePotential possibleLastProbability = edit.getLastProbability(); 
 		if (possibleLastProbability != null && possibleLastProbability.values.length > 1) {
 			lastProbability = edit.getLastProbability();

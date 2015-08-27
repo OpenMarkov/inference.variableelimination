@@ -33,14 +33,5 @@
 		</attributes>
 	</classpathentry>
 	<classpathentry kind="src" path="/org.openmarkov.core"/>
-	<classpathentry kind="lib" path="/home/manuel/.m2/repository/org/openmarkov/org.openmarkov.core/0.1.6-SNAPSHOT/org.openmarkov.core-0.1.6-SNAPSHOT.jar">
-		<attributes>
-			<attribute name="maven.pomderived" value="true"/>
-			<attribute name="maven.groupId" value="org.openmarkov"/>
-			<attribute name="maven.artifactId" value="org.openmarkov.core"/>
-			<attribute name="maven.version" value="0.1.6-SNAPSHOT"/>
-			<attribute name="maven.scope" value="compile"/>
-		</attributes>
-	</classpathentry>
 	<classpathentry kind="output" path="target/classes"/>
 </classpath>
