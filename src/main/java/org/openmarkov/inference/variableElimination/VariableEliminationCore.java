@@ -140,6 +140,7 @@ public class VariableEliminationCore {
     			// chance variable in the unicriterion case and in the cost-effectiveness case is identical  
     			edit = new CRemoveUCChanceVariableEdit(markovDecisionNetwork, variableToDelete);
     		}
+    		lastProbability = edit.getLastProbability();
     	} else { // Remove decision variable
     		if (isBiCriteria) { // Cost-effectiveness decision variable
     			if (!firstDecisionReached) { // Convert to Cost-effectiveness network
@@ -151,6 +152,7 @@ public class VariableEliminationCore {
     		else { // Uni-criterion case
     			edit = new CRemoveUCDecisionVariableEdit(markovDecisionNetwork, variableToDelete);
     		}
+    		lastUtility = edit.getLastUtility();
     	}
 
     	try {
@@ -159,10 +161,10 @@ public class VariableEliminationCore {
     			| WrongCriterionException e) {
     		throw new UnexpectedInferenceException(e.getMessage());
     	}
-        if (nodeType == NodeType.DECISION && !isBiCriteria) { 
+        if (nodeType == NodeType.DECISION) { 
     		optimalStrategy.put(variableToDelete, edit.getPolicy());
         }        	
-    	setLastUtilityAndUpdateWithConstantUtilitiesIfNecessary(edit);
+    	updateLastProbabilityAndUtility(edit, nodeType);
     }
     
 
@@ -270,17 +272,17 @@ public class VariableEliminationCore {
 		return probability;
 	}
 
-	/**
-	 * @param edit <code>CRemoveVariableEdit</code>
-	 */
-	private void setLastUtilityAndUpdateWithConstantUtilitiesIfNecessary(
-			CRemoveVariableEdit edit) {
+	private void updateLastProbabilityAndUtility(
+			CRemoveVariableEdit edit, 
+			NodeType nodeType) {
 
 		lastUtility = edit.getLastUtility();
+		
 		Collection<TablePotential> constantPotentials = markovDecisionNetwork.getConstantPotentials();
 		if (!isBiCriteria && lastUtility != null && lastUtility.values.length == 1 && constantPotentials != null) {
 			// lastUtility is the sum of the constant utility potentials. 
-			// Instead of calling the method to sum potentials, in this particular case we can do faster in the following way:
+			// Instead of calling the method to sum potentials, 
+			// in this particular case we can do faster in the following way:
 			lastUtility = new TablePotential(null, PotentialRole.UTILITY); 
 			for (TablePotential constantPotential : constantPotentials) {
 				if (constantPotential.isUtility()) {
@@ -289,8 +291,8 @@ public class VariableEliminationCore {
 			}
 		}
 		
-		TablePotential possibleLastProbability = edit.getLastProbability(); 
-		if (possibleLastProbability != null && possibleLastProbability.values.length > 1) {
+		TablePotential lastProbabilityEdit = edit.getLastProbability(); 
+		if (lastProbabilityEdit != null) {
 			lastProbability = edit.getLastProbability();
 		}
 	}
