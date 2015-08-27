@@ -83,7 +83,7 @@ public class UtilCEPs {
 	 */
 	private static String getLambdaRightEndPoint(CEP cep, int intervalIndex, int numIntervals) {
 		Double threshold;
-		if (intervalIndex == numIntervals) {
+		if (intervalIndex == numIntervals - 1) {
 			threshold = cep.getMaxThreshold();
 		} else {
 			threshold = cep.getThreshold(intervalIndex);			
