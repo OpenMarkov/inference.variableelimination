@@ -22,7 +22,6 @@ import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.NonProjectablePotentialException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.exception.WrongCriterionException;
-import org.openmarkov.core.inference.MulticriteriaOptions.Type;
 import org.openmarkov.core.inference.heuristic.EliminationHeuristic;
 import org.openmarkov.core.model.network.Criterion;
 import org.openmarkov.core.model.network.NodeType;
@@ -68,7 +67,7 @@ public class VariableEliminationCore {
     
     private TablePotential lastProbability;
     
-    private boolean isBiCriteria;
+    private boolean isCostEffectiveness;
     
     private boolean firstDecisionReached;
 
@@ -82,10 +81,11 @@ public class VariableEliminationCore {
      */
     public VariableEliminationCore(
     		ProbNet markovDecisionNetwork,
-            EliminationHeuristic heuristic) 
+            EliminationHeuristic heuristic,
+            boolean isCostEffectiveness) 
             		throws UnexpectedInferenceException {
 
-    	initialize(markovDecisionNetwork, heuristic);
+    	initialize(markovDecisionNetwork, heuristic, isCostEffectiveness);
 		performVariableElimination();
     }
 
@@ -100,15 +100,14 @@ public class VariableEliminationCore {
     public VariableEliminationCore(
     		ProbNet markovDecisionNetwork,
             EliminationHeuristic heuristic,
+            boolean isCostEffectiveness,
             double lambdaMin,
             double lambdaMax)
             	throws UnexpectedInferenceException {
     	
-    	initialize(markovDecisionNetwork, heuristic);
-        if (isBiCriteria) {
-        	this.lambdaMin = lambdaMin;
-        	this.lambdaMax = lambdaMax;
-        }
+    	initialize(markovDecisionNetwork, heuristic, isCostEffectiveness);
+       	this.lambdaMin = lambdaMin;
+       	this.lambdaMax = lambdaMax;
 		performVariableElimination();
     }
     	
@@ -133,16 +132,16 @@ public class VariableEliminationCore {
     	CRemoveVariableEdit edit = null;
 
     	if (nodeType == NodeType.CHANCE) { // Remove chance variable
-    		if (isBiCriteria && firstDecisionReached) { // Cost-effectiveness chance variable
+    		if (isCostEffectiveness && firstDecisionReached) { // Cost-effectiveness chance variable
     			edit = new CRemoveBCChanceVariable(markovDecisionNetwork, variableToDelete);
     		}
     		else { // Uni-criteria chance variable. If no decision has been eliminated yet, the elimination of a 
     			// chance variable in the unicriterion case and in the cost-effectiveness case is identical  
     			edit = new CRemoveUCChanceVariableEdit(markovDecisionNetwork, variableToDelete);
     		}
-    		lastProbability = edit.getLastProbability();
+//    		lastProbability = edit.getLastProbability();
     	} else { // Remove decision variable
-    		if (isBiCriteria) { // Cost-effectiveness decision variable
+    		if (isCostEffectiveness) { // Cost-effectiveness decision variable
     			if (!firstDecisionReached) { // Convert to Cost-effectiveness network
     				firstDecisionReached = true;
     				joinUtilityPotentials();
@@ -152,7 +151,7 @@ public class VariableEliminationCore {
     		else { // Uni-criterion case
     			edit = new CRemoveUCDecisionVariableEdit(markovDecisionNetwork, variableToDelete);
     		}
-    		lastUtility = edit.getLastUtility();
+//    		lastUtility = edit.getLastUtility();
     	}
 
     	try {
@@ -242,7 +241,7 @@ public class VariableEliminationCore {
 		if (utilityPotentials.isEmpty()) {
 			utility = lastUtility; // Last not null utility potential
 		} else {
-			if (isBiCriteria) {
+			if (isCostEffectiveness) {
 				utility = utilityPotentials.get(0); // There is always only one.
 			} else {
 				utility = DiscretePotentialOperations.sum(utilityPotentials);
@@ -279,7 +278,7 @@ public class VariableEliminationCore {
 		lastUtility = edit.getLastUtility();
 		
 		Collection<TablePotential> constantPotentials = markovDecisionNetwork.getConstantPotentials();
-		if (!isBiCriteria && lastUtility != null && lastUtility.values.length == 1 && constantPotentials != null) {
+		if (!isCostEffectiveness && lastUtility != null && lastUtility.values.length == 1 && constantPotentials != null) {
 			// lastUtility is the sum of the constant utility potentials. 
 			// Instead of calling the method to sum potentials, 
 			// in this particular case we can do faster in the following way:
@@ -302,7 +301,7 @@ public class VariableEliminationCore {
 	 * @param markovDecisionNetwork
 	 * @param heuristic
 	 */
-	private void initialize(ProbNet markovDecisionNetwork, EliminationHeuristic heuristic) {
+	private void initialize(ProbNet markovDecisionNetwork, EliminationHeuristic heuristic, boolean isCostEffectiveness){
 
 		this.markovDecisionNetwork = markovDecisionNetwork;
         this.heuristic = heuristic;
@@ -310,10 +309,9 @@ public class VariableEliminationCore {
         pneSupport = markovDecisionNetwork.getPNESupport();
         pneSupport.addUndoableEditListener(heuristic);
 
-        isBiCriteria = this.markovDecisionNetwork.getInferenceOptions().getMultiCriteriaOptions().
-        		getMulticriteriaType() == Type.COST_EFFECTIVENESS;
+        this.isCostEffectiveness = isCostEffectiveness;
 
-        if (isBiCriteria) {
+        if (isCostEffectiveness) {
         	lambdaMin = defLambdaMin;
         	lambdaMax = defLambdaMax;
 		}
