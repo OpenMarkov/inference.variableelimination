@@ -174,6 +174,12 @@ public class VariableEliminationCore {
     		if (utilityVariable == null) { 
     			throw new UnexpectedInferenceException("Potential: " + potential.toString() + 
     					"\n\nhas no utility variable.");
+    		} else if (utilityVariable.getDecisionCriterion() == null) {
+    			throw new UnexpectedInferenceException("Variable: " + utilityVariable.toString() + 
+    					"\n\nhas no decision criterion.");    			
+    		} else if (utilityVariable.getDecisionCriterion().getCECriterion() == null) {
+    			throw new UnexpectedInferenceException("Variable: " + utilityVariable.toString() + 
+    					"\n\nhas no CE criterion.");    			
     		}
     		if (utilityVariable.getDecisionCriterion().getCECriterion().equals(
     				Criterion.CECriterion.Cost)) {
