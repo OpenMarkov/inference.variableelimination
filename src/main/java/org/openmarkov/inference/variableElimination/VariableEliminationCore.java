@@ -18,7 +18,6 @@ import java.util.Map;
 import org.openmarkov.core.action.PNESupport;
 import org.openmarkov.core.exception.CostEffectivenessException;
 import org.openmarkov.core.exception.DoEditException;
-import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.NonProjectablePotentialException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.exception.WrongCriterionException;
@@ -171,7 +170,12 @@ public class VariableEliminationCore {
 
     	for(Potential potential : markovDecisionNetwork.getPotentialsByRole(PotentialRole.UTILITY)){
     		markovDecisionNetwork.removePotential(potential);
-    		if(potential.getUtilityVariable().getDecisionCriterion().getCECriterion().equals(
+    		Variable utilityVariable = potential.getUtilityVariable();
+    		if (utilityVariable == null) { 
+    			throw new UnexpectedInferenceException("Potential: " + potential.toString() + 
+    					"\n\nhas no utility variable.");
+    		}
+    		if (utilityVariable.getDecisionCriterion().getCECriterion().equals(
     				Criterion.CECriterion.Cost)) {
     			costPotentials.add((TablePotential) potential);
     		} else {
