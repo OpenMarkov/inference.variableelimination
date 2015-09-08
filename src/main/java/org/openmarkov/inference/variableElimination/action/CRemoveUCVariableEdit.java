@@ -202,6 +202,7 @@ public abstract class CRemoveUCVariableEdit extends CRemoveVariableEdit implemen
         }
 
         lastUtilityPotential = newPotentials.getUtilityPotential();
+        Variable utilityVariable = lastUtilityPotential.getUtilityVariable();
 
         // add edit to add the new potentials
         for (Potential newPotential : newPotentials.getListOfProbAndUtilityPotentials()) {

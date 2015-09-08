@@ -119,25 +119,26 @@ public class VariableEliminationCore {
     private void performVariableElimination() 
             		throws UnexpectedInferenceException {
 
+		if (isCostEffectiveness) { // Cost-effectiveness decision variable
+//			System.out.println("Joining potentials into CE potential.");
+			joinUtilityPotentials();
+//			System.out.println("CE potential created.");
+		}
     	Variable variableToDelete;
     	while ((variableToDelete = heuristic.getVariableToDelete()) != null) {
     		NodeType nodeType = markovDecisionNetwork.getNode(variableToDelete).getNodeType();
     		CRemoveVariableEdit edit = null;
+//    		System.out.println("Removing variable: " + variableToDelete);
 
     		if (nodeType == NodeType.CHANCE) { // Remove chance variable
-    			if (isCostEffectiveness && firstDecisionReached) { // Cost-effectiveness chance variable
+    			if (isCostEffectiveness) { // Cost-effectiveness chance variable
     				edit = new CRemoveBCChanceVariable(markovDecisionNetwork, variableToDelete);
     			}
-    			else { // Uni-criteron chance variable. If no decision has been eliminated yet, the elimination of a 
-    				// chance variable in the uni-criterion case and in the cost-effectiveness case is identical  
+    			else { // Uni-criteron chance variable.  
     				edit = new CRemoveUCChanceVariableEdit(markovDecisionNetwork, variableToDelete);
     			}
     		} else { // Remove decision variable
     			if (isCostEffectiveness) { // Cost-effectiveness decision variable
-    				if (!firstDecisionReached) { // Convert to Cost-effectiveness network
-    					firstDecisionReached = true;
-    					joinUtilityPotentials();
-    				}
     				edit = new CRemoveBCDecisionVariable(markovDecisionNetwork, variableToDelete, optimalStrategy);
     			}
     			else { // Uni-criterion case

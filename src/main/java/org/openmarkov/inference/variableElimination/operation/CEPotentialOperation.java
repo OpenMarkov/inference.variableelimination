@@ -178,7 +178,7 @@ public class CEPotentialOperation {
 
 		return result;
 	}
-	
+
 	/**
 	 * @param utilityPotential
 	 * @param probabilityPotential
