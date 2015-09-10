@@ -44,7 +44,6 @@ public class CreatePotentialUtility {
 		TablePotential costPotential = getCostPotential(influenceDiagram);
 		TablePotential effectivenessPotential = getEffectivenessPotential(influenceDiagram);
 		GTablePotential utilityPotential = createCEPotential(costPotential, effectivenessPotential, lambdaMin, lambdaMax);
-		utilityPotential.setPotentialRole(PotentialRole.UTILITY);
 
 		// Remove cost and effectiveness potentials and adds the GTablePotential
 		List<Node> utilityNodes = influenceDiagram.getNodes(NodeType.UTILITY);
@@ -66,8 +65,7 @@ public class CreatePotentialUtility {
 		}
 
 		// Create ceNode
-		Variable ceVariable = new Variable("CostEffectiveness");
-		ceVariable.setVariableType(VariableType.NUMERIC);
+		Variable ceVariable = utilityPotential.getUtilityVariable();
 		Node ceNode = influenceDiagram.addNode(ceVariable, NodeType.UTILITY);
 		utilityPotential.setUtilityVariable(ceVariable);
 		ceNode.addPotential(utilityPotential);
@@ -153,7 +151,10 @@ public class CreatePotentialUtility {
    	            positions[j] += accumulatedOffsets[j][increasedVariable];
    	        }   			
    		}
-		gPotential.setPotentialRole(PotentialRole.UTILITY);
+		
+		Variable ceVariable = new Variable("CostEffectiveness");
+		ceVariable.setVariableType(VariableType.NUMERIC);
+		gPotential.setUtilityVariable(ceVariable);
    		return gPotential;
     }
 

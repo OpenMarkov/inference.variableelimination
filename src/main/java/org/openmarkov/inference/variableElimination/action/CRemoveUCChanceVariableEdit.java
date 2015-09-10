@@ -13,8 +13,8 @@ import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOp
  * */
 public class CRemoveUCChanceVariableEdit extends CRemoveUCVariableEdit {
 
-	public CRemoveUCChanceVariableEdit(ProbNet probNet, Variable variableToDelete) {
-		super(probNet, variableToDelete);
+	public CRemoveUCChanceVariableEdit(ProbNet probNet, Variable variableToDelete, boolean isBicriteria) {
+		super(probNet, variableToDelete, isBicriteria);
 	}
 
 	@Override

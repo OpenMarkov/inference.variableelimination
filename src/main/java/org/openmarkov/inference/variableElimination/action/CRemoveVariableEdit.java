@@ -2,6 +2,7 @@ package org.openmarkov.inference.variableElimination.action;
 
 import org.openmarkov.core.action.CompoundPNEdit;
 import org.openmarkov.core.exception.NonProjectablePotentialException;
+import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.exception.WrongCriterionException;
 import org.openmarkov.core.model.network.NodeType;
 import org.openmarkov.core.model.network.ProbNet;
@@ -44,7 +45,7 @@ public class CRemoveVariableEdit extends CompoundPNEdit {
 
 	@Override
 	public void generateEdits() throws NonProjectablePotentialException,
-			WrongCriterionException {
+			WrongCriterionException{
 	}
 	
 	/**

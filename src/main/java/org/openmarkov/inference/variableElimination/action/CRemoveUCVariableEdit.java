@@ -12,6 +12,9 @@ import org.openmarkov.core.action.RemoveNodeEdit;
 import org.openmarkov.core.action.RemovePotentialEdit;
 import org.openmarkov.core.action.UsesVariable;
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
+import org.openmarkov.core.exception.UnexpectedInferenceException;
+import org.openmarkov.core.model.network.Criterion;
+import org.openmarkov.core.model.network.Criterion.CECriterion;
 import org.openmarkov.core.model.network.Node;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;
@@ -25,6 +28,8 @@ import org.openmarkov.inference.variableElimination.operation.VariableEliminatio
 public abstract class CRemoveUCVariableEdit extends CRemoveVariableEdit implements UsesVariable {
 
     protected boolean isLastVariable;
+    
+    protected boolean isBicriteria;
 
     /**
      * List of constant potentials used in the inference. Probability constant
@@ -121,9 +126,11 @@ public abstract class CRemoveUCVariableEdit extends CRemoveVariableEdit implemen
      */
     public CRemoveUCVariableEdit(
     		ProbNet probNet ,
-    		Variable variableToDelete) {
+    		Variable variableToDelete,
+    		boolean isBicriteria) {
         super(probNet, variableToDelete);
         this.constantPotentials = probNet.getConstantPotentials();
+        this.isBicriteria = isBicriteria;
     }
 
     public void undo() {
@@ -147,13 +154,119 @@ public abstract class CRemoveUCVariableEdit extends CRemoveVariableEdit implemen
         		(List<TablePotential>) utilityPotentialsVariable,decisionsUntilEnd);
         //}
 
-        // ... multiply and eliminate the variable
-        PotentialsAfterElimination newPotentials = multiplyAndEliminatePotentials(
-        		(List<TablePotential>) probPotentialsVariable,
-                (List<TablePotential>) utilityPotentialsVariable);
+        if (isBicriteria) {
+        	List<TablePotential> costPotentialsVariable = new ArrayList<TablePotential>(); 
+        	List<TablePotential> effectivenessPotentialsVariable = new ArrayList<TablePotential>();
+        	boolean thereAreCostPotentials = false;
+        	boolean thereAreEffectivenessPotentials = false;
+        	
+        	// Classify utility potentials in cost and effectiveness potentials
+        	for (Potential potential : utilityPotentialsVariable) { 
+        		Variable utilityVariable = potential.getUtilityVariable();
+        		
+        		if (utilityVariable.getDecisionCriterion() != null && 
+        				utilityVariable.getDecisionCriterion().getCECriterion() != null && 
+        				utilityVariable.getDecisionCriterion().getCECriterion() == CECriterion.Cost) {
+        			costPotentialsVariable.add((TablePotential)potential);
+        			thereAreCostPotentials = true;
+        		} else { // Default option with no criterion. TODO See if it is possible to remove uni-criterion case below
+        			effectivenessPotentialsVariable.add((TablePotential)potential);
+        			thereAreEffectivenessPotentials = true;
+        		}
+        	}
+        	
+        	PotentialsAfterElimination newPotentialsEffectiveness;
+        	Potential effectivenessPotential;
+        	boolean probabilityPotentialAdded = false;
+        	if (thereAreEffectivenessPotentials) {
+        		newPotentialsEffectiveness = multiplyAndEliminatePotentials(
+            		(List<TablePotential>) probPotentialsVariable,
+                    (List<TablePotential>) effectivenessPotentialsVariable);
+        		lastProbabilityPotential = newPotentialsEffectiveness.probabilityPotential;
+        		effectivenessPotential = newPotentialsEffectiveness.getUtilityPotential();
 
-   		lastProbabilityPotential = newPotentials.probabilityPotential;
+        		// Set criterion
+        		Variable utilityVariable = effectivenessPotential.getUtilityVariable();
+        		if (utilityVariable.getDecisionCriterion() != null) {
+        			effectivenessPotential.getUtilityVariable().setDecisionCriterion(
+        					effectivenessPotentialsVariable.get(0).getUtilityVariable().getDecisionCriterion());
+        		}
+
+                try {
+                	newPotentialsEffectiveness.removeConstantPotentials();
+                } catch (IncompatibleEvidenceException e) {
+                    e.printStackTrace();
+                }
+                lastUtilityPotential = newPotentialsEffectiveness.getUtilityPotential();
+                if (lastUtilityPotential != null) {
+                  	edits.add(new AddPotentialEdit(probNet, lastUtilityPotential));
+                }
+            	if (lastProbabilityPotential != null) {
+            		edits.add(new AddPotentialEdit(probNet, lastProbabilityPotential));
+            		probabilityPotentialAdded = true;
+            	}
+        	}
+
+        	PotentialsAfterElimination newPotentialsCost;
+        	Potential costPotential;
+        	if (thereAreCostPotentials) {
+        		newPotentialsCost = multiplyAndEliminatePotentials(
+                		(List<TablePotential>) probPotentialsVariable,
+                        (List<TablePotential>) costPotentialsVariable);
+        		lastProbabilityPotential = newPotentialsCost.probabilityPotential;
+        		costPotential = newPotentialsCost.getUtilityPotential();
+
+        		// Set criterion
+        		Variable utilityVariable = costPotential.getUtilityVariable();
+        		if (utilityVariable.getDecisionCriterion() != null) {
+        			costPotential.getUtilityVariable().setDecisionCriterion(
+        					costPotentialsVariable.get(0).getUtilityVariable().getDecisionCriterion());
+        		}
+
+                try {
+                	newPotentialsCost.removeConstantPotentials();
+                } catch (IncompatibleEvidenceException e) {
+                    e.printStackTrace();
+                }
+                lastUtilityPotential = newPotentialsCost.getUtilityPotential();
+                if (lastUtilityPotential != null) {
+                  	edits.add(new AddPotentialEdit(probNet, lastUtilityPotential));
+                }
+            	if (lastProbabilityPotential != null && !probabilityPotentialAdded) {
+            		edits.add(new AddPotentialEdit(probNet, lastProbabilityPotential));
+            	}
+        	}
+
+        } else { // Unicriteria case
+            // ... multiply and eliminate the variable
+            PotentialsAfterElimination newPotentials = multiplyAndEliminatePotentials(
+            		(List<TablePotential>) probPotentialsVariable,
+                    (List<TablePotential>) utilityPotentialsVariable);
+
+       		lastProbabilityPotential = newPotentials.probabilityPotential;
+            
+            // TODO Study if Compound edits have to catch the IncompatibleEvidenceException
+            try {
+                newPotentials.removeConstantPotentials();
+            } catch (IncompatibleEvidenceException e) {
+                e.printStackTrace();
+            }
+
+            lastUtilityPotential = newPotentials.getUtilityPotential();
+            
+            // add edit to add the new potentials
+            for (Potential newPotential : newPotentials.getListOfProbAndUtilityPotentials()) {
+                if (newPotential != null) {
+                	edits.add(new AddPotentialEdit(probNet, newPotential));
+                }
+            }
+
+        }
+
+        // Common part
+        // -----------
         
+        // Remove old potentials
         List<TablePotential>  potentialsContainingVariable = new ArrayList<>((
         		List<TablePotential>) probPotentialsVariable);
         potentialsContainingVariable.addAll((List<TablePotential>) utilityPotentialsVariable);
@@ -194,22 +307,6 @@ public abstract class CRemoveUCVariableEdit extends CRemoveVariableEdit implemen
         // add edit to remove the variable
         addEdit(new RemoveNodeEdit(probNet, variable));
 
-        // TODO Study if Compound edits have to catch the IncompatibleEvidenceException
-        try {
-            newPotentials.removeConstantPotentials();
-        } catch (IncompatibleEvidenceException e) {
-            e.printStackTrace();
-        }
-
-        lastUtilityPotential = newPotentials.getUtilityPotential();
-        Variable utilityVariable = lastUtilityPotential.getUtilityVariable();
-
-        // add edit to add the new potentials
-        for (Potential newPotential : newPotentials.getListOfProbAndUtilityPotentials()) {
-            if (newPotential != null) {
-            	edits.add(new AddPotentialEdit(probNet, newPotential));
-            }
-        }
     }
 
     protected PotentialsAfterElimination multiplyAndEliminatePotentials(List<TablePotential> probPotentialsVariable, List<TablePotential> utilityPotentialsVariable) {
