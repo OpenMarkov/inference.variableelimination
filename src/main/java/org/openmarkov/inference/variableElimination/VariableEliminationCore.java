@@ -121,7 +121,22 @@ public class VariableEliminationCore {
 
     	Variable variableToDelete;
     	while ((variableToDelete = heuristic.getVariableToDelete()) != null) {
-    		NodeType nodeType = markovDecisionNetwork.getNode(variableToDelete).getNodeType();
+/*			System.out.println("Variable to delete: " + variableToDelete.getName());
+			try {
+
+				List<TablePotential> probPotentials = new ArrayList<>();
+
+				for (Potential potential : markovDecisionNetwork.getPotentials(markovDecisionNetwork.getVariable("Implants used [1]"))) {
+					if (potential.getPotentialRole() != PotentialRole.UTILITY) {
+						probPotentials.add((TablePotential) potential);
+					}
+				}
+				System.out.println("Prob num potentials size: " + probPotentials.size());
+			} catch (NodeNotFoundException e) {
+				e.printStackTrace();
+			}*/
+
+			NodeType nodeType = markovDecisionNetwork.getNode(variableToDelete).getNodeType();
     		CRemoveVariableEdit edit = null;
 
     		if (nodeType == NodeType.CHANCE) { // Remove chance variable
@@ -130,13 +145,13 @@ public class VariableEliminationCore {
     			}
     			else { // Uni-criteron chance variable. If no decision has been eliminated yet, the elimination of a 
     				// chance variable in the uni-criterion case and in the cost-effectiveness case is ALMOST identical  
-    				edit = new CRemoveUCChanceVariableEdit(markovDecisionNetwork, variableToDelete, isCostEffectiveness);
+    				edit = new CRemoveUCChanceVariableEdit(markovDecisionNetwork, variableToDelete);
     			}
     		} else { // Remove decision variable
     			if (isCostEffectiveness) { // Cost-effectiveness decision variable
     				if (!firstDecisionReached) { // Convert to Cost-effectiveness network
     					firstDecisionReached = true;
-    					joinUtilityPotentials();
+    					createCEPPotential();
     				}
     				edit = new CRemoveBCDecisionVariable(markovDecisionNetwork, variableToDelete, optimalStrategy);
     			}
@@ -147,10 +162,47 @@ public class VariableEliminationCore {
 
     		try {
     			pneSupport.doEdit(edit);
+/*				try {
+					//System.out.println("Potentials of Internal device age 2: " + markovDecisionNetwork.getNode("Internal device age 2 [1]").getPotentials());
+					//System.out.println("Potentials of Internal device failure 2: " + markovDecisionNetwork.getNode("Internal device failure 2 [1]").getPotentials().size());
+
+					for (Potential potential : markovDecisionNetwork.getPotentials()) {
+						if (potential.getPotentialRole() != PotentialRole.UTILITY &&
+								potential.getPotentialRole() != PotentialRole.CONDITIONAL_PROBABILITY &&
+								potential.getPotentialRole() != PotentialRole.JOINT_PROBABILITY)
+						System.out.println("Potential role: " + potential.getPotentialRole());
+					}
+
+					System.out.println("Diff: " + (markovDecisionNetwork.getPotentials().size() -
+							markovDecisionNetwork.getPotentialsByRole(PotentialRole.UTILITY).size() -
+							markovDecisionNetwork.getPotentialsByRole(PotentialRole.CONDITIONAL_PROBABILITY).size() -
+							markovDecisionNetwork.getPotentialsByRole(PotentialRole.JOINT_PROBABILITY).size()));
+
+
+
+				} catch (Exception e) {
+					e.printStackTrace();
+				}*/
     		} catch (DoEditException | NonProjectablePotentialException
     				| WrongCriterionException e) {
     			throw new UnexpectedInferenceException(e.getMessage());
     		}
+
+/*			for (Node node : markovDecisionNetwork.getNodes(NodeType.CHANCE)) {
+				List<Potential> utilityPotentials = new ArrayList<>();
+				List<Potential> probPotentials = new ArrayList<>();
+				for (Potential potential : node.getPotentials()) {
+					if (potential.getPotentialRole() == PotentialRole.UTILITY) {
+						utilityPotentials.add(potential);
+					} else {
+						probPotentials.add(potential);
+					}
+				}
+				if (probPotentials != null && probPotentials.isEmpty()) {
+					System.out.println("probPotentials empty");
+				}
+			}*/
+
     		if (nodeType == NodeType.DECISION) { 
     			optimalStrategy.put(variableToDelete, edit.getPolicy());
     		}        	
@@ -163,7 +215,7 @@ public class VariableEliminationCore {
      * Collects all the utility potentials, removes them from the network, and joins them
      * into a GTablePotential of <code>CEP</code>s, which is added to the network and returned.
      * @return a <code>GTablePotential</code> of <code>CEP</code>s */
-    private GTablePotential joinUtilityPotentials() throws UnexpectedInferenceException {
+    private GTablePotential createCEPPotential() throws UnexpectedInferenceException {
     	// Join all the utility potentials into a GTablePotential of CEPs
     	ArrayList<TablePotential> costPotentials = new ArrayList<TablePotential>();
     	ArrayList<TablePotential> effectivenessPotentials = new ArrayList<TablePotential>();
@@ -237,7 +289,7 @@ public class VariableEliminationCore {
 		List<TablePotential> utilityPotentials = new ArrayList<TablePotential>();
 		DiscretePotentialOperations.classifyProbAndUtilityPotentials(potentials, probPotentials, utilityPotentials);
 		
-		TablePotential utility = null;
+		TablePotential utility;
 		if (utilityPotentials.isEmpty()) {
 			utility = lastUtility; // Last not null utility potential
 		} else {
@@ -246,7 +298,7 @@ public class VariableEliminationCore {
 					// get the only utility potential, which is a GTablePotential of CEPs.
 					utility = utilityPotentials.get(0);
 				} else {
-					utility = joinUtilityPotentials(); // [aquÃ­ estoy utilizando el nuevo mÃ©todo que he creado]
+					utility = createCEPPotential();
 				}
 			} else {
 				utility = DiscretePotentialOperations.sum(utilityPotentials);
