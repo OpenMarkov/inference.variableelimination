@@ -295,8 +295,10 @@ public class VariableEliminationCore {
 		} else {
 			if (isCostEffectiveness) {
 				if (firstDecisionReached) {
-					// get the only utility potential, which is a GTablePotential of CEPs.
-					utility = utilityPotentials.get(0);
+					// get the only utility potential, which is a GTablePotential of CEPs. TODO - CHECK
+					// utility = utilityPotentials.get(0);
+					// Get the last utility potential reached
+					utility = lastUtility;
 				} else {
 					utility = createCEPPotential();
 				}
