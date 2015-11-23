@@ -284,7 +284,7 @@ public class VariableEliminationCore {
 	 */
 	public TablePotential getUtility() throws UnexpectedInferenceException {
 		// Get utility potentials
-		List<Potential> potentials = markovDecisionNetwork.getAllPotentials();
+		List<Potential> potentials = markovDecisionNetwork.getPotentials();
 		List<TablePotential> probPotentials = new ArrayList<TablePotential>();
 		List<TablePotential> utilityPotentials = new ArrayList<TablePotential>();
 		DiscretePotentialOperations.classifyProbAndUtilityPotentials(potentials, probPotentials, utilityPotentials);
@@ -315,7 +315,7 @@ public class VariableEliminationCore {
 	public TablePotential getProbability() {
 		
 		// Get probability potentials
-		List<Potential> potentials = markovDecisionNetwork.getAllPotentials();
+		List<Potential> potentials = markovDecisionNetwork.getPotentials();
 		List<TablePotential> probPotentials = new ArrayList<TablePotential>();
 		List<TablePotential> utilityPotentials = new ArrayList<TablePotential>();
 		DiscretePotentialOperations.classifyProbAndUtilityPotentials(potentials, probPotentials, utilityPotentials);
