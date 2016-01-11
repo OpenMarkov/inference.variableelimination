@@ -42,7 +42,7 @@ public class CRemoveBCChanceVariable  extends CRemoveBCVariableEdit implements P
 		}
 
 		addEdit(new RemoveNodeEdit(probNet, nodeToDelete));
-		
+
 		// computes the new probability potentials
 		TablePotential joinProb = DiscretePotentialOperations.multiply(getTablePotentialList(probPotentialsVariable));
 		joinProb.setPotentialRole(PotentialRole.JOINT_PROBABILITY);

@@ -34,7 +34,7 @@ public class CRemoveBCDecisionVariable extends CRemoveBCVariableEdit
 	/**
 	 * @param probNet. <code>ProbNet</code>
 	 * @param variableToDelete. <code>Variable</code>
-	 * @param optimalStrategy. <code>Map key = Variable, value = GTablePotential of CEPartition</code> 
+	 * @param optimalStrategy. <code>Map key = Variable, value = GTablePotential of CEPartition</code>
 	 */
 	public CRemoveBCDecisionVariable(
 			ProbNet probNet, 
