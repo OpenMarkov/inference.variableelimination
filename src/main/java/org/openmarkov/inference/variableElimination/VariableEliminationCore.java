@@ -63,7 +63,7 @@ public class VariableEliminationCore {
 	/** Decision variables with their policies. */
 	private Map<Variable, TablePotential> optimalStrategy;	
 	
-    private boolean firstDecision;
+    private boolean notEvaluatedFirstDecision;
 
 	private PNESupport pneSupport;
 	
@@ -125,7 +125,7 @@ public class VariableEliminationCore {
     		CRemoveVariableEdit edit = null;
 
     		if (nodeType == NodeType.CHANCE) { // Remove chance variable
-    			if (isCostEffectiveness && !firstDecision) { // Cost-effectiveness chance variable
+    			if (isCostEffectiveness && !notEvaluatedFirstDecision) { // Cost-effectiveness chance variable
     				edit = new CRemoveBCChanceVariable(markovDecisionNetwork, variableToDelete);
     			}
     			else { // Uni-criteron chance variable. If no decision has been eliminated yet, the elimination of a 
@@ -134,8 +134,8 @@ public class VariableEliminationCore {
     			}
     		} else { // Remove decision variable
     			if (isCostEffectiveness) { // Cost-effectiveness decision variable
-    				if (firstDecision) { // Convert to Cost-effectiveness network
-    					firstDecision = false;
+    				if (notEvaluatedFirstDecision) { // Convert to Cost-effectiveness network
+    					notEvaluatedFirstDecision = false;
     					createCEPPotential();
     				}
     				edit = new CRemoveBCDecisionVariable(markovDecisionNetwork, variableToDelete, optimalStrategy);
@@ -231,17 +231,12 @@ public class VariableEliminationCore {
 		
 		TablePotential utility;
 		if (utilityPotentials.isEmpty()) {
-			utility = null; // Last not null utility potential
+			utility = new TablePotential(null, PotentialRole.UTILITY); // Utility = 0.0, without variables.
+		} else if (utilityPotentials.size() == 1) {
+			utility = utilityPotentials.get(0);
 		} else {
 			if (isCostEffectiveness) {
-				if (firstDecision) {
-					// get the unique utility potential, which is a GTablePotential of CEPs. TODO - CHECK
-					// utility = utilityPotentials.get(0);
-					// Get the last utility potential reached
-					utility = lastUtility;
-				} else {
-					utility = createCEPPotential();
-				}
+				utility = createCEPPotential();
 			} else {
 				utility = DiscretePotentialOperations.sum(utilityPotentials);
 			}
@@ -278,7 +273,7 @@ public class VariableEliminationCore {
 			EliminationHeuristic heuristic, 
 			boolean isCostEffectiveness){
 
-		firstDecision = true;
+		notEvaluatedFirstDecision = true;
 		this.markovDecisionNetwork = markovDecisionNetwork;
         this.heuristic = heuristic;
         
