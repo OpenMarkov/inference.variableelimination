@@ -21,26 +21,19 @@ public class CRemoveVariableEdit extends CompoundPNEdit {
 
     protected NodeType nodeType;
 
-    protected TablePotential lastUtilityPotential;
-    
-    protected TablePotential lastProbabilityPotential;
-    
     protected CEP globalCEP;
-    
-    protected GTablePotential lastCEPPotential;
     
     protected TablePotential policy;
 
     // Constructor
     /**
-     * @param probNet
-     * @param variable
+     * @param probNet. <code>ProbNet</code>
+     * @param variable. <code>Variable</code>
      */
     public CRemoveVariableEdit(ProbNet probNet, Variable variable) {
 		super(probNet);
 		this.variable = variable;
 		this.nodeType = probNet.getNode(variable).getNodeType();
-		lastProbabilityPotential = lastUtilityPotential = null;
 	}
 
 	@Override
@@ -55,14 +48,6 @@ public class CRemoveVariableEdit extends CompoundPNEdit {
 		return globalCEP;
 	}
 	
-	public TablePotential getLastUtility() {
-		return lastUtilityPotential;
-	}
-
-	public TablePotential getLastProbability() {
-		return lastProbabilityPotential;
-	}
-
 	public Variable getVariable() {
 		return variable;
 	}

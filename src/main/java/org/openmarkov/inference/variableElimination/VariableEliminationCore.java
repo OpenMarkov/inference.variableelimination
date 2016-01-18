@@ -10,8 +10,8 @@
 package org.openmarkov.inference.variableElimination;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -63,14 +63,14 @@ public class VariableEliminationCore {
 	/** Decision variables with their policies. */
 	private Map<Variable, TablePotential> optimalStrategy;	
 	
-    private boolean firstDecisionReached;
+    private boolean firstDecision;
 
 	private PNESupport pneSupport;
 	
     /** In case of decision variables, the last utility is used to update the strategy. */
     private TablePotential lastUtility;
     
-    private TablePotential lastProbability;
+    private TablePotential globalUtility;
     
     // Constructors
     /**
@@ -121,26 +121,11 @@ public class VariableEliminationCore {
 
     	Variable variableToDelete;
     	while ((variableToDelete = heuristic.getVariableToDelete()) != null) {
-/*			System.out.println("Variable to delete: " + variableToDelete.getName());
-			try {
-
-				List<TablePotential> probPotentials = new ArrayList<>();
-
-				for (Potential potential : markovDecisionNetwork.getPotentials(markovDecisionNetwork.getVariable("Implants used [1]"))) {
-					if (potential.getPotentialRole() != PotentialRole.UTILITY) {
-						probPotentials.add((TablePotential) potential);
-					}
-				}
-				System.out.println("Prob num potentials size: " + probPotentials.size());
-			} catch (NodeNotFoundException e) {
-				e.printStackTrace();
-			}*/
-
 			NodeType nodeType = markovDecisionNetwork.getNode(variableToDelete).getNodeType();
     		CRemoveVariableEdit edit = null;
 
     		if (nodeType == NodeType.CHANCE) { // Remove chance variable
-    			if (isCostEffectiveness && firstDecisionReached) { // Cost-effectiveness chance variable
+    			if (isCostEffectiveness && !firstDecision) { // Cost-effectiveness chance variable
     				edit = new CRemoveBCChanceVariable(markovDecisionNetwork, variableToDelete);
     			}
     			else { // Uni-criteron chance variable. If no decision has been eliminated yet, the elimination of a 
@@ -149,8 +134,8 @@ public class VariableEliminationCore {
     			}
     		} else { // Remove decision variable
     			if (isCostEffectiveness) { // Cost-effectiveness decision variable
-    				if (!firstDecisionReached) { // Convert to Cost-effectiveness network
-    					firstDecisionReached = true;
+    				if (firstDecision) { // Convert to Cost-effectiveness network
+    					firstDecision = false;
     					createCEPPotential();
     				}
     				edit = new CRemoveBCDecisionVariable(markovDecisionNetwork, variableToDelete, optimalStrategy);
@@ -162,51 +147,14 @@ public class VariableEliminationCore {
 
     		try {
     			pneSupport.doEdit(edit);
-/*				try {
-					//System.out.println("Potentials of Internal device age 2: " + markovDecisionNetwork.getNode("Internal device age 2 [1]").getPotentials());
-					//System.out.println("Potentials of Internal device failure 2: " + markovDecisionNetwork.getNode("Internal device failure 2 [1]").getPotentials().size());
-
-					for (Potential potential : markovDecisionNetwork.getPotentials()) {
-						if (potential.getPotentialRole() != PotentialRole.UTILITY &&
-								potential.getPotentialRole() != PotentialRole.CONDITIONAL_PROBABILITY &&
-								potential.getPotentialRole() != PotentialRole.JOINT_PROBABILITY)
-						System.out.println("Potential role: " + potential.getPotentialRole());
-					}
-
-					System.out.println("Diff: " + (markovDecisionNetwork.getPotentials().size() -
-							markovDecisionNetwork.getPotentialsByRole(PotentialRole.UTILITY).size() -
-							markovDecisionNetwork.getPotentialsByRole(PotentialRole.CONDITIONAL_PROBABILITY).size() -
-							markovDecisionNetwork.getPotentialsByRole(PotentialRole.JOINT_PROBABILITY).size()));
-
-
-
-				} catch (Exception e) {
-					e.printStackTrace();
-				}*/
     		} catch (DoEditException | NonProjectablePotentialException
     				| WrongCriterionException e) {
     			throw new UnexpectedInferenceException(e.getMessage());
     		}
 
-/*			for (Node node : markovDecisionNetwork.getNodes(NodeType.CHANCE)) {
-				List<Potential> utilityPotentials = new ArrayList<>();
-				List<Potential> probPotentials = new ArrayList<>();
-				for (Potential potential : node.getPotentials()) {
-					if (potential.getPotentialRole() == PotentialRole.UTILITY) {
-						utilityPotentials.add(potential);
-					} else {
-						probPotentials.add(potential);
-					}
-				}
-				if (probPotentials != null && probPotentials.isEmpty()) {
-					System.out.println("probPotentials empty");
-				}
-			}*/
-
     		if (nodeType == NodeType.DECISION) { 
     			optimalStrategy.put(variableToDelete, edit.getPolicy());
     		}        	
-    		updateLastProbabilityAndUtility(edit, nodeType);
     	}
     }
     
@@ -263,14 +211,6 @@ public class VariableEliminationCore {
     }
 
 	/**
-	 * @return <code>Intervention</code>
-	 */
-	public Intervention getIntervention() {
-		Intervention[] interventions = lastUtility.interventions;
-		return interventions != null ? interventions[0] : null;
-	}
-
-	/**
 	 * @param decisionVariable
 	 * @return The policy of <code>decisionVariable</code>. <code>Potential</code>
 	 */
@@ -291,11 +231,11 @@ public class VariableEliminationCore {
 		
 		TablePotential utility;
 		if (utilityPotentials.isEmpty()) {
-			utility = lastUtility; // Last not null utility potential
+			utility = null; // Last not null utility potential
 		} else {
 			if (isCostEffectiveness) {
-				if (firstDecisionReached) {
-					// get the only utility potential, which is a GTablePotential of CEPs. TODO - CHECK
+				if (firstDecision) {
+					// get the unique utility potential, which is a GTablePotential of CEPs. TODO - CHECK
 					// utility = utilityPotentials.get(0);
 					// Get the last utility potential reached
 					utility = lastUtility;
@@ -310,7 +250,8 @@ public class VariableEliminationCore {
 	}
 
 	/**
-	 * @return A <code>TablePotential</code> whose unique variable is the received variable.
+	 * @return A <code>TablePotential</code> that is the result of the multiplication 
+	 * of all the probability potentials.
 	 */
 	public TablePotential getProbability() {
 		
@@ -321,37 +262,10 @@ public class VariableEliminationCore {
 		DiscretePotentialOperations.classifyProbAndUtilityPotentials(potentials, probPotentials, utilityPotentials);
 		
 		TablePotential probability = null;
-		if (probPotentials.isEmpty()) {
-			probability = lastProbability; // Last not null probability potential
-		} else {
+		if (!probPotentials.isEmpty()) {
 			probability = DiscretePotentialOperations.multiply(probPotentials);
 		}
 		return probability;
-	}
-
-	private void updateLastProbabilityAndUtility(
-			CRemoveVariableEdit edit, 
-			NodeType nodeType) {
-
-		lastUtility = edit.getLastUtility();
-		
-		Collection<TablePotential> constantPotentials = markovDecisionNetwork.getConstantPotentials();
-		if (!isCostEffectiveness && lastUtility != null && lastUtility.values.length == 1 && constantPotentials != null) {
-			// lastUtility is the sum of the constant utility potentials. 
-			// Instead of calling the method to sum potentials, 
-			// in this particular case we can do faster in the following way:
-			lastUtility = new TablePotential(null, PotentialRole.UTILITY); 
-			for (TablePotential constantPotential : constantPotentials) {
-				if (constantPotential.isUtility()) {
-					lastUtility.values[0] += constantPotential.values[0];
-				}
-			}
-		}
-		
-		TablePotential lastProbabilityEdit = edit.getLastProbability(); 
-		if (lastProbabilityEdit != null) {
-			lastProbability = edit.getLastProbability();
-		}
 	}
 
 	/**
@@ -364,6 +278,7 @@ public class VariableEliminationCore {
 			EliminationHeuristic heuristic, 
 			boolean isCostEffectiveness){
 
+		firstDecision = true;
 		this.markovDecisionNetwork = markovDecisionNetwork;
         this.heuristic = heuristic;
         
@@ -376,7 +291,10 @@ public class VariableEliminationCore {
         	lambdaMin = defLambdaMin;
         	lambdaMax = defLambdaMax;
 		}
-		optimalStrategy = new HashMap<Variable, TablePotential>();
+		optimalStrategy = new LinkedHashMap<Variable, TablePotential>();
+		// The iterators through LinkedHashMap follows the insertion order, which can be useful later
+		
+		globalUtility = null;
 	}
 
 }

@@ -26,62 +26,70 @@ import org.openmarkov.inference.variableElimination.operation.CEPotentialOperati
 @SuppressWarnings("serial")
 public class CRemoveBCChanceVariable  extends CRemoveBCVariableEdit implements PNEdit, UsesVariable {
 
-	public CRemoveBCChanceVariable(ProbNet probNet, Variable chanceVariable) {
-		super(probNet, chanceVariable);
+	public CRemoveBCChanceVariable(ProbNet probNet, Variable variable) {
+		super(probNet, variable);
 	}
 
 	@Override
 	public void generateEdits() throws NonProjectablePotentialException, WrongCriterionException {
-		// Gets all the potentials that depends on variableToDelete. 
+		// 1 Gets all the potentials that depends on variableToDelete. 
 		List<Potential> probPotentialsVariable = probNet.getProbPotentials(variable);
 		
-		// Remove the variable from the graph
+		// 2 Remove the variable from the graph:
+		// 2.1 Remove potentials with variable
 		Node nodeToDelete = probNet.getNode(variable);
 		for (Potential probPotential : probPotentialsVariable) {
 			addEdit(new RemovePotentialEdit(probNet, probPotential));
 		}
-
+		// 2.2 Remove node of variable
 		addEdit(new RemoveNodeEdit(probNet, nodeToDelete));
 
-		// computes the new probability potentials
+		// 3 Get the marginal probability
+		// 3.1 Computation
 		TablePotential joinProb = DiscretePotentialOperations.multiply(getTablePotentialList(probPotentialsVariable));
 		joinProb.setPotentialRole(PotentialRole.JOINT_PROBABILITY);
 
-		TablePotential marginalProb;
-		marginalProb = joinProb.getNumVariables() > 0 ? DiscretePotentialOperations.marginalize(joinProb, variable) : joinProb;
-		lastProbabilityPotential = marginalProb;
+		TablePotential marginalProb = joinProb.getNumVariables() > 0 ? 
+					DiscretePotentialOperations.marginalize(joinProb, variable) 
+				: 
+					joinProb;
 		
+		// 3.2 Add the new marginal probability to the probNet
 		this.addEdit(new AddPotentialEdit(probNet, marginalProb));
 
+		// 4 Get new utility
 		List<Potential> utilityPotentials = probNet.getUtilityPotentials(variable);
-		boolean thereAreUtilities = !utilityPotentials.isEmpty();
-		if (thereAreUtilities) {
-			lastCEPPotential = (GTablePotential)utilityPotentials.get(0);
-			Variable utilityVariable = lastCEPPotential.getUtilityVariable();
-			addEdit(new RemovePotentialEdit(probNet, lastCEPPotential));
+		if (!utilityPotentials.isEmpty()) { // There are utilities
+			GTablePotential utilityPotential = (GTablePotential)utilityPotentials.get(0);
 
-			// computes the new utility potential
-			if (lastCEPPotential.getTableSize() > 1) {
+			if (utilityPotential.getTableSize() > 1) {
+				addEdit(new RemovePotentialEdit(probNet, utilityPotential));
+
+				// 4.1 Computes the new utility potential
+				GTablePotential newUtilityPotential = null;
 				try {
-					lastCEPPotential = CEPotentialOperation.multiplyAndMarginalize(lastCEPPotential, joinProb, variable);
+					newUtilityPotential = CEPotentialOperation.multiplyAndMarginalize(
+							utilityPotential, joinProb, variable);
 					if (marginalProb.getNumVariables() > 0) {
-						lastCEPPotential = CEPotentialOperation.divide(lastCEPPotential, marginalProb);
+						newUtilityPotential = CEPotentialOperation.divide(newUtilityPotential, marginalProb);
 					}
 				} catch (Exception e) {
 					throw new NonProjectablePotentialException(e.getMessage(), e.getCause());
 				}
-			}
-			lastCEPPotential.setPotentialRole(PotentialRole.UTILITY);
-			lastCEPPotential.setUtilityVariable(utilityVariable);
-			if (lastCEPPotential.getTableSize() == 1) { 
-				globalCEP = (CEP)lastCEPPotential.elementTable.get(0);
-			} else {
-				this.addEdit(new AddPotentialEdit(probNet, lastCEPPotential));
-			}
+				newUtilityPotential.setPotentialRole(PotentialRole.UTILITY);
+				newUtilityPotential.setUtilityVariable(utilityPotential.getUtilityVariable());
+				
+				if (newUtilityPotential.getTableSize() == 1) { // No more variables 
+					globalCEP = (CEP)newUtilityPotential.elementTable.get(0);
+				}
+				// 4.2 Stores new utility 
+				this.addEdit(new AddPotentialEdit(probNet, newUtilityPotential));
+			}			
 		}
 	}
 
 	/**
+	 * Get the table potentials. If some potentials are not TablePotentials, get their CPT. 
 	 * @param probPotentials
 	 * @return List of probPotentials. <code>List</code> of <code>Potential</code>
 	 * @throws DoEditException 

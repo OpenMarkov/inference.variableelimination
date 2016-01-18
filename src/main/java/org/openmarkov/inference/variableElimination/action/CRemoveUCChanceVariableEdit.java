@@ -19,7 +19,6 @@ public class CRemoveUCChanceVariableEdit extends CRemoveUCVariableEdit {
 
 	@Override
 	protected List<TablePotential> marginalizeOutVariable(Variable varToMarginalize, List<TablePotential> potentials) {
-		//return DiscretePotentialOperations.sumOutVariable(varToMarginalize,potentials,useCoalescedInterventions);
-		return DiscretePotentialOperations.sumOutVariable(varToMarginalize,potentials,true);
+		return DiscretePotentialOperations.sumOutVariable(varToMarginalize, potentials, true);
 	}
 }
