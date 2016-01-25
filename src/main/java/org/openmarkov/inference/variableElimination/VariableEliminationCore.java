@@ -10,7 +10,6 @@
 package org.openmarkov.inference.variableElimination;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -67,13 +66,9 @@ public class VariableEliminationCore {
 
 	private PNESupport pneSupport;
 	
-    /** In case of decision variables, the last utility is used to update the strategy. */
-    private TablePotential lastUtility;
-    
-    private TablePotential globalUtility;
-    
     // Constructors
     /**
+     * Initialize data structures and executes the algorithm.
      * @param markovDecisionNetwork <code>ProbNet</code>
      * @param heuristic <code>EliminationHeuristic</code>
      * @param isCostEffectiveness <code>boolean</code>
@@ -90,6 +85,7 @@ public class VariableEliminationCore {
     }
 
 	/**
+     * Initialize data structures and executes the algorithm.
 	 * This constructor must be used only in bi-criteria analysis.
      * @param markovDecisionNetwork <code>ProbNet</code>
      * @param heuristic <code>EliminationHeuristic</code>
@@ -106,9 +102,9 @@ public class VariableEliminationCore {
             double lambdaMax)
             	throws UnexpectedInferenceException {
     	
-    	initialize(markovDecisionNetwork, heuristic, isCostEffectiveness);
        	this.lambdaMin = lambdaMin;
        	this.lambdaMax = lambdaMax;
+    	initialize(markovDecisionNetwork, heuristic, isCostEffectiveness);
 		performVariableElimination();
     }
     	
@@ -223,6 +219,7 @@ public class VariableEliminationCore {
 	 * @throws UnexpectedInferenceException 
 	 */
 	public TablePotential getUtility() throws UnexpectedInferenceException {
+		
 		// Get utility potentials
 		List<Potential> potentials = markovDecisionNetwork.getPotentials();
 		List<TablePotential> probPotentials = new ArrayList<TablePotential>();
@@ -288,8 +285,6 @@ public class VariableEliminationCore {
 		}
 		optimalStrategy = new LinkedHashMap<Variable, TablePotential>();
 		// The iterators through LinkedHashMap follows the insertion order, which can be useful later
-		
-		globalUtility = null;
 	}
 
 }
