@@ -148,9 +148,9 @@ public class VariableEliminationCore {
     			throw new UnexpectedInferenceException(e.getMessage());
     		}
 
-    		if (nodeType == NodeType.DECISION) { 
-    			optimalStrategy.put(variableToDelete, edit.getPolicy());
-    		}        	
+//    		if (nodeType == NodeType.DECISION) { 
+//    			optimalStrategy.put(variableToDelete, edit.getPolicy());
+//    		}        	
     	}
     }
     

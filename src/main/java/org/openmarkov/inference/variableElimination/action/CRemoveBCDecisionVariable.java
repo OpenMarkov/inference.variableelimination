@@ -78,7 +78,7 @@ public class CRemoveBCDecisionVariable extends CRemoveBCVariableEdit
 		
 		// 6.2 Maximized probability
 		GTablePotential newCEPotential = null;
-		TablePotential maximizedPotential = null;
+		TablePotential maximizedProbPotential = null;
 		if (joinProb != null) {
 			List<Variable> variablesToKeep = joinProb.getVariables();
 			variablesToKeep.remove(variable);
@@ -86,11 +86,11 @@ public class CRemoveBCDecisionVariable extends CRemoveBCVariableEdit
 			variablesToEliminate.add(variable);
 			List<Potential> joinProbPotentials = new ArrayList<Potential>(1);
 			joinProbPotentials.add(joinProb);
-			maximizedPotential = (TablePotential) DiscretePotentialOperations
+			maximizedProbPotential = (TablePotential) DiscretePotentialOperations
 				.multiplyAndMaximize(joinProbPotentials, variablesToKeep, variable)[0];
 			// 6.3 Normalized probability from maximized probability and join probability
 			TablePotential normalizedProb =	(TablePotential) DiscretePotentialOperations
-				.divide(joinProb, maximizedPotential);
+				.divide(joinProb, maximizedProbPotential);
 			// 6.4 Computes the new Cost-Effectiveness potential from normalized probability and old cePotential
 			List<Potential> probAndUtility = new ArrayList<Potential>();
 			probAndUtility.add(normalizedProb); 
@@ -113,14 +113,10 @@ public class CRemoveBCDecisionVariable extends CRemoveBCVariableEdit
 		// 7. Update optimal strategy
 		optimalStrategy.put(variable, newCEPotential);
 		// 8. Adds the new potentials to the network
-		if (newCEPotential.getTableSize() > 1) {
-			if (maximizedPotential != null) {
-				this.addEdit(new AddPotentialEdit(probNet, maximizedPotential));
-			}
-			this.addEdit(new AddPotentialEdit(probNet, newCEPotential));
-		} else { // 9 If there are no more variables in the potential, it remains the global CEP.
-			globalCEP = (CEP)newCEPotential.elementTable.get(0);
+		if (maximizedProbPotential != null) {
+			this.addEdit(new AddPotentialEdit(probNet, maximizedProbPotential));
 		}
+		this.addEdit(new AddPotentialEdit(probNet, newCEPotential));
 	}
 
 }
