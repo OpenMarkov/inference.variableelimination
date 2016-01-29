@@ -62,7 +62,7 @@ public class VariableEliminationCore {
 	/** Decision variables with their policies. */
 	private Map<Variable, TablePotential> optimalStrategy;	
 	
-    private boolean notEvaluatedFirstDecision;
+    private boolean thereIsACEPotential;
 
 	private PNESupport pneSupport;
 	
@@ -119,9 +119,9 @@ public class VariableEliminationCore {
     	while ((variableToDelete = heuristic.getVariableToDelete()) != null) {
 			NodeType nodeType = markovDecisionNetwork.getNode(variableToDelete).getNodeType();
     		CRemoveVariableEdit edit = null;
-
+    		
     		if (nodeType == NodeType.CHANCE) { // Remove chance variable
-    			if (isCostEffectiveness && !notEvaluatedFirstDecision) { // Cost-effectiveness chance variable
+    			if (isCostEffectiveness && thereIsACEPotential) { // Cost-effectiveness chance variable
     				edit = new CRemoveBCChanceVariable(markovDecisionNetwork, variableToDelete);
     			}
     			else { // Uni-criteron chance variable. If no decision has been eliminated yet, the elimination of a 
@@ -130,9 +130,9 @@ public class VariableEliminationCore {
     			}
     		} else { // Remove decision variable
     			if (isCostEffectiveness) { // Cost-effectiveness decision variable
-    				if (notEvaluatedFirstDecision) { // Convert to Cost-effectiveness network
-    					notEvaluatedFirstDecision = false;
+    				if (!thereIsACEPotential) { // Convert to Cost-effectiveness network
     					createCEPPotential();
+    					thereIsACEPotential = true;
     				}
     				edit = new CRemoveBCDecisionVariable(markovDecisionNetwork, variableToDelete, optimalStrategy);
     			}
@@ -270,7 +270,7 @@ public class VariableEliminationCore {
 			EliminationHeuristic heuristic, 
 			boolean isCostEffectiveness){
 
-		notEvaluatedFirstDecision = true;
+		thereIsACEPotential = false;
 		this.markovDecisionNetwork = markovDecisionNetwork;
         this.heuristic = heuristic;
         
