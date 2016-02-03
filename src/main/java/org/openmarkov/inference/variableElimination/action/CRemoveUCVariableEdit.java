@@ -23,16 +23,6 @@ import org.openmarkov.inference.variableElimination.operation.VariableEliminatio
 @SuppressWarnings("serial")
 public abstract class CRemoveUCVariableEdit extends CRemoveVariableEdit implements UsesVariable {
 
-    /**
-     * List of constant potentials used in the inference. Probability constant
-     * potentials are always removed and not included in this list. They are
-     * useful to detect IncompatibleEvidenceException (constant 0.0) Utility
-     * constant potential are stored in this list to simplify the management of
-     * this kind of potentials instead of storing them in the
-     * MarkovDecisionNetwork.
-     */
-    private Set<TablePotential> constantPotentials;
-
     private List<Variable> decisionsUntilEnd;
 
     /**
@@ -43,7 +33,6 @@ public abstract class CRemoveUCVariableEdit extends CRemoveVariableEdit implemen
             ProbNet probNet ,
             Variable variableToDelete) {
         super(probNet, variableToDelete);
-        this.constantPotentials = probNet.getConstantPotentials();
     }
 
     public void undo() {
