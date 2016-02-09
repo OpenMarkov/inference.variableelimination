@@ -7,7 +7,7 @@ import org.openmarkov.core.model.network.NodeType;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.TablePotential;
-import org.openmarkov.inference.variableElimination.model.CEP;
+import org.openmarkov.core.model.network.CEP;
 
 /** @author Manuel Arias */
 public class CRemoveVariableEdit extends CompoundPNEdit {

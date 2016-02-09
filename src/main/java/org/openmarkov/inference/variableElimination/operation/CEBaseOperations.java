@@ -15,7 +15,7 @@ import org.openmarkov.core.model.network.potential.Intervention;
 import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.treeadd.TreeADDBranch;
 import org.openmarkov.core.model.network.potential.treeadd.TreeADDPotential;
-import org.openmarkov.inference.variableElimination.model.CEP;
+import org.openmarkov.core.model.network.CEP;
 
 /**
  * @author Manuel Arias
