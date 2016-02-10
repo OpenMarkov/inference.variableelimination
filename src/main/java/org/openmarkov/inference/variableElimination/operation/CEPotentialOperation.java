@@ -34,7 +34,7 @@ public class CEPotentialOperation {
 	private final static int FIRST_VARIABLE_POSITION = 0;
 	
 	/** Receives an influence diagram with several utilities. 
-	 * @param markovDecisionNetwork. <code>ProbNet</code> */
+	 * @param markovDecisionNetwork <code>ProbNet</code> */
 	public static ProbNet getCostEffectivenessNetwork(ProbNet markovDecisionNetwork) {
 		
 		List<Node> utilityNodes = markovDecisionNetwork.getNodes(NodeType.UTILITY);
@@ -47,7 +47,7 @@ public class CEPotentialOperation {
 	}
 
 	/**
-	 * @param utilityNodes
+	 * @param utilityNodes Utility nodes without parents
 	 * @return A list of utility nodes without parents.
 	 */
 	public static List<Node> getUtilitiesWithoutChildren(
@@ -107,7 +107,7 @@ public class CEPotentialOperation {
 
 	/** Removes the utilities and links that are parents of the received Node.
 	 * @param influenceDiagram 
-	 * @param Node. <code>Node</code> */
+	 * @param node <code>Node</code> */
 	private static void removeUtilityParents(Node node, ProbNet influenceDiagram) {
 		List<Node> parentsNodes = node.getParents();
 		for (Node parentNode : parentsNodes) {
@@ -122,11 +122,11 @@ public class CEPotentialOperation {
 	/**
 	 * Multiplies a <code>GTablePotential</code> of <code>CEPartitionPotential</code>
 	 * and a <code>TablePotential</code>
-	 * 
-	 * @param gPotential
-	 *            <code>GTablePotential</code>.
+	 *
 	 * @param potential
 	 *            <code>TablePotential</code>.
+	 * @param gPotential
+	 *            <code>GTablePotential</code>.
 	 * @return A <code>GTablePotential</code> of <code>CEPartitionPotential</code> with
 	 *         the same variables of the received <code>GTablePotential</code>,
 	 *         in the same order, at the beginning plus the variables of the
@@ -134,7 +134,7 @@ public class CEPotentialOperation {
 	 *         <code>GTablePotential</code> at the end.
 	 */
 	@SuppressWarnings("unchecked")
-	public static GTablePotential multiply(GTablePotential gPotential, TablePotential potential) {
+	public static GTablePotential multiply(TablePotential potential, GTablePotential gPotential) {
 		
 		// Create returning potential
 		ArrayList<Variable> gVariables = new ArrayList<Variable>(gPotential.getVariables());
@@ -244,9 +244,9 @@ public class CEPotentialOperation {
 	 * @throws CostEffectivenessException 
 	 */
 	@SuppressWarnings("unchecked")
-	public static GTablePotential multiplyAndMarginalize(GTablePotential utilityPotential,
-			TablePotential probabilityPotential, 
-			Variable variableToRemove) 
+	public static GTablePotential multiplyAndMarginalize(TablePotential probabilityPotential,
+														 GTablePotential utilityPotential,
+														 Variable variableToRemove)
 					throws CostEffectivenessException {
 		
 		// Create returning potential
@@ -318,7 +318,7 @@ public class CEPotentialOperation {
 	}
 	
 	/**
-	 * @param partitions. <code>List</code> of <code>CEPartition</code>s.
+	 * @param partitions <code>List</code> of <code>CEPartition</code>s.
 	 * @return <code>true</code> when all the partitions have a zero probability.
 	 */
 	private static boolean allZeroPartition(
@@ -338,9 +338,9 @@ public class CEPotentialOperation {
 	 * <code>Node</code> has as parents the parents of all the cost and
 	 * effectiveness parents. This method assumes that there are no super value
 	 * nodes 
-	 * @param influenceDiagram. <code>ProbNet</code>
-	 * @param lambdaMin. <code>Double</code>
-	 * @param lambdaMax. <code>Double</code>
+	 * @param influenceDiagram <code>ProbNet</code>
+	 * @param lambdaMin <code>Double</code>
+	 * @param lambdaMax <code>Double</code>
 	 * @throws CostEffectivenessException 
 	 * @throws NotEvaluableNetworkException */
 	public static ProbNet getInitializedID(
@@ -469,7 +469,7 @@ public class CEPotentialOperation {
     }
 
 	/** Get potentials attached to a variable whose criterion is cost and sums them.
-	 * @param probNet. <code>ProbNet</code>
+	 * @param influenceDiagram <code>ProbNet</code>
 	 * @return <code>TablePotential</code>
 	 * @throws CostEffectivenessException   */
 	private static TablePotential getCostPotential(ProbNet influenceDiagram) {
@@ -490,7 +490,7 @@ public class CEPotentialOperation {
 	}
 
 	/** Get potentials attached to a variable whose criterion is effectiveness and adds them.
-	 * @param probNet. <code>ProbNet</code>
+	 * @param influenceDiagram <code>ProbNet</code>
 	 * @return <code>TablePotential</code>
 	 * @throws CostEffectivenessException   */
 	private static TablePotential getEffectivenessPotential(ProbNet influenceDiagram) {
@@ -518,7 +518,7 @@ public class CEPotentialOperation {
 	 * @return Marginalization of <code>potential</code>. Each configuration is
 	 *         the addition of several <code>CEPartitionPotential</code>
 	 * @throws CostEffectivenessException 
-	 * @throws NotEnoughMemoryException 
+	 * @throws PotentialOperationException
 	 */
 	@SuppressWarnings("unchecked")
 	public static GTablePotential marginalize(GTablePotential cepsPotential, Variable variableToDelete, double[] chanceVariableDistribution) 
