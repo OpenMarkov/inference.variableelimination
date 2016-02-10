@@ -10,13 +10,18 @@ import org.openmarkov.core.exception.NodeNotFoundException;
 import org.openmarkov.core.exception.NonProjectablePotentialException;
 import org.openmarkov.core.exception.PotentialOperationException;
 import org.openmarkov.core.exception.WrongCriterionException;
-import org.openmarkov.core.model.network.*;
+import org.openmarkov.core.model.network.Node;
+import org.openmarkov.core.model.network.NodeType;
+import org.openmarkov.core.model.network.ProbNet;
+import org.openmarkov.core.model.network.Variable;
+import org.openmarkov.core.model.network.VariableType;
 import org.openmarkov.core.model.network.potential.GTablePotential;
 import org.openmarkov.core.model.network.potential.Intervention;
 import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
+import org.openmarkov.core.model.network.CEP;
 import org.openmarkov.inference.variableElimination.operation.CEBaseOperations;
 
 /** 
@@ -154,7 +159,7 @@ public class CreatePotentialUtility {
     }
 
 	/** Get potentials attached to a variable whose criterion is cost and sums them.
-	 * @param probNet <code>ProbNet</code>
+	 * @param probNet. <code>ProbNet</code>
 	 * @return <code>TablePotential</code>
 	 * @throws CostEffectivenessException   */
 	private static TablePotential getCostPotential(ProbNet influenceDiagram) 
@@ -182,7 +187,7 @@ public class CreatePotentialUtility {
 	}
 
 	/** Get potentials attached to a variable whose criterion is effectiveness and adds them.
-	 * @param probNet <code>ProbNet</code>
+	 * @param probNet. <code>ProbNet</code>
 	 * @return <code>TablePotential</code>
 	 * @throws CostEffectivenessException   */
 	private static TablePotential getEffectivenessPotential(ProbNet influenceDiagram) 

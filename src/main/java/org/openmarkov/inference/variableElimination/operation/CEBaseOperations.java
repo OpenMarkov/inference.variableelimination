@@ -4,13 +4,18 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.openmarkov.core.exception.CostEffectivenessException;
-import org.openmarkov.core.model.network.*;
+import org.openmarkov.core.model.network.Criterion;
 import org.openmarkov.core.model.network.Criterion.CECriterion;
+import org.openmarkov.core.model.network.Node;
+import org.openmarkov.core.model.network.State;
+import org.openmarkov.core.model.network.Variable;
+import org.openmarkov.core.model.network.VariableType;
 import org.openmarkov.core.model.network.potential.DeltaPotential;
 import org.openmarkov.core.model.network.potential.Intervention;
 import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.treeadd.TreeADDBranch;
 import org.openmarkov.core.model.network.potential.treeadd.TreeADDPotential;
+import org.openmarkov.core.model.network.CEP;
 
 /**
  * @author Manuel Arias
@@ -36,7 +41,7 @@ public class CEBaseOperations {
 	 * @return <code>CEPartitionPotential</code>
 	 * @throws CostEffectivenessException
 	 */
-	public static CEP optimalCEP(Variable decisionVariable, List<CEP> partitions)
+	public static CEP optimalCEP(Variable decisionVariable, List<CEP> partitions) 
 			throws CostEffectivenessException {
 		CEP result;
 		int i;
