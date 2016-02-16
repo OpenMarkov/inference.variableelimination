@@ -109,6 +109,37 @@ public class VariableEliminationCore {
     	Variable variableToDelete;
     	while ((variableToDelete = heuristic.getVariableToDelete()) != null) {
 			try {
+				int mb = 1024*1024;
+				//Getting the runtime reference from system
+				Runtime runtime = Runtime.getRuntime();
+
+
+//				System.out.println("##### Heap utilization statistics [MB] #####");
+				System.out.println("Deleting variable\t" + variableToDelete.getName());
+//				//Print used memory
+//				System.out.println("Used Memory:" + (runtime.totalMemory() - runtime.freeMemory()) / mb);
+//
+//				//Print free memory
+//				System.out.println("Free Memory:" + runtime.freeMemory() / mb);
+//
+//				//Print total available memory
+//				System.out.println("Total Memory:" + runtime.totalMemory() / mb);
+//
+//				//Print Maximum available memory
+//				System.out.println("Max Memory:" + runtime.maxMemory() / mb);
+//
+				int potentialsSize = 0;
+				int maxPotentialSize = 0;
+				for (Potential potential : markovDecisionNetwork.getPotentials()){
+					int potentialSize = ((TablePotential)potential).getValues().length;
+					potentialsSize += potentialSize;
+					maxPotentialSize = (potentialSize > maxPotentialSize) ? potentialSize : maxPotentialSize;
+				}
+
+				System.out.println("\tMax potential size\t" + maxPotentialSize);
+				System.out.println("\tPotentials size\t" + potentialsSize);
+				System.out.println("\tNum potentials\t" + markovDecisionNetwork.getPotentials().size());
+
 				eliminateVariable(variableToDelete);
 			} catch (UnexpectedInferenceException | PotentialOperationException | CostEffectivenessException |
 					NonProjectablePotentialException | DoEditException | WrongCriterionException e) {
