@@ -106,6 +106,7 @@ public class VariableEliminationCore {
      */
     private void performVariableElimination() throws UnexpectedInferenceException {
 
+		long start = System.currentTimeMillis();
     	Variable variableToDelete;
     	while ((variableToDelete = heuristic.getVariableToDelete()) != null) {
 			try {
@@ -114,20 +115,20 @@ public class VariableEliminationCore {
 				Runtime runtime = Runtime.getRuntime();
 
 
-//				System.out.println("##### Heap utilization statistics [MB] #####");
+				System.out.println("##### Heap utilization statistics [MB] #####");
 				System.out.println("Deleting variable\t" + variableToDelete.getName());
-//				//Print used memory
-//				System.out.println("Used Memory:" + (runtime.totalMemory() - runtime.freeMemory()) / mb);
-//
-//				//Print free memory
-//				System.out.println("Free Memory:" + runtime.freeMemory() / mb);
-//
-//				//Print total available memory
-//				System.out.println("Total Memory:" + runtime.totalMemory() / mb);
-//
-//				//Print Maximum available memory
-//				System.out.println("Max Memory:" + runtime.maxMemory() / mb);
-//
+				//Print used memory
+				System.out.println("Used Memory:" + (runtime.totalMemory() - runtime.freeMemory()) / mb);
+
+				//Print free memory
+				System.out.println("Free Memory:" + runtime.freeMemory() / mb);
+
+				//Print total available memory
+				System.out.println("Total Memory:" + runtime.totalMemory() / mb);
+
+				//Print Maximum available memory
+				System.out.println("Max Memory:" + runtime.maxMemory() / mb);
+
 				int potentialsSize = 0;
 				int maxPotentialSize = 0;
 				for (Potential potential : markovDecisionNetwork.getPotentials()){
@@ -136,9 +137,9 @@ public class VariableEliminationCore {
 					maxPotentialSize = (potentialSize > maxPotentialSize) ? potentialSize : maxPotentialSize;
 				}
 
-				System.out.println("\tMax potential size\t" + maxPotentialSize);
-				System.out.println("\tPotentials size\t" + potentialsSize);
-				System.out.println("\tNum potentials\t" + markovDecisionNetwork.getPotentials().size());
+				System.out.println("Max potential size\t" + maxPotentialSize);
+				System.out.println("Potentials size\t" + potentialsSize);
+				System.out.println("Num potentials\t" + markovDecisionNetwork.getPotentials().size());
 
 				eliminateVariable(variableToDelete);
 			} catch (UnexpectedInferenceException | PotentialOperationException | CostEffectivenessException |
@@ -146,7 +147,10 @@ public class VariableEliminationCore {
 				throw new UnexpectedInferenceException(e.getMessage());
 			}
 		}
-    }
+
+		long finish = System.currentTimeMillis();
+		System.out.println("Execution was do in " + (finish - start) + " ms.");
+	}
 
 	/**
 	 *
