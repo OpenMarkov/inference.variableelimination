@@ -18,6 +18,7 @@ import org.openmarkov.core.inference.heuristic.EliminationHeuristic;
 import org.openmarkov.core.model.network.*;
 import org.openmarkov.core.model.network.potential.*;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
+import org.openmarkov.core.model.network.potential.operation.PotentialOperations;
 import org.openmarkov.inference.variableElimination.action.CreatePotentialUtility;
 import org.openmarkov.inference.variableElimination.operation.CEPotentialOperation;
 
@@ -108,26 +109,26 @@ public class VariableEliminationCore {
 
 		long start = System.currentTimeMillis();
     	Variable variableToDelete;
+		System.out.println("Variable" + "\t" + "Time slice" + "\t" + "Max Pot Size" + "\t" + "Potentials size" + "\t" + "Num potentials");
     	while ((variableToDelete = heuristic.getVariableToDelete()) != null) {
 			try {
 				int mb = 1024*1024;
 				//Getting the runtime reference from system
-				Runtime runtime = Runtime.getRuntime();
-
-
-				System.out.println("##### Heap utilization statistics [MB] #####");
-				System.out.println("Deleting variable\t" + variableToDelete.getName());
-				//Print used memory
-				System.out.println("Used Memory:" + (runtime.totalMemory() - runtime.freeMemory()) / mb);
-
-				//Print free memory
-				System.out.println("Free Memory:" + runtime.freeMemory() / mb);
-
-				//Print total available memory
-				System.out.println("Total Memory:" + runtime.totalMemory() / mb);
-
-				//Print Maximum available memory
-				System.out.println("Max Memory:" + runtime.maxMemory() / mb);
+//				Runtime runtime = Runtime.getRuntime();
+//
+//
+////				System.out.println("##### Heap utilization statistics [MB] #####");
+//				//Print used memory
+//				System.out.println("Used Memory:" + (runtime.totalMemory() - runtime.freeMemory()) / mb);
+//
+//				//Print free memory
+//				System.out.println("Free Memory:" + runtime.freeMemory() / mb);
+//
+//				//Print total available memory
+//				System.out.println("Total Memory:" + runtime.totalMemory() / mb);
+//
+//				//Print Maximum available memory
+//				System.out.println("Max Memory:" + runtime.maxMemory() / mb);
 
 				int potentialsSize = 0;
 				int maxPotentialSize = 0;
@@ -137,9 +138,8 @@ public class VariableEliminationCore {
 					maxPotentialSize = (potentialSize > maxPotentialSize) ? potentialSize : maxPotentialSize;
 				}
 
-				System.out.println("Max potential size\t" + maxPotentialSize);
-				System.out.println("Potentials size\t" + potentialsSize);
-				System.out.println("Num potentials\t" + markovDecisionNetwork.getPotentials().size());
+				int timeSlice = (variableToDelete.getTimeSlice() >= 0) ? variableToDelete.getTimeSlice() : -1;
+				System.out.println(variableToDelete.getBaseName() + "\t" + timeSlice + "\t" + maxPotentialSize + "\t" + potentialsSize + "\t" + markovDecisionNetwork.getPotentials().size());
 
 				eliminateVariable(variableToDelete);
 			} catch (UnexpectedInferenceException | PotentialOperationException | CostEffectivenessException |
@@ -149,7 +149,7 @@ public class VariableEliminationCore {
 		}
 
 		long finish = System.currentTimeMillis();
-		System.out.println("Execution was do in " + (finish - start) + " ms.");
+		System.out.println("Execution was do in\t " + (finish - start) + " ms.");
 	}
 
 	/**
@@ -181,6 +181,8 @@ public class VariableEliminationCore {
 			utilityPotentials.add((TablePotential)potential);
 			markovDecisionNetwork.removePotential(potential);
 		}
+
+		utilityPotentials = sumByCriterion(utilityPotentials);
 
 		RemoveNodeEdit removeNodeEdit = new RemoveNodeEdit(markovDecisionNetwork, variableToDelete);
 		pneSupport.doEdit(removeNodeEdit);
@@ -247,6 +249,33 @@ public class VariableEliminationCore {
 				markovDecisionNetwork.addPotential(utilityPotential);
 			}
 		}
+	}
+
+	private List<TablePotential> sumByCriterion(List<TablePotential> utilityPotentials) {
+		// create the set of criteria
+		Set<Criterion> criteria = new HashSet<>();
+		for (TablePotential potential : utilityPotentials) {
+			criteria.add(potential.getUtilityVariable().getDecisionCriterion());
+		}
+
+		// create an empty list for each criterion
+		Map<Criterion, List<TablePotential>> potentialsByCriterion = new HashMap<>();
+		for (Criterion criterion : criteria) {
+			List<TablePotential> criterionList = new ArrayList<>();
+			potentialsByCriterion.put(criterion, criterionList);
+		}
+
+		// put each potential in its list
+		for (TablePotential potential : utilityPotentials) {
+			potentialsByCriterion.get(potential.getUtilityVariable().getDecisionCriterion()).add(potential);
+		}
+
+		// sum the potentials for each criterion
+		List<TablePotential> utilityPotentialsByCriterion = new ArrayList<>(criteria.size());
+		for (Criterion criterion : criteria) {
+			utilityPotentialsByCriterion.add(DiscretePotentialOperations.sum(potentialsByCriterion.get(criterion)));
+		}
+		return utilityPotentialsByCriterion;
 	}
 
 
