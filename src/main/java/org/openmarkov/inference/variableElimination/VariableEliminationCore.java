@@ -367,6 +367,9 @@ public class VariableEliminationCore {
 		for (Potential potential : markovDecisionNetwork.getPotentialsByRole(PotentialRole.CONDITIONAL_PROBABILITY)) {
 			probPotentials.add((TablePotential)potential);
 		}
+		for (Potential potential : markovDecisionNetwork.getPotentialsByRole(PotentialRole.POLICY)) {
+			probPotentials.add((TablePotential)potential);
+		}
 
 		return DiscretePotentialOperations.multiply(probPotentials);
 	}
