@@ -18,7 +18,6 @@ import org.openmarkov.core.inference.heuristic.EliminationHeuristic;
 import org.openmarkov.core.model.network.*;
 import org.openmarkov.core.model.network.potential.*;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
-import org.openmarkov.core.model.network.potential.operation.PotentialOperations;
 import org.openmarkov.inference.variableElimination.action.CreatePotentialUtility;
 import org.openmarkov.inference.variableElimination.operation.CEPotentialOperation;
 
@@ -361,16 +360,23 @@ public class VariableEliminationCore {
 	 */
 	public TablePotential getProbability() {
 		List<TablePotential> probPotentials = new ArrayList<>();
-		for (Potential potential : markovDecisionNetwork.getPotentialsByRole(PotentialRole.JOINT_PROBABILITY)) {
-			probPotentials.add((TablePotential)potential);
-		}
-		for (Potential potential : markovDecisionNetwork.getPotentialsByRole(PotentialRole.CONDITIONAL_PROBABILITY)) {
-			probPotentials.add((TablePotential)potential);
-		}
-		for (Potential potential : markovDecisionNetwork.getPotentialsByRole(PotentialRole.POLICY)) {
-			probPotentials.add((TablePotential)potential);
+		List<Potential> allPotentials = markovDecisionNetwork.getPotentials();
+		for (Potential potential : allPotentials) {
+			if (potential.getPotentialRole() != PotentialRole.UTILITY) {
+				probPotentials.add((TablePotential)potential);
+			}
 		}
 
+//		for (Potential potential : markovDecisionNetwork.getPotentialsByRole(PotentialRole.JOINT_PROBABILITY)) {
+//			probPotentials.add((TablePotential)potential);
+//		}
+//		for (Potential potential : markovDecisionNetwork.getPotentialsByRole(PotentialRole.CONDITIONAL_PROBABILITY)) {
+//			probPotentials.add((TablePotential)potential);
+//		}
+//		for (Potential potential : markovDecisionNetwork.getPotentialsByRole(PotentialRole.POLICY)) {
+//			probPotentials.add((TablePotential)potential);
+//		}
+//
 		return DiscretePotentialOperations.multiply(probPotentials);
 	}
 

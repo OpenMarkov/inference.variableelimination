@@ -521,13 +521,17 @@ public class CEPotentialOperation {
 	 * @throws PotentialOperationException
 	 */
 	@SuppressWarnings("unchecked")
-	public static GTablePotential marginalize(GTablePotential cepsPotential, Variable variableToDelete, double[] chanceVariableDistribution) 
+	public static GTablePotential marginalize(
+				GTablePotential cepsPotential,
+				Variable variableToDelete,
+				double[] chanceVariableDistribution) 
 			throws PotentialOperationException, CostEffectivenessException {
+		
 		// create returning potential
 		ArrayList<Variable> potentialVariables = new ArrayList<Variable>(cepsPotential.getVariables());
 		int numVariables = potentialVariables.size();
 		potentialVariables.remove(variableToDelete);
-		GTablePotential marginalized = new GTablePotential(potentialVariables, PotentialRole.UNSPECIFIED);
+		GTablePotential marginalized = new GTablePotential(potentialVariables, cepsPotential.getPotentialRole());
 
 		// create a fictitious potential with variables: decision + remainder
 		ArrayList<Variable> fictitiousVariables = new ArrayList<Variable>();
