@@ -115,7 +115,7 @@ public class CreatePotentialUtility {
     	// Get cost and effectiveness potential
     	GTablePotential gPotential = new GTablePotential(new ArrayList<Variable>(ceVariables), PotentialRole.UTILITY);
 
-    	if (gPotential.elementTable.size() <= 1) { 
+    	if (ceVariables.size() == 0) { 
     		// Cost and effectiveness potentials are constants, so also the cost-effectiveness potential
 			Intervention[] interventions = new Intervention[1];
 			CEP partition = new CEP(
