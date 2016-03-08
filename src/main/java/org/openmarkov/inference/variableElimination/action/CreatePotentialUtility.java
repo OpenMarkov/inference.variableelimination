@@ -30,6 +30,8 @@ import org.openmarkov.inference.variableElimination.operation.CEBaseOperations;
  * @author Manuel Arias
  */
 public class CreatePotentialUtility {
+	
+	public final static String defaultCEVariableName = "CostEffectiveness";
 
 	/** Remove cost and effectiveness nodes and potentials replacing them for
 	 * a new cost-effectiveness node and potential. The new 
@@ -101,58 +103,64 @@ public class CreatePotentialUtility {
 					throws CostEffectivenessException {
 
     	// Gets the union of the variables of cost and effectiveness potential
-    	ArrayList<Variable> variables = 
-    		new ArrayList<Variable>(costPotential.getVariables());
-    	ArrayList<Variable> effectivenessVariables = new ArrayList<Variable>( 
-    		effectivenessPotential.getVariables());
+    	ArrayList<Variable> ceVariables = new ArrayList<Variable>(costPotential.getVariables());
+    	
+    	ArrayList<Variable> effectivenessVariables = new ArrayList<Variable>(effectivenessPotential.getVariables());
     	for (Variable effectivenessVariable : effectivenessVariables) {
-    		if (!variables.contains(effectivenessVariable)) {
-    			variables.add(effectivenessVariable);
+    		if (!ceVariables.contains(effectivenessVariable)) {
+    			ceVariables.add(effectivenessVariable);
     		}
     	}
     	
     	// Get cost and effectiveness potential
-    	GTablePotential gPotential = new GTablePotential(
-    			new ArrayList<Variable>(variables), PotentialRole.UTILITY);
+    	GTablePotential gPotential = new GTablePotential(new ArrayList<Variable>(ceVariables), PotentialRole.UTILITY);
 
-   		int[] dimensionsResult = gPotential.getDimensions();
+    	if (gPotential.elementTable.size() == 1) { 
+    		// Cost and effectiveness potentials are constants, so also the cost-effectiveness potential
+			Intervention[] interventions = new Intervention[1];
+			CEP partition = new CEP(
+					interventions, costPotential.values, effectivenessPotential.values, null, lambdaMin, lambdaMax);
+			gPotential.elementTable.add(partition);    		
+    	} else {
+    		int[] dimensionsResult = gPotential.getDimensions();
 
-   		// offsets accumulate algorithm
-   		// Set up variables
-   		int[] coordinate = new int[dimensionsResult.length];
-   		int[][] accumulatedOffsets = new int[2][];
-   		accumulatedOffsets[0] = gPotential.getAccumulatedOffsets(costPotential.getVariables());
-   		accumulatedOffsets[1] = gPotential.getAccumulatedOffsets(effectivenessPotential.getVariables());
-   		int[] positions = {costPotential.getInitialPosition(), effectivenessPotential.getInitialPosition()};
-   		int increasedVariable; 
-   		int tableSize = gPotential.getTableSize();
+    		// Offsets accumulate algorithm
+    		// 1. Set up variables
+    		int[] coordinate = new int[dimensionsResult.length];
+    		int[][] accumulatedOffsets = new int[2][];
+    		accumulatedOffsets[0] = gPotential.getAccumulatedOffsets(costPotential.getVariables());
+    		accumulatedOffsets[1] = gPotential.getAccumulatedOffsets(effectivenessPotential.getVariables());
+    		int[] positions = {costPotential.getInitialPosition(), effectivenessPotential.getInitialPosition()};
+    		int increasedVariable; 
+    		int tableSize = gPotential.getTableSize();
 
-   		// Loop
-   		for (int i = 0; i < tableSize; i++) {
-   			double[] costs = {costPotential.values[positions[0]]};
-   			double[] effectivities = {effectivenessPotential.values[positions[1]]};
-   			Intervention[] interventions = new Intervention[1];
-   			CEP partition = new CEP(
-   					interventions, costs, effectivities, null, lambdaMin, lambdaMax);
-   	   		gPotential.elementTable.add(partition);
-   	   		// calculate next position using accumulated offsets
-   	   		increasedVariable = 0;
-   	        for (int j = 0; j < coordinate.length; j++) {
-   	            coordinate[j]++;
-   	            if (coordinate[j] < dimensionsResult[j]) {
-   	                increasedVariable = j;
-   	                break;
-   	            }
-   	            coordinate[j] = 0;
-   	        }
+    		// 2. Potential initialization operation
+    		for (int i = 0; i < tableSize; i++) {
+    			double[] costs = {costPotential.values[positions[0]]};
+    			double[] effectivities = {effectivenessPotential.values[positions[1]]};
+    			Intervention[] interventions = new Intervention[1];
+    			CEP partition = new CEP(
+    					interventions, costs, effectivities, null, lambdaMin, lambdaMax);
+    			gPotential.elementTable.add(partition);
+    			// calculate next position using accumulated offsets
+    			increasedVariable = 0;
+    			for (int j = 0; j < coordinate.length; j++) {
+    				coordinate[j]++;
+    				if (coordinate[j] < dimensionsResult[j]) {
+    					increasedVariable = j;
+    					break;
+    				}
+    				coordinate[j] = 0;
+    			}
 
-   	        // update the positions of the potentials we are multiplying
-   	        for (int j = 0; j < positions.length; j++) {
-   	            positions[j] += accumulatedOffsets[j][increasedVariable];
-   	        }   			
-   		}
+    			// 3. Update the positions of the potentials we are multiplying
+    			for (int j = 0; j < positions.length; j++) {
+    				positions[j] += accumulatedOffsets[j][increasedVariable];
+    			}   			
+    		}
+    	}
 		
-		Variable ceVariable = new Variable("CostEffectiveness");
+		Variable ceVariable = new Variable(defaultCEVariableName);
 		ceVariable.setVariableType(VariableType.NUMERIC);
 		gPotential.setUtilityVariable(ceVariable);
    		return gPotential;
