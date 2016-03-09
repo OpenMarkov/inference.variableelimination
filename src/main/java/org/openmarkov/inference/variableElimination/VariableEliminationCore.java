@@ -183,17 +183,26 @@ public class VariableEliminationCore {
 						marginalize(jointProbability, variableToDelete);
 				TablePotential conditionalProbability = DiscretePotentialOperations.
 						divide(jointProbability, marginalProbability);
+
+				List<Variable> orderedVariables = new ArrayList<>();
+				orderedVariables.add(variableToDelete);
+				for (Variable variable : conditionalProbability.getVariables()) {
+					if (variable != variableToDelete) {
+						orderedVariables.add(variable);
+					}
+				}
+				conditionalProbability = DiscretePotentialOperations.reorder(conditionalProbability, orderedVariables);
 				conditionalProbability.setPotentialRole(PotentialRole.CONDITIONAL_PROBABILITY);
 				markovDecisionNetwork.addPotential(marginalProbability);
 
 				if (isUnicriterion || !thereIsCEPPotential) {
 					// eliminate the chance variable as in the unicriterion case
 					for (TablePotential utilityPotential : utilityPotentials) {
-						List<TablePotential> potentials = new ArrayList<>(2);
-						potentials.add(conditionalProbability);
-						potentials.add(utilityPotential);
+//						List<TablePotential> potentials = new ArrayList<>(2);
+//						potentials.add(conditionalProbability);
+//						potentials.add(utilityPotential);
 						Potential marginalizedUtilityPotential = DiscretePotentialOperations.
-								multiplyAndMarginalize(potentials, variableToDelete);
+								multiplyAndMarginalize(conditionalProbability, utilityPotential, variableToDelete);
 						marginalizedUtilityPotential.setPotentialRole(PotentialRole.UTILITY);
 						marginalizedUtilityPotential.setUtilityVariable(utilityPotential.getUtilityVariable());
 						markovDecisionNetwork.addPotential(marginalizedUtilityPotential);

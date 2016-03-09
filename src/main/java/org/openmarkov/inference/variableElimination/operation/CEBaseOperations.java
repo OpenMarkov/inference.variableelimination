@@ -13,6 +13,7 @@ import org.openmarkov.core.model.network.VariableType;
 import org.openmarkov.core.model.network.potential.DeltaPotential;
 import org.openmarkov.core.model.network.potential.Intervention;
 import org.openmarkov.core.model.network.potential.Potential;
+import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
 import org.openmarkov.core.model.network.potential.treeadd.TreeADDBranch;
 import org.openmarkov.core.model.network.potential.treeadd.TreeADDPotential;
 import org.openmarkov.core.model.network.CEP;
@@ -165,7 +166,7 @@ public class CEBaseOperations {
 	 * @param allThresholds. <code>double[]</code>
 	 * @return <code>CEPartitionPotential</code>
 	 * @throws CostEffectivenessException */
-	private static CEP joinContiguousIntervals(CEP[] partitions, 
+	private static CEP joinContiguousIntervals(CEP[] partitions,
 			double[] allThresholds) throws CostEffectivenessException {
 		CEP unionPartition = joinPartitions(partitions, allThresholds);
 		int numIntervalsUnionPartition = unionPartition.getNumIntervals();
@@ -175,13 +176,14 @@ public class CEBaseOperations {
 		// Get a list of thresholds to remove, that is, intervals that can be joined.
 		double previousCost = unionPartition.getCost(0);
 		double previousEffectiveness = unionPartition.getEffectiveness(0);
-		Potential previousIntervention = unionPartition.getIntervention(0);
+		Intervention previousIntervention = unionPartition.getIntervention(0);
 		for (int i = 1; i < numIntervalsUnionPartition; i++) {
 			double actualCost = unionPartition.getCost(i);
 			double actualEffectiveness = unionPartition.getEffectiveness(i);
-			Potential actualIntervention = unionPartition.getIntervention(i);
-			if (actualCost == previousCost && actualEffectiveness == previousEffectiveness &&
-					(actualIntervention == previousIntervention || 
+			Intervention actualIntervention = unionPartition.getIntervention(i);
+			if (DiscretePotentialOperations.almostEqual(actualCost, previousCost) &&
+					DiscretePotentialOperations.almostEqual(actualEffectiveness, previousEffectiveness) &&
+					(actualIntervention == previousIntervention |
 					(actualIntervention != null && previousIntervention != null && actualIntervention.equals(previousIntervention)))) {
 				thresholdsToRemove[i - 1] = true;
 				numThresholdsToRemove++;
