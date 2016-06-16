@@ -33,55 +33,55 @@ public class CreatePotentialUtility {
 	
 	public final static String defaultCEVariableName = "CostEffectiveness";
 
-	/** Remove cost and effectiveness nodes and potentials replacing them for
-	 * a new cost-effectiveness node and potential. The new 
-	 * <code>Node</code> has as parents the parents of all the cost and
-	 * effectiveness parents. This method assumes that there are no super value
-	 * nodes 
-	 * @throws PotentialOperationException 
-	 * @throws CostEffectivenessException */
-	public static ProbNet getInitializedID(ProbNet influenceDiagram, double lambdaMin, double lambdaMax) 
-			throws CostEffectivenessException {
-		// Gets cost and effectiveness potentials of id
-		TablePotential costPotential = getCostPotential(influenceDiagram);
-		TablePotential effectivenessPotential = getEffectivenessPotential(influenceDiagram);
-		GTablePotential utilityPotential = createCEPotential(costPotential, effectivenessPotential, lambdaMin, lambdaMax);
-
-		// Remove cost and effectiveness potentials and adds the GTablePotential
-		List<Node> utilityNodes = influenceDiagram.getNodes(NodeType.UTILITY);
-
-		// Get parents of cost and effectiveness potentials
-		HashSet<Node> parents = new HashSet<Node>();
-		for (Node utilityNode : utilityNodes) {
-			parents.addAll(utilityNode.getParents());
-		}
-
-		// Remove cost and effectiveness potentials
-		for (Node node : utilityNodes) {
-			influenceDiagram.removePotentials(node.getPotentials());
-		}
-
-		// Remove cost and effectiveness nodes
-		for (Node node : utilityNodes) {
-			influenceDiagram.removeNode(node);
-		}
-
-		// Create ceNode
-		Variable ceVariable = utilityPotential.getUtilityVariable();
-		Node ceNode = influenceDiagram.addNode(ceVariable, NodeType.UTILITY);
-		utilityPotential.setUtilityVariable(ceVariable);
-		ceNode.addPotential(utilityPotential);
-
-		// Add links from parents to the new node
-		for (Node parent : parents) {
-			try {
-				influenceDiagram.addLink(parent.getVariable(), ceVariable, false);
-			} catch (NodeNotFoundException e) {
-				throw new CostEffectivenessException(e.getMessage());
-			}
-		}
-		return influenceDiagram;
-	}
+//	/** Remove cost and effectiveness nodes and potentials replacing them for
+//	 * a new cost-effectiveness node and potential. The new
+//	 * <code>Node</code> has as parents the parents of all the cost and
+//	 * effectiveness parents. This method assumes that there are no super value
+//	 * nodes
+//	 * @throws PotentialOperationException
+//	 * @throws CostEffectivenessException */
+//	public static ProbNet getInitializedID(ProbNet influenceDiagram, double lambdaMin, double lambdaMax)
+//			throws CostEffectivenessException {
+//		// Gets cost and effectiveness potentials of id
+//		TablePotential costPotential = getCostPotential(influenceDiagram);
+//		TablePotential effectivenessPotential = getEffectivenessPotential(influenceDiagram);
+//		GTablePotential utilityPotential = createCEPotential(costPotential, effectivenessPotential, lambdaMin, lambdaMax);
+//
+//		// Remove cost and effectiveness potentials and adds the GTablePotential
+//		List<Node> utilityNodes = influenceDiagram.getNodes(NodeType.UTILITY);
+//
+//		// Get parents of cost and effectiveness potentials
+//		HashSet<Node> parents = new HashSet<Node>();
+//		for (Node utilityNode : utilityNodes) {
+//			parents.addAll(utilityNode.getParents());
+//		}
+//
+//		// Remove cost and effectiveness potentials
+//		for (Node node : utilityNodes) {
+//			influenceDiagram.removePotentials(node.getPotentials());
+//		}
+//
+//		// Remove cost and effectiveness nodes
+//		for (Node node : utilityNodes) {
+//			influenceDiagram.removeNode(node);
+//		}
+//
+//		// Create ceNode
+//		Variable ceVariable = utilityPotential.getUtilityVariable();
+//		Node ceNode = influenceDiagram.addNode(ceVariable, NodeType.UTILITY);
+//		utilityPotential.setUtilityVariable(ceVariable);
+//		ceNode.addPotential(utilityPotential);
+//
+//		// Add links from parents to the new node
+//		for (Node parent : parents) {
+//			try {
+//				influenceDiagram.addLink(parent.getVariable(), ceVariable, false);
+//			} catch (NodeNotFoundException e) {
+//				throw new CostEffectivenessException(e.getMessage());
+//			}
+//		}
+//		return influenceDiagram;
+//	}
 	
     /** Creates a <code>GeneralizedTablePotential</code> of 
      *   <code>CEPartition</code> using the cost and effectiveness potentials. 
@@ -113,7 +113,8 @@ public class CreatePotentialUtility {
     	}
     	
     	// Get cost and effectiveness potential
-    	GTablePotential gPotential = new GTablePotential(new ArrayList<Variable>(ceVariables), PotentialRole.UTILITY);
+    	GTablePotential gPotential = new GTablePotential(new ArrayList<Variable>(ceVariables), PotentialRole.UTIL_2);
+//    	GTablePotential gPotential = new GTablePotential(new ArrayList<Variable>(ceVariables), PotentialRole.UTILITY);
 
     	if (ceVariables.size() == 0) { 
     		// Cost and effectiveness potentials are constants, so also the cost-effectiveness potential
@@ -162,12 +163,13 @@ public class CreatePotentialUtility {
 		
 		Variable ceVariable = new Variable(defaultCEVariableName);
 		ceVariable.setVariableType(VariableType.NUMERIC);
-		gPotential.setUtilityVariable(ceVariable);
+//		gPotential.setUtilityVariable(ceVariable);
+		gPotential.setCriterion(ceVariable.getDecisionCriterion());
    		return gPotential;
     }
 
 	/** Get potentials attached to a variable whose criterion is cost and sums them.
-	 * @param probNet. <code>ProbNet</code>
+	 * @param influenceDiagram <code>ProbNet</code>
 	 * @return <code>TablePotential</code>
 	 * @throws CostEffectivenessException   */
 	private static TablePotential getCostPotential(ProbNet influenceDiagram) 
@@ -179,7 +181,8 @@ public class CreatePotentialUtility {
 			if (CEBaseOperations.isCostVariable(variable))	{
 				Collection<Potential> potentialsVariable = influenceDiagram.getPotentials(variable);
 				for (Potential potential : potentialsVariable) {
-					if (potential.getPotentialRole() == PotentialRole.UTILITY) {
+//					if (potential.getPotentialRole() == PotentialRole.UTILITY) {
+					if (potential.getPotentialRole() == PotentialRole.UTIL_2) {
 						try {
 							costPotentials.add(potential.getCPT());
 						} catch (NonProjectablePotentialException
@@ -195,7 +198,7 @@ public class CreatePotentialUtility {
 	}
 
 	/** Get potentials attached to a variable whose criterion is effectiveness and adds them.
-	 * @param probNet. <code>ProbNet</code>
+	 * @param influenceDiagram <code>ProbNet</code>
 	 * @return <code>TablePotential</code>
 	 * @throws CostEffectivenessException   */
 	private static TablePotential getEffectivenessPotential(ProbNet influenceDiagram) 
@@ -206,7 +209,8 @@ public class CreatePotentialUtility {
 			if (CEBaseOperations.isEffectivenessVariable(variable)) {
 				Collection<Potential> potentialsVariable = influenceDiagram.getPotentials(variable);
 				for (Potential potential : potentialsVariable) {
-					if (potential.getPotentialRole() == PotentialRole.UTILITY) {
+//					if (potential.getPotentialRole() == PotentialRole.UTILITY) {
+					if (potential.getPotentialRole() == PotentialRole.UTIL_2) {
 						try {
 							effectivenessPotentials.add(potential.getCPT());
 						} catch (NonProjectablePotentialException

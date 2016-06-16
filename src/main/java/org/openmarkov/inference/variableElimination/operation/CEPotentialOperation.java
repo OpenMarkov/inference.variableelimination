@@ -12,12 +12,7 @@ import org.openmarkov.core.exception.NonProjectablePotentialException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.PotentialOperationException;
 import org.openmarkov.core.exception.WrongCriterionException;
-import org.openmarkov.core.model.network.Node;
-import org.openmarkov.core.model.network.NodeType;
-import org.openmarkov.core.model.network.ProbNet;
-import org.openmarkov.core.model.network.State;
-import org.openmarkov.core.model.network.Variable;
-import org.openmarkov.core.model.network.VariableType;
+import org.openmarkov.core.model.network.*;
 import org.openmarkov.core.model.network.potential.GTablePotential;
 import org.openmarkov.core.model.network.potential.Intervention;
 import org.openmarkov.core.model.network.potential.Potential;
@@ -25,7 +20,6 @@ import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
 import org.openmarkov.core.model.network.potential.treeadd.TreeADDBranch;
-import org.openmarkov.core.model.network.CEP;
 
 public class CEPotentialOperation {
 
@@ -144,7 +138,8 @@ public class CEPotentialOperation {
 		ArrayList<Variable> variablesResult = new ArrayList<Variable>(variablesSet);
 
 		int numVariablesResult = variablesResult.size();
-		GTablePotential result = new GTablePotential(variablesResult, PotentialRole.UTILITY);
+//		GTablePotential result = new GTablePotential(variablesResult, PotentialRole.UTILITY);
+		GTablePotential result = new GTablePotential(variablesResult, PotentialRole.UTIL_2);
 
 		int[] accOffGPot = result.getAccumulatedOffsets(gVariables);
 		int[] accOffPPot = result.getAccumulatedOffsets(pVariables);
@@ -192,7 +187,8 @@ public class CEPotentialOperation {
 		HashSet<Variable> setResultVariables = new LinkedHashSet<Variable>(utilityVariables);
 		setResultVariables.addAll(probabilityVariables);
 		List<Variable> resultVariables = new ArrayList<Variable>(setResultVariables);
-		GTablePotential result = new GTablePotential(resultVariables, PotentialRole.UTILITY);
+//		GTablePotential result = new GTablePotential(resultVariables, PotentialRole.UTILITY);
+		GTablePotential result = new GTablePotential(resultVariables, PotentialRole.UTIL_2);
 		// variables for accOffsets algorithm
 		int[] accOffsetsUtility = result.getAccumulatedOffsets(resultVariables);
 		int[] accOffsetsProbability = result.getAccumulatedOffsets(probabilityVariables);
@@ -263,7 +259,8 @@ public class CEPotentialOperation {
 		List<Variable> variablesResult = new ArrayList<Variable>(variablesResultSet);
 		// Finally, this is the result
 		GTablePotential result = null;
-		result = new GTablePotential(variablesResult, PotentialRole.UTILITY);
+//		result = new GTablePotential(variablesResult, PotentialRole.UTILITY);
+		result = new GTablePotential(variablesResult, PotentialRole.UTIL_2);
 
 		// Using accumulated offsets
 		int[] accOffProbabilityPot = TablePotential.getAccumulatedOffsets(referenceVariables, probabilityVariables);
@@ -354,7 +351,8 @@ public class CEPotentialOperation {
 		TablePotential effectivenessPotential = getEffectivenessPotential(influenceDiagram);
 		GTablePotential utilityPotential = getCEPotential(
 				costPotential, effectivenessPotential, lambdaMin, lambdaMax);
-		utilityPotential.setPotentialRole(PotentialRole.UTILITY);
+//		utilityPotential.setPotentialRole(PotentialRole.UTILITY);
+		utilityPotential.setPotentialRole(PotentialRole.UTIL_2);
 
 		// Remove cost and effectiveness potentials and adds the GTablePotential
 		List<Node> costAndEffectivenessNodes = influenceDiagram.getNodes(NodeType.UTILITY);
@@ -379,7 +377,8 @@ public class CEPotentialOperation {
 		Variable ceVariable = new Variable("CostEffectiveness");
 		ceVariable.setVariableType(VariableType.NUMERIC);
 		Node ceNode = influenceDiagram.addNode(ceVariable, NodeType.UTILITY);
-		utilityPotential.setUtilityVariable(ceVariable);
+		utilityPotential.setCriterion(ceVariable.getDecisionCriterion());
+//		utilityPotential.setUtilityVariable(ceVariable);
 		ceNode.addPotential(utilityPotential);
 
 		// Add links from parents to the new node
@@ -424,7 +423,8 @@ public class CEPotentialOperation {
     	
     	// Get cost and effectiveness potential
     	GTablePotential gPotential = new GTablePotential(
-    			new ArrayList<Variable>(costAndEffectivenessVariables), PotentialRole.UTILITY);
+    			new ArrayList<Variable>(costAndEffectivenessVariables), PotentialRole.UTIL_2);
+//    			new ArrayList<Variable>(costAndEffectivenessVariables), PotentialRole.UTILITY);
    		double cost, effectiveness;
 
    		int[] dimensionsResult = gPotential.getDimensions();
@@ -479,8 +479,10 @@ public class CEPotentialOperation {
 			if (CEBaseOperations.isCostVariable(variable)) {
 				Collection<Potential> potentialsVariable = influenceDiagram.getPotentials(variable);
 				for (Potential potential : potentialsVariable) {
-					if (potential.getPotentialRole() == PotentialRole.UTILITY) {
-						costPotentials.add((TablePotential)potential);
+//					if (potential.getPotentialRole() == PotentialRole.UTILITY) {
+					if (potential.getCriterion().getCECriterion().equals(Criterion.CECriterion.Cost)) {
+
+							costPotentials.add((TablePotential)potential);
 					}
 				}
 			}
@@ -500,7 +502,8 @@ public class CEPotentialOperation {
 			if (CEBaseOperations.isEffectivenessVariable(variable)) {
 				Collection<Potential> potentialsVariable = influenceDiagram.getPotentials(variable);
 				for (Potential potential : potentialsVariable) {
-					if (potential.getPotentialRole() == PotentialRole.UTILITY) {
+//					if (potential.getPotentialRole() == PotentialRole.UTILITY) {
+					if (potential.getCriterion().getCECriterion().equals(Criterion.CECriterion.Effectiveness)) {
 						effectivenessPotentials.add((TablePotential)potential);
 					}
 				}
@@ -689,7 +692,8 @@ public class CEPotentialOperation {
 		// Get variables
 		ArrayList<Variable> resultPotentialVariables = new ArrayList<Variable>(potential.getVariables());
 		resultPotentialVariables.remove(decision);
-		GTablePotential resultPotential = new GTablePotential(resultPotentialVariables, PotentialRole.UTILITY);
+//		GTablePotential resultPotential = new GTablePotential(resultPotentialVariables, PotentialRole.UTILITY);
+		GTablePotential resultPotential = new GTablePotential(resultPotentialVariables, PotentialRole.UTIL_2);
 
 		// Offsets accumulated algorithm.
 		// Create the order potential that imposes the order to be followed
