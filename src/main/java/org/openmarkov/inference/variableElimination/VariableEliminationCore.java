@@ -203,7 +203,7 @@ public class VariableEliminationCore {
 //						potentials.add(utilityPotential);
 						Potential marginalizedUtilityPotential = DiscretePotentialOperations.
 								multiplyAndMarginalize(conditionalProbability, utilityPotential, variableToDelete);
-						marginalizedUtilityPotential.setPotentialRole(PotentialRole.UTILITY);
+						marginalizedUtilityPotential.setPotentialRole(PotentialRole.UNSPECIFIED);
 						marginalizedUtilityPotential.setUtilityVariable(utilityPotential.getUtilityVariable());
 						markovDecisionNetwork.addPotential(marginalizedUtilityPotential);
 					}
