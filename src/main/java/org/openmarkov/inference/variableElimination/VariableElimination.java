@@ -271,7 +271,7 @@ public class VariableElimination extends InferenceAlgorithm {
 				}
 			}
 			if (includeUtilities) {
-				cooperNet = BasicOperations.removeSuperValueNodes(network, null, false, true,
+				cooperNet = BasicOperations.removeSuperValueNodes(network, getPreResolutionEvidence(), false, true,
 						utilityVariable);
 			} else {
 				cooperNet = BasicOperations.removeUtilityNodes(network);
