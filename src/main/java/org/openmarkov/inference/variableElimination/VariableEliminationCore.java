@@ -214,6 +214,7 @@ public class VariableEliminationCore {
 					GTablePotential newUtilityPotential = CEPotentialOperation.multiplyAndMarginalize(
 							conditionalProbability,	utilityPotential, variableToDelete);
 					newUtilityPotential.setPotentialRole(PotentialRole.UTIL_2);
+					newUtilityPotential.setCriterion(utilityPotential.getCriterion());
 //					newUtilityPotential.setPotentialRole(PotentialRole.UTILITY);
 //					newUtilityPotential.setUtilityVariable(utilityPotential.getUtilityVariable());
 					markovDecisionNetwork.addPotential(newUtilityPotential);
@@ -241,6 +242,7 @@ public class VariableEliminationCore {
 				GTablePotential utilityPotential =
 						CEPotentialOperation.ceMaximize((GTablePotential) utilityPotentials.get(0), variableToDelete);
 				utilityPotential.setPotentialRole(PotentialRole.UTIL_2);
+				utilityPotential.setCriterion(utilityPotentials.get(0).getCriterion());
 //				utilityPotential.setPotentialRole(PotentialRole.UTILITY);
 				markovDecisionNetwork.addPotential(utilityPotential);
 			}
@@ -320,6 +322,7 @@ public class VariableEliminationCore {
 					costPotential, effectivenessPotential, lambdaMin, lambdaMax);
 //			utilityPotential.setPotentialRole(PotentialRole.UTILITY);
 			utilityPotential.setPotentialRole(PotentialRole.UTIL_2);
+			utilityPotential.setCriterion(new Criterion("#{COST-EFFECTIVENESS}#"));
 			markovDecisionNetwork.addPotential(utilityPotential);
 		} catch (CostEffectivenessException e) {
 			throw new UnexpectedInferenceException(e.getMessage());
