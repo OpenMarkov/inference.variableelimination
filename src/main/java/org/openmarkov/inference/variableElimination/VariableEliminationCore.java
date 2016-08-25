@@ -204,6 +204,7 @@ public class VariableEliminationCore {
 						Potential marginalizedUtilityPotential = DiscretePotentialOperations.
 								multiplyAndMarginalize(conditionalProbability, utilityPotential, variableToDelete);
 						marginalizedUtilityPotential.setPotentialRole(PotentialRole.UTIL_2);
+						marginalizedUtilityPotential.setCriterion(utilityPotential.getCriterion());
 //						marginalizedUtilityPotential.setPotentialRole(PotentialRole.UTILITY);
 //						marginalizedUtilityPotential.setUtilityVariable(utilityPotential.getUtilityVariable());
 						markovDecisionNetwork.addPotential(marginalizedUtilityPotential);
@@ -270,7 +271,9 @@ public class VariableEliminationCore {
 		// sum the potentials for each criterion
 		List<TablePotential> utilityPotentialsByCriterion = new ArrayList<>(criteria.size());
 		for (Criterion criterion : criteria) {
-			utilityPotentialsByCriterion.add(DiscretePotentialOperations.sum(potentialsByCriterion.get(criterion)));
+			TablePotential outputUtilityPotentialByCriterion = DiscretePotentialOperations.sum(potentialsByCriterion.get(criterion));
+			outputUtilityPotentialByCriterion.setCriterion(criterion);
+			utilityPotentialsByCriterion.add(outputUtilityPotentialByCriterion);
 		}
 		return utilityPotentialsByCriterion;
 	}
