@@ -432,4 +432,8 @@ public class VariableEliminationCore {
 		// The iterators through LinkedHashMap follows the insertion order, which can be useful later
 	}
 
+	public ProbNet getMarkovDecisionNetwork(){
+		return this.markovDecisionNetwork;
+	}
+
 }
