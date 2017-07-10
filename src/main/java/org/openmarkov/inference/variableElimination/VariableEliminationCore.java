@@ -101,41 +101,20 @@ public class VariableEliminationCore {
     }
     	
 	// Methods
-    /**
-     * @throws UnexpectedInferenceException 
-     */
+    /** @throws UnexpectedInferenceException */
     private void performVariableElimination() throws UnexpectedInferenceException {
-
-//		long start = System.currentTimeMillis();
-//		System.out.println("Variable" + "\t" + "Time slice" + "\t" + "Max Pot Size" + "\t" + "Potentials size" + "\t" + "Num potentials");
-
 		Variable variableToDelete;
     	while ((variableToDelete = heuristic.getVariableToDelete()) != null) {
 			try {
-//				int potentialsSize = 0;
-//				int maxPotentialSize = 0;
-//				for (Potential potential : markovDecisionNetwork.getPotentials()){
-//					int potentialSize = ((TablePotential)potential).getValues().length;
-//					potentialsSize += potentialSize;
-//					maxPotentialSize = (potentialSize > maxPotentialSize) ? potentialSize : maxPotentialSize;
-//				}
-//
-//				int timeSlice = (variableToDelete.getTimeSlice() >= 0) ? variableToDelete.getTimeSlice() : -1;
-//				System.out.println(variableToDelete.getBaseName() + "\t" + timeSlice + "\t" + maxPotentialSize + "\t" + potentialsSize + "\t" + markovDecisionNetwork.getPotentials().size());
-
 				eliminateVariable(variableToDelete);
 			} catch (UnexpectedInferenceException | PotentialOperationException | CostEffectivenessException |
 					NonProjectablePotentialException | DoEditException | WrongCriterionException e) {
 				throw new UnexpectedInferenceException(e.getMessage());
 			}
 		}
-
-//		long finish = System.currentTimeMillis();
-//		System.out.println("Execution was do in\t " + (finish - start) + " ms.");
 	}
 
 	/**
-	 *
 	 * @param variableToDelete
 	 * @throws UnexpectedInferenceException
 	 * @throws PotentialOperationException
@@ -144,12 +123,12 @@ public class VariableEliminationCore {
 	 * @throws NonProjectablePotentialException
 	 * @throws WrongCriterionException
      */
+	@SuppressWarnings("rawtypes")
 	private void eliminateVariable(Variable variableToDelete) throws UnexpectedInferenceException, PotentialOperationException, CostEffectivenessException, DoEditException, NonProjectablePotentialException, WrongCriterionException {
 		NodeType nodeType = markovDecisionNetwork.getNode(variableToDelete).getNodeType();
 
 		if (!isUnicriterion && nodeType == NodeType.DECISION && !thereIsCEPPotential) {
 			createCEPPotential();
-			thereIsCEPPotential = true;
 		}
 
 		// Extract the potentials that depend on the variable
@@ -198,15 +177,10 @@ public class VariableEliminationCore {
 				if (isUnicriterion || !thereIsCEPPotential) {
 					// eliminate the chance variable as in the unicriterion case
 					for (TablePotential utilityPotential : utilityPotentials) {
-//						List<TablePotential> potentials = new ArrayList<>(2);
-//						potentials.add(conditionalProbability);
-//						potentials.add(utilityPotential);
 						Potential marginalizedUtilityPotential = DiscretePotentialOperations.
 								multiplyAndMarginalize(conditionalProbability, utilityPotential, variableToDelete);
 						marginalizedUtilityPotential.setPotentialRole(PotentialRole.UTIL_2);
 						marginalizedUtilityPotential.setCriterion(utilityPotential.getCriterion());
-//						marginalizedUtilityPotential.setPotentialRole(PotentialRole.UTILITY);
-//						marginalizedUtilityPotential.setUtilityVariable(utilityPotential.getUtilityVariable());
 						markovDecisionNetwork.addPotential(marginalizedUtilityPotential);
 					}
 				} else {
@@ -215,8 +189,6 @@ public class VariableEliminationCore {
 							conditionalProbability,	utilityPotential, variableToDelete);
 					newUtilityPotential.setPotentialRole(PotentialRole.UTIL_2);
 					newUtilityPotential.setCriterion(utilityPotential.getCriterion());
-//					newUtilityPotential.setPotentialRole(PotentialRole.UTILITY);
-//					newUtilityPotential.setUtilityVariable(utilityPotential.getUtilityVariable());
 					markovDecisionNetwork.addPotential(newUtilityPotential);
 
 				}
@@ -243,7 +215,6 @@ public class VariableEliminationCore {
 						CEPotentialOperation.ceMaximize((GTablePotential) utilityPotentials.get(0), variableToDelete);
 				utilityPotential.setPotentialRole(PotentialRole.UTIL_2);
 				utilityPotential.setCriterion(utilityPotentials.get(0).getCriterion());
-//				utilityPotential.setPotentialRole(PotentialRole.UTILITY);
 				markovDecisionNetwork.addPotential(utilityPotential);
 			}
 		}
@@ -253,7 +224,6 @@ public class VariableEliminationCore {
 		// create the set of criteria
 		Set<Criterion> criteria = new HashSet<>();
 		for (TablePotential potential : utilityPotentials) {
-//			criteria.add(potential.getUtilityVariable().getDecisionCriterion());
 			criteria.add(potential.getCriterion());
 		}
 
@@ -267,7 +237,6 @@ public class VariableEliminationCore {
 		// put each potential in its list
 		for (TablePotential potential : utilityPotentials) {
 			potentialsByCriterion.get(potential.getCriterion()).add(potential);
-//			potentialsByCriterion.get(potential.getUtilityVariable().getDecisionCriterion()).add(potential);
 		}
 
 		// sum the potentials for each criterion
@@ -285,26 +254,14 @@ public class VariableEliminationCore {
 	 * Collects all the utility potentials, removes them from the network, and joins them
 	 * into a GTablePotential of <code>CEP</code>s, which is added to the network and returned.
 	 * @return a <code>GTablePotential</code> of <code>CEP</code>s */
-	private GTablePotential createCEPPotential() throws UnexpectedInferenceException {
+	@SuppressWarnings("rawtypes")
+	public GTablePotential createCEPPotential() throws UnexpectedInferenceException {
 		// Join all the utility potentials into a GTablePotential of CEPs
 		ArrayList<TablePotential> costPotentials = new ArrayList<TablePotential>();
 		ArrayList<TablePotential> effectivenessPotentials = new ArrayList<TablePotential>();
 
-//		for(Potential potential : markovDecisionNetwork.getPotentialsByRole(PotentialRole.UTILITY)){
 		for(Potential potential : markovDecisionNetwork.getPotentialsByRole(PotentialRole.UTIL_2)){
 			markovDecisionNetwork.removePotential(potential);
-//			Variable utilityVariable = potential.getUtilityVariable();
-//			if (utilityVariable == null) {
-//				throw new UnexpectedInferenceException("Potential: " + potential.toString() +
-//						"\n\nhas no utility variable.");
-//			} else if (utilityVariable.getDecisionCriterion() == null) {
-//				throw new UnexpectedInferenceException("Variable: " + utilityVariable.toString() +
-//						"\n\nhas no decision criterion.");
-//			} else if (utilityVariable.getDecisionCriterion().getCECriterion() == null) {
-//				throw new UnexpectedInferenceException("Variable: " + utilityVariable.toString() +
-//						"\n\nhas no CE criterion.");
-//			}
-//			if (utilityVariable.getDecisionCriterion().getCECriterion().equals(
 			if (potential.getCriterion().getCECriterion().equals(
 					Criterion.CECriterion.Cost)) {
 				costPotentials.add((TablePotential) potential);
@@ -320,19 +277,17 @@ public class VariableEliminationCore {
 		try {
 			utilityPotential = CreatePotentialUtility.createCEPotential(
 					costPotential, effectivenessPotential, lambdaMin, lambdaMax);
-//			utilityPotential.setPotentialRole(PotentialRole.UTILITY);
 			utilityPotential.setPotentialRole(PotentialRole.UTIL_2);
 			utilityPotential.setCriterion(new Criterion("#{COST-EFFECTIVENESS}#"));
 			markovDecisionNetwork.addPotential(utilityPotential);
 		} catch (CostEffectivenessException e) {
 			throw new UnexpectedInferenceException(e.getMessage());
 		}
+		thereIsCEPPotential = true;
 		return utilityPotential;
 	}
 
-	/**
-     * @return <code>Map</code> with key = <code>Variable</code> and value = <code>Potential</code>
-     */
+	/** @return <code>Map</code> with key = <code>Variable</code> and value = <code>Potential</code> */
     public Map<? extends Variable, ? extends Potential> getOptimalPolicies() {
         return optimalPolicies;
     }
@@ -351,12 +306,10 @@ public class VariableEliminationCore {
 	 */
 	public TablePotential getUtility() throws UnexpectedInferenceException {
 		List<Potential> utilityPotentials = markovDecisionNetwork.getPotentialsByRole(PotentialRole.UTIL_2);
-//		List<Potential> utilityPotentials = markovDecisionNetwork.getPotentialsByRole(PotentialRole.UTILITY);
 
 		TablePotential utility;
 		if (utilityPotentials.isEmpty()) {
 			utility = new TablePotential(null, PotentialRole.UTIL_2); // Utility = 0.0, without variables.
-//			utility = new TablePotential(null, PotentialRole.UTILITY); // Utility = 0.0, without variables.
 		} else if (utilityPotentials.size() == 1) {
 			utility = (TablePotential) utilityPotentials.get(0);
 		} else {
@@ -378,30 +331,16 @@ public class VariableEliminationCore {
 		return utility;
 	}
 
-	/**
-	 * @return A <code>TablePotential</code> that is the result of the multiplication 
-	 * of all the probability potentials.
-	 */
+	/** @return A <code>TablePotential</code> that is the result of the multiplication 
+	 * of all the probability potentials. */
 	public TablePotential getProbability() {
 		List<TablePotential> probPotentials = new ArrayList<>();
 		List<Potential> allPotentials = markovDecisionNetwork.getPotentials();
 		for (Potential potential : allPotentials) {
-//			if (potential.getPotentialRole() != PotentialRole.UTILITY) {
 			if (potential.getPotentialRole() != PotentialRole.UTIL_2) {
 				probPotentials.add((TablePotential)potential);
 			}
 		}
-
-//		for (Potential potential : markovDecisionNetwork.getPotentialsByRole(PotentialRole.JOINT_PROBABILITY)) {
-//			probPotentials.add((TablePotential)potential);
-//		}
-//		for (Potential potential : markovDecisionNetwork.getPotentialsByRole(PotentialRole.CONDITIONAL_PROBABILITY)) {
-//			probPotentials.add((TablePotential)potential);
-//		}
-//		for (Potential potential : markovDecisionNetwork.getPotentialsByRole(PotentialRole.POLICY)) {
-//			probPotentials.add((TablePotential)potential);
-//		}
-//
 		return DiscretePotentialOperations.multiply(probPotentials);
 	}
 
