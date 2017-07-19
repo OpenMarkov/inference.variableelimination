@@ -179,16 +179,14 @@ public class VariableEliminationCore {
 					for (TablePotential utilityPotential : utilityPotentials) {
 						Potential marginalizedUtilityPotential = DiscretePotentialOperations.
 								multiplyAndMarginalize(conditionalProbability, utilityPotential, variableToDelete);
-						marginalizedUtilityPotential.setPotentialRole(PotentialRole.UTIL_2);
-						marginalizedUtilityPotential.setCriterion(utilityPotential.getCriterion());
+						marginalizedUtilityPotential.setCriterion(utilityPotential.getCriterion()); // Set as utility potential
 						markovDecisionNetwork.addPotential(marginalizedUtilityPotential);
 					}
 				} else {
 					GTablePotential utilityPotential = (GTablePotential)utilityPotentials.get(0);
 					GTablePotential newUtilityPotential = CEPotentialOperation.multiplyAndMarginalize(
 							conditionalProbability,	utilityPotential, variableToDelete);
-					newUtilityPotential.setPotentialRole(PotentialRole.UTIL_2);
-					newUtilityPotential.setCriterion(utilityPotential.getCriterion());
+					newUtilityPotential.setCriterion(utilityPotential.getCriterion()); // Set as utility potential
 					markovDecisionNetwork.addPotential(newUtilityPotential);
 
 				}
@@ -213,8 +211,7 @@ public class VariableEliminationCore {
 			} else {
 				GTablePotential utilityPotential =
 						CEPotentialOperation.ceMaximize((GTablePotential) utilityPotentials.get(0), variableToDelete);
-				utilityPotential.setPotentialRole(PotentialRole.UTIL_2);
-				utilityPotential.setCriterion(utilityPotentials.get(0).getCriterion());
+				utilityPotential.setCriterion(utilityPotentials.get(0).getCriterion()); // Set as utility potential
 				markovDecisionNetwork.addPotential(utilityPotential);
 			}
 		}
@@ -230,7 +227,7 @@ public class VariableEliminationCore {
 		ArrayList<TablePotential> costPotentials = new ArrayList<TablePotential>();
 		ArrayList<TablePotential> effectivenessPotentials = new ArrayList<TablePotential>();
 
-		for(Potential potential : markovDecisionNetwork.getPotentialsByRole(PotentialRole.UTIL_2)){
+		for(Potential potential : markovDecisionNetwork.getAdditivePotentials()) {
 			markovDecisionNetwork.removePotential(potential);
 			if (potential.getCriterion().getCECriterion().equals(
 					Criterion.CECriterion.Cost)) {
@@ -247,8 +244,7 @@ public class VariableEliminationCore {
 		try {
 			utilityPotential = CreatePotentialUtility.createCEPotential(
 					costPotential, effectivenessPotential, lambdaMin, lambdaMax);
-			utilityPotential.setPotentialRole(PotentialRole.UTIL_2);
-			utilityPotential.setCriterion(new Criterion("#{COST-EFFECTIVENESS}#"));
+			utilityPotential.setCriterion(new Criterion("#{COST-EFFECTIVENESS}#")); // Set as utility potential
 			markovDecisionNetwork.addPotential(utilityPotential);
 		} catch (CostEffectivenessException e) {
 			throw new UnexpectedInferenceException(e.getMessage());
@@ -275,11 +271,12 @@ public class VariableEliminationCore {
 	 * @throws UnexpectedInferenceException 
 	 */
 	public TablePotential getUtility() throws UnexpectedInferenceException {
-		List<Potential> utilityPotentials = markovDecisionNetwork.getPotentialsByRole(PotentialRole.UTIL_2);
+		List<Potential> utilityPotentials = markovDecisionNetwork.getAdditivePotentials();
 
 		TablePotential utility;
 		if (utilityPotentials.isEmpty()) {
-			utility = new TablePotential(null, PotentialRole.UTIL_2); // Utility = 0.0, without variables.
+			utility = new TablePotential(null); // Utility = 0.0, without variables.
+			utility.setCriterion(new Criterion()); // Set this potential as additive with the "Default" criterion type.
 		} else if (utilityPotentials.size() == 1) {
 			utility = (TablePotential) utilityPotentials.get(0);
 		} else {
@@ -307,7 +304,7 @@ public class VariableEliminationCore {
 		List<TablePotential> probPotentials = new ArrayList<>();
 		List<Potential> allPotentials = markovDecisionNetwork.getPotentials();
 		for (Potential potential : allPotentials) {
-			if (potential.getPotentialRole() != PotentialRole.UTIL_2) {
+			if (!potential.isAdditive()) {
 				probPotentials.add((TablePotential)potential);
 			}
 		}
