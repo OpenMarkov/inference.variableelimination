@@ -139,7 +139,7 @@ public class CEPotentialOperation {
 
 		int numVariablesResult = variablesResult.size();
 //		GTablePotential result = new GTablePotential(variablesResult, PotentialRole.UTILITY);
-		GTablePotential result = new GTablePotential(variablesResult, PotentialRole.UTIL_2);
+		GTablePotential result = new GTablePotential(variablesResult, PotentialRole.UNSPECIFIED);
 
 		int[] accOffGPot = result.getAccumulatedOffsets(gVariables);
 		int[] accOffPPot = result.getAccumulatedOffsets(pVariables);
@@ -188,7 +188,7 @@ public class CEPotentialOperation {
 		setResultVariables.addAll(probabilityVariables);
 		List<Variable> resultVariables = new ArrayList<Variable>(setResultVariables);
 //		GTablePotential result = new GTablePotential(resultVariables, PotentialRole.UTILITY);
-		GTablePotential result = new GTablePotential(resultVariables, PotentialRole.UTIL_2);
+		GTablePotential result = new GTablePotential(resultVariables, PotentialRole.UNSPECIFIED);
 		// variables for accOffsets algorithm
 		int[] accOffsetsUtility = result.getAccumulatedOffsets(resultVariables);
 		int[] accOffsetsProbability = result.getAccumulatedOffsets(probabilityVariables);
@@ -260,7 +260,7 @@ public class CEPotentialOperation {
 		// Finally, this is the result
 		GTablePotential result = null;
 //		result = new GTablePotential(variablesResult, PotentialRole.UTILITY);
-		result = new GTablePotential(variablesResult, PotentialRole.UTIL_2);
+		result = new GTablePotential(variablesResult, PotentialRole.UNSPECIFIED);
 
 		// Using accumulated offsets
 		int[] accOffProbabilityPot = TablePotential.getAccumulatedOffsets(referenceVariables, probabilityVariables);
@@ -352,7 +352,7 @@ public class CEPotentialOperation {
 		GTablePotential utilityPotential = getCEPotential(
 				costPotential, effectivenessPotential, lambdaMin, lambdaMax);
 //		utilityPotential.setPotentialRole(PotentialRole.UTILITY);
-		utilityPotential.setPotentialRole(PotentialRole.UTIL_2);
+		utilityPotential.setPotentialRole(PotentialRole.UNSPECIFIED);
 
 		// Remove cost and effectiveness potentials and adds the GTablePotential
 		List<Node> costAndEffectivenessNodes = influenceDiagram.getNodes(NodeType.UTILITY);
@@ -423,7 +423,7 @@ public class CEPotentialOperation {
     	
     	// Get cost and effectiveness potential
     	GTablePotential gPotential = new GTablePotential(
-    			new ArrayList<Variable>(costAndEffectivenessVariables), PotentialRole.UTIL_2);
+    			new ArrayList<Variable>(costAndEffectivenessVariables), PotentialRole.UNSPECIFIED);
 //    			new ArrayList<Variable>(costAndEffectivenessVariables), PotentialRole.UTILITY);
    		double cost, effectiveness;
 
@@ -693,7 +693,7 @@ public class CEPotentialOperation {
 		ArrayList<Variable> resultPotentialVariables = new ArrayList<Variable>(potential.getVariables());
 		resultPotentialVariables.remove(decision);
 //		GTablePotential resultPotential = new GTablePotential(resultPotentialVariables, PotentialRole.UTILITY);
-		GTablePotential resultPotential = new GTablePotential(resultPotentialVariables, PotentialRole.UTIL_2);
+		GTablePotential resultPotential = new GTablePotential(resultPotentialVariables, PotentialRole.UNSPECIFIED);
 
 		// Offsets accumulated algorithm.
 		// Create the order potential that imposes the order to be followed
