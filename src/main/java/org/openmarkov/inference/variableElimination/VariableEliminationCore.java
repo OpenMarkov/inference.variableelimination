@@ -179,16 +179,13 @@ public class VariableEliminationCore {
 					for (TablePotential utilityPotential : utilityPotentials) {
 						Potential marginalizedUtilityPotential = DiscretePotentialOperations.
 								multiplyAndMarginalize(conditionalProbability, utilityPotential, variableToDelete);
-						marginalizedUtilityPotential.setCriterion(utilityPotential.getCriterion()); // Set as utility potential
-						markovDecisionNetwork.addPotential(marginalizedUtilityPotential);
+						addNewUtilityPotentialToMarkovDecisionNetwork(utilityPotential, marginalizedUtilityPotential);
 					}
 				} else {
 					GTablePotential utilityPotential = (GTablePotential)utilityPotentials.get(0);
 					GTablePotential newUtilityPotential = CEPotentialOperation.multiplyAndMarginalize(
 							conditionalProbability,	utilityPotential, variableToDelete);
-					newUtilityPotential.setCriterion(utilityPotential.getCriterion()); // Set as utility potential
-					markovDecisionNetwork.addPotential(newUtilityPotential);
-
+					addNewUtilityPotentialToMarkovDecisionNetwork(utilityPotential, newUtilityPotential);
 				}
 			}
 		} else { // Remove decision variable
@@ -211,10 +208,16 @@ public class VariableEliminationCore {
 			} else {
 				GTablePotential utilityPotential =
 						CEPotentialOperation.ceMaximize((GTablePotential) utilityPotentials.get(0), variableToDelete);
-				utilityPotential.setCriterion(utilityPotentials.get(0).getCriterion()); // Set as utility potential
-				markovDecisionNetwork.addPotential(utilityPotential);
+				addNewUtilityPotentialToMarkovDecisionNetwork(utilityPotentials.get(0), utilityPotential);
 			}
 		}
+	}
+
+	private void addNewUtilityPotentialToMarkovDecisionNetwork(
+			TablePotential utilityPotential,
+			Potential newPotential) {
+		newPotential.setCriterion(utilityPotential.getCriterion()); // Set as utility potential
+		markovDecisionNetwork.addPotential(newPotential);
 	}
 
 	/**
@@ -275,7 +278,7 @@ public class VariableEliminationCore {
 
 		TablePotential utility;
 		if (utilityPotentials.isEmpty()) {
-			utility = new TablePotential(null); // Utility = 0.0, without variables.
+			utility = new TablePotential(null,PotentialRole.UNSPECIFIED); // Utility = 0.0, without variables.
 			utility.setCriterion(new Criterion()); // Set this potential as additive with the "Default" criterion type.
 		} else if (utilityPotentials.size() == 1) {
 			utility = (TablePotential) utilityPotentials.get(0);
