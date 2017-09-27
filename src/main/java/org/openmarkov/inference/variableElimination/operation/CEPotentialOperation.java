@@ -713,7 +713,7 @@ public class CEPotentialOperation {
 		int[] orderDimensions = orderPotential.getDimensions();
 		int numDecisionOptions = decision.getNumStates();
 
-		int incremented;
+		int incrementedVariable;
 		do {
 			ArrayList<CEP> partitions = new ArrayList<CEP>();
 			for (int i = 0; i < numDecisionOptions; i++) {// cross same decision
@@ -732,23 +732,23 @@ public class CEPotentialOperation {
 			}
 			resultPotential.elementTable.add(maximizedPartition);
 			// next coordinate
-			incremented = 1;
-			if (incremented < numVariables) {
+			incrementedVariable = 1;
+			if (incrementedVariable < numVariables) {
 				boolean more;
 				do {
-					orderCoordinate[incremented]++;
-					if (orderCoordinate[incremented] ==	orderDimensions[incremented]) {
-						orderCoordinate[incremented++] = 0;
+					orderCoordinate[incrementedVariable]++;
+					if (orderCoordinate[incrementedVariable] ==	orderDimensions[incrementedVariable]) {
+						orderCoordinate[incrementedVariable++] = 0;
 						more = true;
 					} else {
 						more = false;
 					}
-				} while (incremented < numVariables && more);
+				} while (incrementedVariable < numVariables && more);
 			}
-			if (incremented < numVariables) {
-				potentialPosition += accOffsetsPotential[incremented];
+			if (incrementedVariable < numVariables) {
+				potentialPosition += accOffsetsPotential[incrementedVariable];
 			}
-		} while (incremented < numVariables);
+		} while (incrementedVariable < numVariables);
 		return resultPotential;
 	}
 
