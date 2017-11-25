@@ -18,6 +18,7 @@ import org.openmarkov.core.inference.heuristic.EliminationHeuristic;
 import org.openmarkov.core.model.network.*;
 import org.openmarkov.core.model.network.potential.*;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
+import org.openmarkov.core.model.network.potential.operation.MaxOutVariable;
 import org.openmarkov.inference.variableElimination.action.CreatePotentialUtility;
 import org.openmarkov.inference.variableElimination.operation.CEPotentialOperation;
 
@@ -200,10 +201,9 @@ public class VariableEliminationCore {
 			}
 			// maximize the utility potentials
 			if (isUnicriterion) {
-				List<TablePotential> potentials = DiscretePotentialOperations.
-						maxOutVariable(variableToDelete, utilityPotentials);
-				markovDecisionNetwork.addPotential(potentials.get(0));
-				optimalPolicies.put(variableToDelete, potentials.get(1));
+				MaxOutVariable max = new MaxOutVariable(variableToDelete, utilityPotentials);
+				markovDecisionNetwork.addPotential(max.getUtility());
+				optimalPolicies.put(variableToDelete, max.getPolicy());
 
 			} else {
 				GTablePotential utilityPotential =
