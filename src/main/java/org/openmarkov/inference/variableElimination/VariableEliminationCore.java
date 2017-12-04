@@ -114,6 +114,9 @@ public class VariableEliminationCore {
 			}
 		}
 	}
+    
+    
+   
 
 	/**
 	 * @param variableToDelete
@@ -143,83 +146,34 @@ public class VariableEliminationCore {
 			utilityPotentials.add((TablePotential)potential);
 			markovDecisionNetwork.removePotential(potential);
 		}
-
-		if (utilityPotentials.size() > 1) {
-			utilityPotentials = DiscretePotentialOperations.sumByCriterion(utilityPotentials);
-		}
-
 		RemoveNodeEdit removeNodeEdit = new RemoveNodeEdit(markovDecisionNetwork, variableToDelete);
 		pneSupport.doEdit(removeNodeEdit);
-
-		if (nodeType == NodeType.CHANCE) { // Remove chance variable
-			if (utilityPotentials.isEmpty()) {
-				// add the marginal probability to the network
-				markovDecisionNetwork.addPotential(DiscretePotentialOperations.
-						multiplyAndMarginalize(probPotentials, variableToDelete));
-			} else {
-				TablePotential jointProbability = DiscretePotentialOperations.multiply(probPotentials);
-				jointProbability.setPotentialRole(PotentialRole.JOINT_PROBABILITY);
-				TablePotential marginalProbability = DiscretePotentialOperations.
-						marginalize(jointProbability, variableToDelete);
-				TablePotential conditionalProbability = DiscretePotentialOperations.
-						divide(jointProbability, marginalProbability);
-
-				List<Variable> orderedVariables = new ArrayList<>();
-				orderedVariables.add(variableToDelete);
-				for (Variable variable : conditionalProbability.getVariables()) {
-					if (variable != variableToDelete) {
-						orderedVariables.add(variable);
-					}
-				}
-				conditionalProbability = DiscretePotentialOperations.reorder(conditionalProbability, orderedVariables);
-				conditionalProbability.setPotentialRole(PotentialRole.CONDITIONAL_PROBABILITY);
-				markovDecisionNetwork.addPotential(marginalProbability);
-
-				if (isUnicriterion || !thereIsCEPPotential) {
-					// eliminate the chance variable as in the unicriterion case
-					for (TablePotential utilityPotential : utilityPotentials) {
-						Potential marginalizedUtilityPotential = DiscretePotentialOperations.
-								multiplyAndMarginalize(conditionalProbability, utilityPotential, variableToDelete);
-						addNewUtilityPotentialToMarkovDecisionNetwork(utilityPotential, marginalizedUtilityPotential);
-					}
-				} else {
-					GTablePotential utilityPotential = (GTablePotential)utilityPotentials.get(0);
-					GTablePotential newUtilityPotential = CEPotentialOperation.multiplyAndMarginalize(
-							conditionalProbability,	utilityPotential, variableToDelete);
-					addNewUtilityPotentialToMarkovDecisionNetwork(utilityPotential, newUtilityPotential);
-				}
+		if (nodeType == NodeType.CHANCE) { 
+			ChanceVariableElimination elimination = new ChanceVariableElimination(variableToDelete, probPotentials,
+					utilityPotentials);
+			markovDecisionNetwork.addPotential(elimination.getMarginalProbability());
+			for (Potential potential : elimination.getUtilityPotentials()) {
+				markovDecisionNetwork.addPotential(potential);
 			}
-		} else { // Remove decision variable
-			// project the probability potentials
-			if(!probPotentials.isEmpty()) {
-				TablePotential jointProbability = DiscretePotentialOperations.multiply(probPotentials);
-				jointProbability.setPotentialRole(PotentialRole.JOINT_PROBABILITY);
-				Potential projectedOutPotential = DiscretePotentialOperations.projectOutVariable(variableToDelete, jointProbability);
-				if(projectedOutPotential != null) {
-					markovDecisionNetwork.addPotential(projectedOutPotential);
-				}
-			}
-			// maximize the utility potentials
-			if (isUnicriterion) {
-				MaxOutVariable max = new MaxOutVariable(variableToDelete, utilityPotentials);
-				markovDecisionNetwork.addPotential(max.getUtility());
-				optimalPolicies.put(variableToDelete, max.getPolicy());
-
-			} else {
-				GTablePotential utilityPotential =
-						CEPotentialOperation.ceMaximize((GTablePotential) utilityPotentials.get(0), variableToDelete);
-				addNewUtilityPotentialToMarkovDecisionNetwork(utilityPotentials.get(0), utilityPotential);
-			}
+			
+		} else { 
+			DecisionVariableElimination elimination = new DecisionVariableElimination(variableToDelete, probPotentials,
+					utilityPotentials);
+			markovDecisionNetwork.addPotential(elimination.getProjectedProbability());
+			markovDecisionNetwork.addPotential(elimination.getUtility());
+			optimalPolicies.put(variableToDelete, elimination.getOptimalPolicy());
 		}
 	}
 
-	private void addNewUtilityPotentialToMarkovDecisionNetwork(
+	
+	//TODO Revisar quitar (Manolo)
+	/*private void addNewUtilityPotentialToMarkovDecisionNetwork(
 			TablePotential utilityPotential,
 			Potential newPotential) {
 		newPotential.setCriterion(utilityPotential.getCriterion()); // Set as utility potential
 		markovDecisionNetwork.addPotential(newPotential);
 	}
-
+*/
 	/**
 	 * Collects all the utility potentials, removes them from the network, and joins them
 	 * into a GTablePotential of <code>CEP</code>s, which is added to the network and returned.
