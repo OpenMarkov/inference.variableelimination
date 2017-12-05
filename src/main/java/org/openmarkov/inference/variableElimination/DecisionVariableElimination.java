@@ -43,7 +43,7 @@ public class DecisionVariableElimination {
 			utility = CEPotentialOperation.ceMaximize((GTablePotential) totalUtility, variableToDelete);
 			
 		} else {
-			MaxOutVariable max = new MaxOutVariable(variableToDelete, jointProbability,totalUtility);
+			MaxOutVariable max = new MaxOutVariable(variableToDelete, DiscretePotentialOperations.divide(jointProbability,projectedProbability),totalUtility);
 			utility = max.getUtility();
 			optimalPolicy = max.getPolicy();			
 		}
