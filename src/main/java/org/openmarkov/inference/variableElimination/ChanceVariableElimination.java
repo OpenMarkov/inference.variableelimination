@@ -37,6 +37,13 @@ public class ChanceVariableElimination {
 			marginalProbability = DiscretePotentialOperations.marginalize(jointProbability, variableToDelete);
 			TablePotential conditionalProbability = DiscretePotentialOperations.divide(jointProbability,
 					marginalProbability);
+			//Set to 0 every NaN cell in conditionalProbability
+			double[] conditionalProbabilityValues = conditionalProbability.values;
+			for (int i = 0; i < conditionalProbabilityValues.length; i++) {
+				if (Double.isNaN(conditionalProbabilityValues[i])) {
+					conditionalProbabilityValues[i] = 0.0;
+				}
+			}
 
 			List<Variable> orderedVariables = new ArrayList<>();
 			orderedVariables.add(variableToDelete);
@@ -60,6 +67,7 @@ public class ChanceVariableElimination {
 		}
 	}
 	
+
 	/**
 	 * @return the marginal probability
 	 */
@@ -72,6 +80,18 @@ public class ChanceVariableElimination {
 	 */
 	public List<TablePotential> getUtilityPotentials() {
 		return utilityPotentials;
+	}
+	
+	public static boolean hasIncorrectProbability(TablePotential pot) {
+		boolean isCorrect = true;
+		if (pot != null) {
+			double[] values = pot.values;
+			for (int i = 0; i < values.length && isCorrect; i++) {
+				double value = values[i];
+				isCorrect = value >= 0.0 && value <= 1.0;
+			}
+		}
+		return !isCorrect;
 	}
 
 

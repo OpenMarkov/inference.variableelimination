@@ -30,7 +30,6 @@ public class DecisionVariableElimination {
 		
 		if (!probPotentials.isEmpty()) {
 			jointProbability = DiscretePotentialOperations.multiply(probPotentials);
-			// TODO Revisar tarea de projectOutVariable
 			projectedProbability = DiscretePotentialOperations.projectOutVariable(variableToDelete, jointProbability);
 		}
 		else {
@@ -41,9 +40,9 @@ public class DecisionVariableElimination {
 		// maximize the utility potentials
 		if (totalUtility instanceof GTablePotential) {
 			utility = CEPotentialOperation.ceMaximize((GTablePotential) totalUtility, variableToDelete);
-			
+
 		} else {
-			MaxOutVariable max = new MaxOutVariable(variableToDelete, DiscretePotentialOperations.divide(jointProbability,projectedProbability),totalUtility);
+			MaxOutVariable max = new MaxOutVariable(variableToDelete,DiscretePotentialOperations.createUnityProbabilityPotential(), totalUtility);
 			utility = max.getUtility();
 			optimalPolicy = max.getPolicy();			
 		}
