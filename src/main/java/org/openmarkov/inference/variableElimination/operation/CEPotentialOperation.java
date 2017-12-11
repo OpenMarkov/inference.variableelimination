@@ -310,7 +310,7 @@ public class CEPotentialOperation {
 				partitions.removeAll(partitions);
 			}
 		}
-
+		result.setCriterion(utilityPotential.getCriterion());
 		return result;
 	}
 	
@@ -749,6 +749,7 @@ public class CEPotentialOperation {
 				potentialPosition += accOffsetsPotential[incrementedVariable];
 			}
 		} while (incrementedVariable < numVariables);
+		resultPotential.setCriterion(potential.getCriterion());
 		return resultPotential;
 	}
 
