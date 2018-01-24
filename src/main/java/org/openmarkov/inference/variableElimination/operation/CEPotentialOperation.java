@@ -14,7 +14,7 @@ import org.openmarkov.core.exception.PotentialOperationException;
 import org.openmarkov.core.exception.WrongCriterionException;
 import org.openmarkov.core.model.network.*;
 import org.openmarkov.core.model.network.potential.GTablePotential;
-import org.openmarkov.core.model.network.potential.Intervention;
+import org.openmarkov.core.model.network.potential.StrategyTree;
 import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
@@ -614,7 +614,7 @@ public class CEPotentialOperation {
 		int numIntervals = thresholds.length + 1;
 		double[] costs = new double[numIntervals];
 		double[] effectivities = new double[numIntervals];
-		Intervention[] interventions = new Intervention[numIntervals];
+		StrategyTree[] strategyTrees = new StrategyTree[numIntervals];
 		
 		for (int interval = 0; interval < numIntervals; interval++) {
 			Potential[] interventionsInterval = new Potential[numPartitions];
@@ -633,12 +633,12 @@ public class CEPotentialOperation {
 				interventionsInterval[partitionIndex] = partition.getIntervention(medium);
 			}
 			List<Variable> parentVariables = null;
-			Intervention intervalTree = null;
+			StrategyTree intervalTree = null;
 			for (int partitionIndex = 0; partitionIndex < numPartitions; partitionIndex++) {
 				if (takeIntoAccount[partitionIndex]) {
 					List<State> states = new ArrayList<State>();
 					states.add(variableToDelete.getStates()[partitionIndex]);
-					Potential intervention = interventions[partitionIndex];
+					Potential intervention = strategyTrees[partitionIndex];
 					for (int j = partitionIndex + 1; j < numPartitions; j++) {
 						if ((intervention != null && interventionsInterval[j] != null) ? 
 								intervention.equals(interventionsInterval[j]) 
@@ -649,15 +649,15 @@ public class CEPotentialOperation {
 						}
 					}
 					if (intervalTree == null) {
-						intervalTree = new Intervention(variableToDelete);
+						intervalTree = new StrategyTree(variableToDelete);
 					}
 					intervalTree.addBranch(
 							new TreeADDBranch(states, variableToDelete, intervention, parentVariables));
 				}
 			}
-			interventions[interval] = intervalTree;
+			strategyTrees[interval] = intervalTree;
 		}
-		return new CEP(interventions, costs, effectivities, thresholds);
+		return new CEP(strategyTrees, costs, effectivities, thresholds);
 	}
 
 	/**

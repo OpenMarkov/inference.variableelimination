@@ -6,7 +6,7 @@ import org.openmarkov.core.exception.CostEffectivenessException;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.VariableType;
 import org.openmarkov.core.model.network.potential.GTablePotential;
-import org.openmarkov.core.model.network.potential.Intervention;
+import org.openmarkov.core.model.network.potential.StrategyTree;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.CEP;
 import org.openmarkov.core.model.network.Criterion;
@@ -55,9 +55,8 @@ public class CreatePotentialUtility {
 
     	if (ceVariables.size() == 0) { 
     		// Cost and effectiveness potentials are constants, so also the cost-effectiveness potential
-			Intervention[] interventions = new Intervention[1];
-			CEP partition = new CEP(
-					interventions, costPotential.values, effectivenessPotential.values, null, lambdaMin, lambdaMax);
+			StrategyTree[] strategyTrees = new StrategyTree[1];
+			CEP partition = new CEP(strategyTrees, costPotential.values, effectivenessPotential.values, null, lambdaMin, lambdaMax);
 			gPotential.elementTable.add(partition);    		
     	} else {
     		int[] dimensionsResult = gPotential.getDimensions();
@@ -76,9 +75,8 @@ public class CreatePotentialUtility {
     		for (int i = 0; i < tableSize; i++) {
     			double[] costs = {costPotential.values[positions[0]]};
     			double[] effectivities = {effectivenessPotential.values[positions[1]]};
-    			Intervention[] interventions = new Intervention[1];
-    			CEP partition = new CEP(
-    					interventions, costs, effectivities, null, lambdaMin, lambdaMax);
+    			StrategyTree[] strategyTrees = new StrategyTree[1];
+    			CEP partition = new CEP(strategyTrees, costs, effectivities, null, lambdaMin, lambdaMax);
     			gPotential.elementTable.add(partition);
     			// calculate next position using accumulated offsets
     			increasedVariable = 0;

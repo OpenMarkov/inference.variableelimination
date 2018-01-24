@@ -4,6 +4,7 @@ import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.NodeNotFoundException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
+import org.openmarkov.core.inference.heuristic.HeuristicFactory;
 import org.openmarkov.core.inference.tasks.SensAnTornadoSpider;
 import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.ProbNet;
@@ -23,82 +24,81 @@ import java.util.List;
 /**
  * @author jperez-martin
  */
-public class VESensAnTornadoSpider extends SensAnTornadoSpider {
+public class VESensAnTornadoSpider implements SensAnTornadoSpider {
 
-    /**
-     * Potentials of each <code> UncertainParameter </code> conditioned on a dummy variable
-     */
-    private HashMap<UncertainParameter, TablePotential> uncertainParametersPotentials;
+	/**
+	 * Potentials of each <code> UncertainParameter </code> conditioned on a dummy variable
+	 */
+	private HashMap<UncertainParameter, TablePotential> uncertainParametersPotentials;
+	private ProbNet probNet;
 
-    public VESensAnTornadoSpider(ProbNet probNet, EvidenceCase preResolutionEvidence, List<UncertainParameter> uncertainParameters,
-                                 AxisVariation axisVariation, int numberOfIntervals)
-            throws NotEvaluableNetworkException {
-        this(probNet, preResolutionEvidence, uncertainParameters, axisVariation, numberOfIntervals, null);
-    }
+	public VESensAnTornadoSpider(ProbNet network, EvidenceCase preResolutionEvidence,
+			List<UncertainParameter> uncertainParameters, AxisVariation axisVariation, int numberOfIntervals)
+			throws NotEvaluableNetworkException, IncompatibleEvidenceException {
+		this(network, preResolutionEvidence, uncertainParameters, axisVariation, numberOfIntervals, null);
+	}
 
-    public VESensAnTornadoSpider(ProbNet probNet, EvidenceCase preResolutionEvidence, List<UncertainParameter> uncertainParameters,
-                                 AxisVariation axisVariation, int numberOfIntervals, Variable decisionVariable)
-            throws NotEvaluableNetworkException {
-        super(probNet);
-        uncertainParametersPotentials = new HashMap<>();
+	public VESensAnTornadoSpider(ProbNet network, EvidenceCase preResolutionEvidence,
+			List<UncertainParameter> uncertainParameters, AxisVariation axisVariation, int numberOfIntervals,
+			Variable decisionVariable) throws NotEvaluableNetworkException, IncompatibleEvidenceException {
+		this.probNet = network.copy();
+		uncertainParametersPotentials = new HashMap<>();
 
-        String iterationVariableName = "***Iteration***";
-        for(UncertainParameter uncertainParameter : uncertainParameters){
-            VEEvaluation veEvaluation = null;
-            double hMin = axisVariation.getMinValue(uncertainParameter);
-            double hMax = axisVariation.getMaxValue(uncertainParameter);
-            ProbNet sampledProbNet = SystematicSampling.sampleNetwork(this.probNet, uncertainParameter, hMin, hMax, numberOfIntervals, iterationVariableName);
+		String iterationVariableName = "***Iteration***";
+		for (UncertainParameter uncertainParameter : uncertainParameters) {
+			VEEvaluation veEvaluation = null;
+			double hMin = axisVariation.getMinValue(uncertainParameter);
+			double hMax = axisVariation.getMaxValue(uncertainParameter);
+			ProbNet sampledProbNet = SystematicSampling
+					.sampleNetwork(this.probNet, uncertainParameter, hMin, hMax, numberOfIntervals,
+							iterationVariableName);
 
-            List<Variable> variablesConditioning = new ArrayList<>();
-            Variable conditionedVariable;
-            try {
-                conditionedVariable = sampledProbNet.getVariable(iterationVariableName);
-                variablesConditioning.add(conditionedVariable);
-            } catch (NodeNotFoundException e) {
-                e.printStackTrace();
-            }
+			List<Variable> conditioningVariables = new ArrayList<>();
+			Variable conditionedVariable;
+			try {
+				conditionedVariable = sampledProbNet.getVariable(iterationVariableName);
+				conditioningVariables.add(conditionedVariable);
+			} catch (NodeNotFoundException e) {
+				e.printStackTrace();
+			}
 
-            if(decisionVariable != null) {
-                variablesConditioning.add(decisionVariable);
-            }
+			if (decisionVariable != null) {
+				conditioningVariables.add(decisionVariable);
+			}
 
-            try {
-                veEvaluation = new VEEvaluation(sampledProbNet, preResolutionEvidence, variablesConditioning);
-            } catch (IncompatibleEvidenceException | UnexpectedInferenceException e) {
-                e.printStackTrace();
-            }
+			veEvaluation = new VEEvaluation(sampledProbNet);
+			veEvaluation.setPreResolutionEvidence(preResolutionEvidence);
+			veEvaluation.setConditioningVariables(conditioningVariables);
 
-            // Collect the conditional potential
-            TablePotential globalUtility = null;
+			// Collect the conditional potential
+			TablePotential globalUtility = null;
 
-            try {
-                if (veEvaluation != null) {
-                    globalUtility = veEvaluation.getUtility();
-                }
+			try {
+				if (veEvaluation != null) {
+					globalUtility = veEvaluation.getUtility();
+				}
 
-                if (decisionVariable != null && globalUtility != null) {
-                    globalUtility = DiscretePotentialOperations.reorder(globalUtility, variablesConditioning);
-                }
-            } catch (UnexpectedInferenceException e) {
-                e.printStackTrace();
-            }
+				if (decisionVariable != null && globalUtility != null) {
+					globalUtility = DiscretePotentialOperations.reorder(globalUtility, conditioningVariables);
+				}
+			} catch (UnexpectedInferenceException e) {
+				e.printStackTrace();
+			}
 
-            uncertainParametersPotentials.put(uncertainParameter, globalUtility);
-        }
-    }
+			uncertainParametersPotentials.put(uncertainParameter, globalUtility);
+		}
+	}
+
+	public HashMap<UncertainParameter, TablePotential> getUncertainParametersPotentials() {
+		return uncertainParametersPotentials;
+	}
 
 
-    public HashMap<UncertainParameter, TablePotential> getUncertainParametersPotentials(){
-        return uncertainParametersPotentials;
-    }
+	@Override public void setPreResolutionEvidence(EvidenceCase preresolutionEvidence) {
 
-    @Override
-    protected List<PNConstraint> initializeAdditionalConstraints() {
-        return new ArrayList<>();
-    }
+	}
 
-    @Override
-    protected List<NetworkType> initializeNetworkTypesApplicable() {
-        return new ArrayList<>();
-    }
+	@Override public void setConditioningVariables(List<Variable> conditioningVariables) {
+
+	}
 }

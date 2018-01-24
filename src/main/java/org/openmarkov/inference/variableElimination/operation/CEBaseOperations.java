@@ -11,7 +11,7 @@ import org.openmarkov.core.model.network.State;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.VariableType;
 import org.openmarkov.core.model.network.potential.DeltaPotential;
-import org.openmarkov.core.model.network.potential.Intervention;
+import org.openmarkov.core.model.network.potential.StrategyTree;
 import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
 import org.openmarkov.core.model.network.potential.treeadd.TreeADDBranch;
@@ -54,7 +54,7 @@ public class CEBaseOperations {
 			int numIntervals = allThresholds.length + 1;
 			double[][] costs = new double[numIntervals][];
 			double[][] effectivities = new double[numIntervals][];
-			Intervention[][] interventions = new Intervention[numIntervals][];
+			StrategyTree[][] strategyTrees = new StrategyTree[numIntervals][];
 			double leftLambdaThreshold = minThreshold;
 			double rightLambdaThreshold, middleLambda;
 			int numPartitions = partitions.size();
@@ -67,35 +67,35 @@ public class CEBaseOperations {
 					rightLambdaThreshold = partitions.get(0).getMaxThreshold();
 				}
 				middleLambda = (leftLambdaThreshold + rightLambdaThreshold) / 2;
-				interventions[interval] = new Intervention[numPartitions];
+				strategyTrees[interval] = new StrategyTree[numPartitions];
 				costs[interval] = new double[numPartitions];
 				effectivities[interval] = new double[numPartitions];
 				// For each partition in interval, get the cost, effectivities and interventions to do a deterministic CEA
 				for (int subPartitionIndex = 0; subPartitionIndex < numPartitions; subPartitionIndex++) {
 					CEP thisPartition = partitions.get(subPartitionIndex);
 					// subPartitionIndex is the decision value of each branch
-					Intervention intervention = thisPartition.getIntervention(middleLambda);
-					if (intervention == null) { // First decision. Create a DeltaPotential
+					StrategyTree strategyTree = thisPartition.getIntervention(middleLambda);
+					if (strategyTree == null) { // First decision. Create a DeltaPotential
 						List<Variable> variables = new ArrayList<Variable>(1);
 						variables.add(decisionVariable);
-						intervention = new Intervention(decisionVariable, decisionVariable.getStates()[subPartitionIndex]);
+						strategyTree = new StrategyTree(decisionVariable, decisionVariable.getStates()[subPartitionIndex]);
 					} else { // There is a next decision, referenced by a TreeADDPotential with a single TreeADDBranch
 						List<State> branchStates = new ArrayList<State>(1);
 						branchStates.add(decisionVariable.getStates()[subPartitionIndex]);
-						List<Variable> variables = new ArrayList<Variable>(intervention.getVariables());
+						List<Variable> variables = new ArrayList<Variable>(strategyTree.getVariables());
 						variables.add(decisionVariable);
-						TreeADDBranch branch = new TreeADDBranch(branchStates, decisionVariable, intervention, variables);
-						Intervention newIntervention = new Intervention(decisionVariable);
-						newIntervention.addBranch(branch);
-						intervention = newIntervention;
+						TreeADDBranch branch = new TreeADDBranch(branchStates, decisionVariable, strategyTree, variables);
+						StrategyTree newStrategyTree = new StrategyTree(decisionVariable);
+						newStrategyTree.addBranch(branch);
+						strategyTree = newStrategyTree;
 					}
-					interventions[interval][subPartitionIndex] = intervention;
+					strategyTrees[interval][subPartitionIndex] = strategyTree;
 					costs[interval][subPartitionIndex] = thisPartition.getCost(middleLambda);
 					effectivities[interval][subPartitionIndex] = thisPartition.getEffectiveness(middleLambda);
 				}
 				// Deterministic CEA
 				CEP intervalPartition = deterministicCEA(
-						interventions[interval], costs[interval], effectivities[interval]);
+						strategyTrees[interval], costs[interval], effectivities[interval]);
 				partitionsFromDeterministicCEA[interval] = 
 						cutPartition(intervalPartition, leftLambdaThreshold, rightLambdaThreshold);
 				leftLambdaThreshold = rightLambdaThreshold;
@@ -133,27 +133,27 @@ public class CEBaseOperations {
 		double[] costs;
 		double[] effectivities;
 		int numIntervals = lastInterval - firstInterval + 1;
-		Intervention[] interventions = new Intervention[numIntervals];
+		StrategyTree[] strategyTrees = new StrategyTree[numIntervals];
 		double[] thresholds = new double[numIntervals - 1];
 		int numIntervalsUncuttedPartition = unCuttedPartition.getNumIntervals();
 		CEP partition;
 		if (numIntervalsUncuttedPartition > numIntervals) {
 			costs = new double[numIntervals];
 			effectivities = new double[numIntervals];
-			interventions = new Intervention[numIntervals];
+			strategyTrees = new StrategyTree[numIntervals];
 			for (int i = 0; i < numIntervals; i++) {
 				costs[i] = unCuttedPartition.getCost(firstInterval + i);
 				effectivities[i] = unCuttedPartition.getEffectiveness(firstInterval + i);
-				interventions[i] = unCuttedPartition.getIntervention(firstInterval + i);			
+				strategyTrees[i] = unCuttedPartition.getIntervention(firstInterval + i);
 			}
 			if (numIntervals > 1) {
 				for (int i = 0; i < thresholds.length; i++) {
 					thresholds[i] = thresholdsUncutted[firstInterval + i];
 				}
 			}
-			partition = new CEP(interventions, costs, effectivities, thresholds, minThreshold, maxThreshold);
+			partition = new CEP(strategyTrees, costs, effectivities, thresholds, minThreshold, maxThreshold);
 		} else {
-			partition = new CEP(unCuttedPartition.getInterventions(), 
+			partition = new CEP(unCuttedPartition.getStrategyTrees(),
 					unCuttedPartition.getCosts(), unCuttedPartition.getEffectivities(), 
 					unCuttedPartition.getThresholds(), minThreshold, maxThreshold);
 		}
@@ -176,21 +176,24 @@ public class CEBaseOperations {
 		// Get a list of thresholds to remove, that is, intervals that can be joined.
 		double previousCost = unionPartition.getCost(0);
 		double previousEffectiveness = unionPartition.getEffectiveness(0);
-		Intervention previousIntervention = unionPartition.getIntervention(0);
+		StrategyTree previousStrategyTree = unionPartition.getIntervention(0);
 		for (int i = 1; i < numIntervalsUnionPartition; i++) {
 			double actualCost = unionPartition.getCost(i);
 			double actualEffectiveness = unionPartition.getEffectiveness(i);
-			Intervention actualIntervention = unionPartition.getIntervention(i);
+			StrategyTree actualStrategyTree = unionPartition.getIntervention(i);
 			if (DiscretePotentialOperations.almostEqual(actualCost, previousCost) &&
 					DiscretePotentialOperations.almostEqual(actualEffectiveness, previousEffectiveness) &&
-					(actualIntervention == previousIntervention |
-					(actualIntervention != null && previousIntervention != null && actualIntervention.equals(previousIntervention)))) {
+					(
+							actualStrategyTree == previousStrategyTree |
+					(
+							actualStrategyTree != null && previousStrategyTree != null && actualStrategyTree
+									.equals(previousStrategyTree)))) {
 				thresholdsToRemove[i - 1] = true;
 				numThresholdsToRemove++;
 			} else {
 				previousCost = actualCost;
 				previousEffectiveness = actualEffectiveness;
-				previousIntervention = actualIntervention;
+				previousStrategyTree = actualStrategyTree;
 			}
 		}
 		
@@ -199,7 +202,7 @@ public class CEBaseOperations {
 		int numIntervalsJoinedPartition = numIntervalsUnionPartition - numThresholdsToRemove;
 		double[] costs = new double[numIntervalsJoinedPartition];
 		double[] effectivities = new double[numIntervalsJoinedPartition];
-		Intervention[] interventions = new Intervention[numIntervalsJoinedPartition];
+		StrategyTree[] strategyTrees = new StrategyTree[numIntervalsJoinedPartition];
 		double[] thresholds = new double[numIntervalsJoinedPartition - 1];
 		
 		// 2) Fill data
@@ -207,7 +210,7 @@ public class CEBaseOperations {
 		for (int i = 0; i < numIntervalsUnionPartition; i++) {
 			costs[indexJoinedPartition] = unionPartition.getCost(i);
 			effectivities[indexJoinedPartition] = unionPartition.getEffectiveness(i);
-			interventions[indexJoinedPartition] = unionPartition.getIntervention(i);
+			strategyTrees[indexJoinedPartition] = unionPartition.getIntervention(i);
 			if (i < numIntervalsUnionPartition - 1) {
 				if (!thresholdsToRemove[i]) {
 					thresholds[indexJoinedPartition] = unionPartition.getThreshold(i);
@@ -216,7 +219,7 @@ public class CEBaseOperations {
 			}
 		}
 		
-		return new CEP(interventions, costs, effectivities, thresholds);
+		return new CEP(strategyTrees, costs, effectivities, thresholds);
 	}
 
 	/** Creates a single partition from several contiguous partitions.
@@ -230,9 +233,9 @@ public class CEBaseOperations {
 		// Create CEP
 		double[] costs = new double[numIntervals];
 		double[] effectivities = new double[numIntervals];
-		Intervention[] interventions = new Intervention[numIntervals];
+		StrategyTree[] strategyTrees = new StrategyTree[numIntervals];
 		double[] thresholds = new double[numIntervals - 1];
-		CEP partition = new CEP(interventions, costs, effectivities, thresholds);
+		CEP partition = new CEP(strategyTrees, costs, effectivities, thresholds);
 		// Fill CEP
 		int partitionInterval = 0;
 		for (int partitionIndex = 0; partitionIndex < partitions.length; partitionIndex++) {
@@ -241,7 +244,7 @@ public class CEBaseOperations {
 			for (int subIntervalIndex = 0; subIntervalIndex < numIntervalsSubPartition; subIntervalIndex++) {
 				costs[partitionInterval] = subPartition.getCost(subIntervalIndex);
 				effectivities[partitionInterval] = subPartition.getEffectiveness(subIntervalIndex);
-				interventions[partitionInterval] = subPartition.getIntervention(subIntervalIndex);
+				strategyTrees[partitionInterval] = subPartition.getIntervention(subIntervalIndex);
 				if (subIntervalIndex < numIntervalsSubPartition - 1) {
 					thresholds[partitionInterval] = subPartition.getThreshold(subIntervalIndex);
 				}
@@ -267,16 +270,16 @@ public class CEBaseOperations {
 	}
 
 	/** Algorithm 1: creates a CEP given a set of interventions with its costs and effectivities
-	 * @param interventions
+	 * @param strategyTrees
 	 * @param costs
 	 * @param effectivities
 	 * @param minThreshold
 	 * @param maxThreshold
 	 * @return A Cost-Effectiveness Partition.
 	 * @argCondition The size of arrays is the same for all the arrays. */
-	public static CEP deterministicCEA(Intervention[] interventions, double[] costs, double[] effectivities, 
+	public static CEP deterministicCEA(StrategyTree[] strategyTrees, double[] costs, double[] effectivities,
 			double minThreshold, double maxThreshold)	throws CostEffectivenessException {
-		CEP partition = deterministicCEA(interventions, costs, effectivities);
+		CEP partition = deterministicCEA(strategyTrees, costs, effectivities);
 		return cutPartition(partition, minThreshold, maxThreshold);
 	}
 
@@ -287,7 +290,7 @@ public class CEBaseOperations {
 	 * @return A Cost-Effectiveness Partition. <code>CEPartitionPotential</code>
 	 * @argCondition All the arrays have the same size. */
 	public static CEP deterministicCEA(
-			Intervention[] interventions, double[] costs, double[] effectivities) 
+			StrategyTree[] strategyTrees, double[] costs, double[] effectivities)
 			throws CostEffectivenessException {
 		int sigmaIminus1 = 0, sigmaI;
 		double minCost = Double.POSITIVE_INFINITY;
@@ -302,8 +305,8 @@ public class CEBaseOperations {
 		}
 
 		// Get possible interventions (effectiveness_i > effectiveness_[sigma0])
-		boolean[] possibleInterventions = new boolean[interventions.length];
-		for (int i = 0; i < interventions.length; i++) {
+		boolean[] possibleInterventions = new boolean[strategyTrees.length];
+		for (int i = 0; i < strategyTrees.length; i++) {
 			if (effectivities[i] > effectivities[sigmaIminus1]) {
 				possibleInterventions[i] = true;
 			}
@@ -324,17 +327,17 @@ public class CEBaseOperations {
 		
 		// Create CEP partition
 		int numInterventions = sigmasList.size();
-		Intervention[] interventionsCEP = new Intervention[numInterventions];
+		StrategyTree[] interventionsCEP = new StrategyTree[numInterventions];
 		double[] costsCEP = new double[numInterventions];
 		double[] effectivitiesCEP = new double[numInterventions];
 		double[] thresholds = new double[numInterventions - 1];
 		int sigmasElement = sigmasList.get(0);
-		interventionsCEP[0] = interventions[sigmasElement];
+		interventionsCEP[0] = strategyTrees[sigmasElement];
 		costsCEP[0] = costs[sigmasElement];
 		effectivitiesCEP[0] = effectivities[sigmasElement];
 		for (int i = 1; i < numInterventions; i++) {
 			sigmasElement = sigmasList.get(i);
-			interventionsCEP[i] = interventions[sigmasElement];
+			interventionsCEP[i] = strategyTrees[sigmasElement];
 			costsCEP[i] = costs[sigmasElement];
 			effectivitiesCEP[i] = effectivities[sigmasElement];
 			thresholds[i-1] = ICER(costsCEP[i-1], effectivitiesCEP[i-1], costsCEP[i], effectivitiesCEP[i]);
@@ -426,7 +429,7 @@ public class CEBaseOperations {
 		double[] thresholds = getUnionThresholds(partitions, probabilities);
 		double[] costs = new double[thresholds.length + 1];
 		double[] effectivities = new double[thresholds.length + 1];
-		Intervention[] interventions = new Intervention[thresholds.length + 1];
+		StrategyTree[] strategyTrees = new StrategyTree[thresholds.length + 1];
 		double previousThreshold = minThreshold;
 		for (int interval = 0; interval < thresholds.length + 1; interval++) {
 			double nextThreshold;
@@ -440,40 +443,40 @@ public class CEBaseOperations {
 				}
 			}
 			double medium = (previousThreshold + nextThreshold) / 2;
-			Intervention lastIntervention = null;
+			StrategyTree lastStrategyTree = null;
 			boolean distinctInterventions = false;
-			Intervention[] newInterventions = new Intervention[takeIntoAccount.length];
+			StrategyTree[] newStrategyTrees = new StrategyTree[takeIntoAccount.length];
 			double accumulatedCost = 0;
 			double accumulatedEff = 0;
 			for (int i = 0; i < takeIntoAccount.length; i++) {
 				CEP partition = partitions.get(i);
 				if (takeIntoAccount[i]) {// Remove partitions with zero probability
-					newInterventions[i] = partition.getIntervention(medium);
+					newStrategyTrees[i] = partition.getIntervention(medium);
 					double cost = partition.getCost(medium);
 					double effectiveness = partition.getEffectiveness(medium);
 					accumulatedCost += cost * probabilities[i];
 					accumulatedEff += effectiveness * probabilities[i];
-					if (lastIntervention == null) {
-						lastIntervention = newInterventions[i];
+					if (lastStrategyTree == null) {
+						lastStrategyTree = newStrategyTrees[i];
 					} else {
-						distinctInterventions |= !lastIntervention.equals(newInterventions[i]);
+						distinctInterventions |= !lastStrategyTree.equals(newStrategyTrees[i]);
 					}
 				}
 			}
 			costs[interval] = accumulatedCost;
 			effectivities[interval] = accumulatedEff;
 			if (!distinctInterventions) {
-				interventions[interval] = lastIntervention;
+				strategyTrees[interval] = lastStrategyTree;
 			} else { // Create a TreeADDPotential
 				// All the interventions in a CEP have distinct values but the same chance variable
-				Intervention newIntervention = Intervention.averageOfInterventions(
-						chanceVariable, probabilities, newInterventions); 
-				interventions[interval] = newIntervention;
+				StrategyTree newStrategyTree = StrategyTree.averageOfInterventions(
+						chanceVariable, probabilities, newStrategyTrees);
+				strategyTrees[interval] = newStrategyTree;
 			}
 			previousThreshold = nextThreshold;
 		}
 		
-		return new CEP(interventions, costs, effectivities, thresholds);
+		return new CEP(strategyTrees, costs, effectivities, thresholds);
 	}
 	
 	/** @param cEPartitions. <code>List</code> of <code>CEPartitionPotential</code>

@@ -70,13 +70,9 @@ public class VESensAnMap implements SensAnMap {
             variablesConditioning.add(decisionVariable);
         }
 
-        try {
-            veEvaluation = new VEEvaluation(sampledProbNet);
-            veEvaluation.setPreResolutionEvidence(preResolutionEvidence);
-            veEvaluation.setConditioningVariables(variablesConditioning);
-        } catch (IncompatibleEvidenceException | UnexpectedInferenceException e) {
-            e.printStackTrace();
-        }
+        veEvaluation = new VEEvaluation(sampledProbNet);
+        veEvaluation.setPreResolutionEvidence(preResolutionEvidence);
+        veEvaluation.setConditioningVariables(variablesConditioning);
 
         // Collect the conditional potential
         TablePotential globalUtility = null;
@@ -102,33 +98,11 @@ public class VESensAnMap implements SensAnMap {
         return uncertainParametersPotentials;
     }
 
-    @Override
-    public void setHeuristicFactory(HeuristicFactory heuristicFactory) {
+    @Override public void setPreResolutionEvidence(EvidenceCase preresolutionEvidence) {
 
     }
 
-    @Override
-    public void checkNetworkConsistency(ProbNet probNet) throws NotEvaluableNetworkException {
+    @Override public void setConditioningVariables(List<Variable> conditioningVariables) {
 
-    }
-
-    @Override
-    public List<PNConstraint> initializeAdditionalConstraints() {
-        return new ArrayList<>();
-    }
-
-    @Override
-    public List<NetworkType> initializeNetworkTypesApplicable() {
-        return new ArrayList<>();
-    }
-
-    @Override
-    public boolean checkEvidenceConsistency() {
-        return false;
-    }
-
-    @Override
-    public boolean checkPoliciesConsistency() {
-        return false;
     }
 }

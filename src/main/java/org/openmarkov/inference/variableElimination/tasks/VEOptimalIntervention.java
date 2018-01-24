@@ -17,10 +17,11 @@ import org.openmarkov.core.inference.tasks.OptimalIntervention;
 import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.ProbNetOperations;
+import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.constraint.NoMixedParents;
 import org.openmarkov.core.model.network.constraint.NoSuperValueNode;
 import org.openmarkov.core.model.network.constraint.PNConstraint;
-import org.openmarkov.core.model.network.potential.Intervention;
+import org.openmarkov.core.model.network.potential.StrategyTree;
 import org.openmarkov.core.model.network.type.*;
 
 import java.util.ArrayList;
@@ -49,28 +50,15 @@ public class VEOptimalIntervention implements OptimalIntervention {
     public VEOptimalIntervention(ProbNet network, EvidenceCase preResolutionEvidence) throws NotEvaluableNetworkException, IncompatibleEvidenceException {
         probNet = network.copy();
 
-        try {
-            veEvaluation = new VEEvaluation(network);
-            veEvaluation.setPreResolutionEvidence(preResolutionEvidence);
-        } catch (UnexpectedInferenceException e) {
-            e.printStackTrace();
-        }
+        veEvaluation = new VEEvaluation(network);
+        veEvaluation.setPreResolutionEvidence(preResolutionEvidence);
     }
 
     @Override
-    public Intervention getOptimalIntervention() throws IncompatibleEvidenceException, UnexpectedInferenceException, NotEvaluableNetworkException {
-        return veEvaluation.getUtility().interventions[0];
+    public StrategyTree getOptimalIntervention() throws IncompatibleEvidenceException, UnexpectedInferenceException, NotEvaluableNetworkException {
+        return veEvaluation.getUtility().strategyTrees[0];
     }
 
-    @Override
-    public void setHeuristicFactory(HeuristicFactory heuristicFactory) {
-
-    }
-
-    @Override
-    public void checkNetworkConsistency(ProbNet probNet) throws NotEvaluableNetworkException {
-
-    }
 
     /**
      * @return A new <code>ArrayList</code> of <code>PNConstraint</code>.
@@ -100,13 +88,11 @@ public class VEOptimalIntervention implements OptimalIntervention {
         return networkTypes;
     }
 
-    @Override
-    public boolean checkEvidenceConsistency() {
-        return false;
+    @Override public void setPreResolutionEvidence(EvidenceCase preresolutionEvidence) {
+
     }
 
-    @Override
-    public boolean checkPoliciesConsistency() {
-        return false;
+    @Override public void setConditioningVariables(List<Variable> conditioningVariables) {
+
     }
 }

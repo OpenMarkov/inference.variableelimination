@@ -9,11 +9,9 @@
 
 package org.openmarkov.inference.variableElimination.tasks;
 
-import org.openmarkov.core.action.PNESupport;
 import org.openmarkov.core.exception.*;
-import org.openmarkov.core.inference.BasicOperations;
+import org.openmarkov.core.inference.MulticriteriaOptions;
 import org.openmarkov.core.inference.heuristic.EliminationHeuristic;
-import org.openmarkov.core.inference.heuristic.HeuristicFactory;
 import org.openmarkov.core.inference.tasks.Propagation;
 import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.Finding;
@@ -23,20 +21,12 @@ import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.ProbNetOperations;
 import org.openmarkov.core.model.network.State;
 import org.openmarkov.core.model.network.Variable;
-import org.openmarkov.core.model.network.constraint.NoMixedParents;
-import org.openmarkov.core.model.network.constraint.NoSuperValueNode;
 import org.openmarkov.core.model.network.constraint.OnlyAtemporalVariables;
-import org.openmarkov.core.model.network.constraint.PNConstraint;
 import org.openmarkov.core.model.network.potential.DeltaPotential;
 import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
-import org.openmarkov.core.model.network.type.BayesianNetworkType;
-import org.openmarkov.core.model.network.type.InfluenceDiagramType;
-import org.openmarkov.core.model.network.type.MIDType;
-import org.openmarkov.core.model.network.type.NetworkType;
-import org.openmarkov.inference.heuristic.minimalFillIn.MinimalFillIn;
 import org.openmarkov.core.inference.tasks.TaskUtilities;
 import org.openmarkov.inference.variableElimination.VariableEliminationCore;
 
@@ -58,165 +48,109 @@ import java.util.*;
  * @author artasom
  */
 
-public class VEPropagation implements Propagation {
+public class VEPropagation extends VariableElimination implements Propagation {
 
 	// Attributes
     private VariableEliminationCore variableEliminationCore = null;
 
-    private ProbNet probNet;
-
-    private PNESupport pNESupport;
-
-    HashMap<Variable, TablePotential> posteriorValues = new HashMap<>();
-
-    private EvidenceCase preResolutionEvidence;
+    private HashMap<Variable, TablePotential> posteriorValues;
 
     private EvidenceCase postResolutionEvidence;
 
-    private List<Variable> conditioningVariables;
+    private List<Variable> variablesOfInterest;
 
-    private boolean isTemporal;
-
-    private HeuristicFactory heuristicFactory;
-
-    // Constructors
     /**
      * @param network Probabilistic network to be resolved
-     * @param preResolutionEvidence Pre-resolution evidence
-     * @param postResolutionEvidence Post-resolution evidence
      *
      * @throws NotEvaluableNetworkException
      *             Constructor
      * @throws UnexpectedInferenceException
      * @throws IncompatibleEvidenceException
      */
-    public VEPropagation(ProbNet network,
-                         List<Variable> variablesOfInterest,
-                         EvidenceCase preResolutionEvidence,
-                         EvidenceCase postResolutionEvidence,
-                         List<Variable> conditioningVariable)
-            throws NotEvaluableNetworkException, IncompatibleEvidenceException, UnexpectedInferenceException {
-        probNet = network.copy();
-        pNESupport = probNet.getPNESupport();
-
-        setPreResolutionEvidence(preResolutionEvidence);
-        setPostResolutionEvidence(postResolutionEvidence);
-
-        if (conditioningVariable != null) {
-            setConditioningVariables(conditioningVariable);
-        } else {
-            setConditioningVariables(new ArrayList<Variable>());
-        }
-        setHeuristicFactory(new HeuristicFactory() {
-            @Override
-            public EliminationHeuristic getHeuristic(ProbNet probNet, List<List<Variable>> variables) {
-                return new MinimalFillIn(probNet, variables);
-            }
-        });
-
-        isTemporal = !probNet.hasConstraint(OnlyAtemporalVariables.class);
-
-        checkNetworkConsistency(probNet);
-        checkEvidenceConsistency();
-        checkPoliciesConsistency();
-        resolveNetwork();
-        probNet = TaskUtilities.expandNetwork(probNet, isTemporal);
-        probNet = TaskUtilities.extendPreResolutionEvidence(probNet, getPreResolutionEvidence());
-        probNet = TaskUtilities.addPoliciesImposedByUser(probNet);
-        probNet = TaskUtilities.applyTransitionTime(probNet, isTemporal);
-        probNet = TaskUtilities.applyDiscounts(probNet, isTemporal);
-        //probNet = TaskUtilities.scaleUtilitiesUnicriterion(probNet);
-        probNet = TaskUtilities.discretizeNonObservedNumericVariables(probNet,getPreResolutionEvidence());
-//        TaskUtilities.addPoliciesFromResolution(probNet);
-        probNet = TaskUtilities.extendPostResolutionEvidence(probNet,getPostResolutionEvidence());
-        probNet = TaskUtilities.removeSuperValueNodes(probNet,getJoinResolutionEvidence());
-
-        List<Variable> variablesOfInterestBelongToEvidence = new ArrayList<>();
-        EvidenceCase evidence = getJoinResolutionEvidence();
-        List<Variable> evidenceVariables = getJoinResolutionEvidence().getVariables();
-
-        if (variablesOfInterest != null) {
-            for (Variable variableOfInterest : variablesOfInterest) {
-
-                try {
-                    if (evidenceVariables.contains(probNet.getVariable(variableOfInterest.getName()))) {
-                        variablesOfInterestBelongToEvidence.add(probNet.getVariable(variableOfInterest.getName()));
-                    }
-                    else {
-                        ProbNet preprocessedNetwork = probNet.copy();
-                        preprocessedNetwork = pruneNetwork(preprocessedNetwork, variableOfInterest);
-                        ProbNet markovNetworkInference = TaskUtilities.projectTablesAndBuildMarkovDecisionNetwork(preprocessedNetwork, evidence);
-                        InvokeVariableEliminationCore(markovNetworkInference, evidence, variableOfInterest);
-                    }
-                } catch (NodeNotFoundException e) {
-                    e.printStackTrace();
-                }
-            }
-        }
-
-        // We have to create a potential for each variable of interest that belongs to the evidence
-        TablePotential probPotential = null;
-        DeltaPotential deltaPotential;
-        for (Variable variable : variablesOfInterestBelongToEvidence) {
-            deltaPotential =  new DeltaPotential(Collections.singletonList(variable),
-                    PotentialRole.CONDITIONAL_PROBABILITY,new State(evidence.getFinding(variable).getState()));
-            try {
-                probPotential = deltaPotential.tableProject(new EvidenceCase(), null).get(0);
-                probPotential.setPotentialRole(PotentialRole.CONDITIONAL_PROBABILITY);
-
-            } catch (NonProjectablePotentialException | WrongCriterionException e) {
-                e.printStackTrace();
-            }
-            try {
-                posteriorValues.put(network.getVariable(variable.getName()),probPotential);
-            } catch (NodeNotFoundException e) {
-                e.printStackTrace();
-            }
-        }
-
+    public VEPropagation(ProbNet network)
+            throws NotEvaluableNetworkException {
+        super(network);
+		probNet.getInferenceOptions().getMultiCriteriaOptions().setMulticriteriaType(MulticriteriaOptions.Type.UNICRITERION);
     }
 
-    /**
-     * @param network
-     * @param variablesOfInterest
-     * @throws NotEvaluableNetworkException
-     * @throws IncompatibleEvidenceException
-     * @throws UnexpectedInferenceException
-     */
-    public VEPropagation(ProbNet network, List<Variable> variablesOfInterest)
-            throws NotEvaluableNetworkException, IncompatibleEvidenceException, UnexpectedInferenceException {
-        this(network, variablesOfInterest, null, null, null);
-    }
+    private void resolve() throws IncompatibleEvidenceException, NotEvaluableNetworkException {
+		posteriorValues = new HashMap<>();
+		boolean isTemporal = !probNet.hasConstraint(OnlyAtemporalVariables.class);
+		List<Node> decisionNodes = probNet.getNodes(NodeType.DECISION);
+		// If there are any remaining decision nodes in the network, they do not have imposed policies
+		try {
+			if (!TaskUtilities.hasOnlyChanceNodes(probNet) && TaskUtilities.hasDecisions(probNet)) {
+				VEEvaluation veEvaluation = new VEEvaluation(probNet);
+				veEvaluation.setPreResolutionEvidence(getPreResolutionEvidence());
+
+
+				// TODO - Remove
+				for (Variable conditioningVariable : conditioningVariables) {
+					if (probNet.getNode(conditioningVariable).getNodeType() == NodeType.DECISION) {
+						decisionNodes.remove(probNet.getNode(conditioningVariable));
+					}
+				}
+				veEvaluation.setConditioningVariables(getConditioningVariables());
+
+				for (Node decisionNode : decisionNodes) {
+					Potential policy = veEvaluation.getOptimalPolicy(decisionNode.getVariable());
+					decisionNode.setPotential(policy);
+				}
+			}
+		} catch (IncompatibleEvidenceException | UnexpectedInferenceException | NotEvaluableNetworkException e) {
+			e.printStackTrace();
+		}
+
+		generalPreprocessing();
+		// TODO - Implement: For each super-value node, create a new node whose parents are all chance or decision nodes
+		exactAlgorithmsPreprocessing();
+		probNet = TaskUtilities.extendPostResolutionEvidence(probNet,getPostResolutionEvidence());
+
+		List<Variable> variablesOfInterestBelongingToEvidence = new ArrayList<>();
+		EvidenceCase evidence = getAllEvidence();
+		List<Variable> evidenceVariables = evidence.getVariables();
+
+		if (variablesOfInterest != null) {
+			for (Variable variableOfInterest : variablesOfInterest) {
+
+				try {
+					if (evidenceVariables.contains(probNet.getVariable(variableOfInterest.getName()))) {
+						variablesOfInterestBelongingToEvidence.add(probNet.getVariable(variableOfInterest.getName()));
+					}
+					else {
+						ProbNet preprocessedNetwork = pruneNetwork(probNet.copy(), variableOfInterest);
+						ProbNet markovNetwork = TaskUtilities.projectTablesAndBuildMarkovDecisionNetwork(preprocessedNetwork, evidence);
+						InvokeVariableEliminationCore(markovNetwork, evidence, variableOfInterest);
+					}
+				} catch (NodeNotFoundException e) {
+					e.printStackTrace();
+				}
+			}
+		}
+
+		// We have to create a potential for each variable of interest that belongs to the evidence
+		TablePotential probPotential = null;
+		DeltaPotential deltaPotential;
+		for (Variable variable : variablesOfInterestBelongingToEvidence) {
+			deltaPotential =  new DeltaPotential(Collections.singletonList(variable),
+					PotentialRole.CONDITIONAL_PROBABILITY,new State(evidence.getFinding(variable).getState()));
+			try {
+				probPotential = deltaPotential.tableProject(new EvidenceCase(), null).get(0);
+				probPotential.setPotentialRole(PotentialRole.CONDITIONAL_PROBABILITY);
+
+			} catch (NonProjectablePotentialException | WrongCriterionException e) {
+				e.printStackTrace();
+			}
+			try {
+				posteriorValues.put(probNet.getVariable(variable.getName()),probPotential);
+			} catch (NodeNotFoundException e) {
+				e.printStackTrace();
+			}
+		}
+
+	}
 
     // Methods
-    private void resolveNetwork() {
-        List<Node> decisionNodes = probNet.getNodes(NodeType.DECISION);
-        // If there are any remaining decision nodes in the network, they do not have imposed policies
-        try {
-            if (!TaskUtilities.hasOnlyChanceNodes(probNet) && TaskUtilities.hasDecisions(probNet)) {
-                VEEvaluation veEvaluation = new VEEvaluation(probNet);
-                veEvaluation.setPreResolutionEvidence(getPreResolutionEvidence());
-                veEvaluation.setConditioningVariables(getConditioningVariables());
-
-                for (Variable conditioningVariable : conditioningVariables) {
-                    if (probNet.getNode(conditioningVariable).getNodeType() == NodeType.DECISION) {
-                        decisionNodes.remove(probNet.getNode(conditioningVariable));
-                    }
-                }
-
-                for (Node decisionNode : decisionNodes) {
-                    Potential policy = veEvaluation.getOptimalPolicy(probNet.getVariable(decisionNode.getName()));
-                    if (policy != null) {
-                        decisionNode.setPotential(policy);
-                    } else if (!getPreResolutionEvidence().contains(decisionNode.getVariable())) {
-                        throw new IncompatibleEvidenceException("Incompatible evidence");
-                    }
-                }
-            }
-        } catch (NodeNotFoundException | IncompatibleEvidenceException | UnexpectedInferenceException | NotEvaluableNetworkException e) {
-            e.printStackTrace();
-        }
-    }
 
     private void InvokeVariableEliminationCore(ProbNet network, EvidenceCase evidence, Variable variableOfInterest) throws IncompatibleEvidenceException {
         // Build list of variables to eliminate
@@ -274,36 +208,12 @@ public class VEPropagation implements Propagation {
     }
 
     /**
-     * Creates an heuristic associated to <code>network</code>
-     *
-     * @param markovNetworkInference
-     *            <code>MarkovDecisionNetwork</code>
-     * @param queryVariables
-     *            <code>List<Variable></code>
-     * @param evidenceVariables
-     *            <code>List<Variable></code>
-     * @param conditioningVariables
-     *            <code>List<Variable></code>
-     * @param variablesToEliminate
-     *            <code>List<Variable></code>
-     * @return <code>EliminationHeuristic</code>
-     */
-    protected EliminationHeuristic heuristicFactory(ProbNet markovNetworkInference,
-                                                    List<Variable> queryVariables, List<Variable> evidenceVariables,
-                                                    List<Variable> conditioningVariables, List<Variable> variablesToEliminate) {
-        List<List<Variable>> projectedOrderVariables = BasicOperations.projectPartialOrder(
-                this.probNet, queryVariables, evidenceVariables, conditioningVariables, variablesToEliminate);
-        ;
-        return heuristicFactory.getHeuristic(markovNetworkInference, projectedOrderVariables);
-    }
-
-    /**
      * @param preprocessedNetwork
      * @param variableOfInterest
      * @return
-     * @throws IncompatibleEvidenceException 
+     * @throws IncompatibleEvidenceException
      */
-    private ProbNet pruneNetwork(ProbNet preprocessedNetwork, Variable variableOfInterest) 
+    private ProbNet pruneNetwork(ProbNet preprocessedNetwork, Variable variableOfInterest)
     		throws IncompatibleEvidenceException {
     	//Prune all the nodes except the variable of interest and its ancestors (and the corresponding findings).
     	List<Variable> variablesNotToBePruned = new ArrayList<>();
@@ -311,69 +221,21 @@ public class VEPropagation implements Propagation {
     	for (Node node : ProbNetOperations.getNodeAncestors(preprocessedNetwork.getNode(variableOfInterest))) {
     		variablesNotToBePruned.add(node.getVariable());
     	}
-    	for (Finding finding : getJoinResolutionEvidence().getFindings()) {
+    	for (Finding finding : getAllEvidence().getFindings()) {
     		if (!variablesNotToBePruned.contains(finding.getVariable())) {
     			variablesNotToBePruned.add(finding.getVariable());
     		}
     	}
-    	return ProbNetOperations.getPruned(preprocessedNetwork, variablesNotToBePruned, getJoinResolutionEvidence());
+    	return ProbNetOperations.getPruned(preprocessedNetwork, variablesNotToBePruned, getAllEvidence());
     }
 
     @Override
     public HashMap<Variable, TablePotential> getPosteriorValues()
-            throws IncompatibleEvidenceException, UnexpectedInferenceException {
+			throws IncompatibleEvidenceException, NotEvaluableNetworkException {
+        if (posteriorValues == null) {
+            resolve();
+        }
         return posteriorValues;
-    }
-
-    @Override
-    public void setHeuristicFactory(HeuristicFactory heuristicFactory) {
-
-    }
-
-    @Override
-    public void checkNetworkConsistency(ProbNet probNet) throws NotEvaluableNetworkException {
-
-    }
-
-    /**
-     * @return A new <code>ArrayList</code> of <code>PNConstraint</code>.
-     */
-    public List<PNConstraint> initializeAdditionalConstraints() {
-        List<PNConstraint> constraints = new ArrayList<>();
-        constraints.add(new NoMixedParents());
-        constraints.add(new NoSuperValueNode());
-        return constraints;
-    }
-
-    /**
-     * @return An <code>ArrayList</code> of <code>NetworkType</code> where the
-     *         algorithm can be applied: Bayesian networks and influence
-     *         diagrams.
-     */
-    public List<NetworkType> initializeNetworkTypesApplicable() {
-        List<NetworkType> networkTypes = new ArrayList<>();
-        networkTypes.add(BayesianNetworkType.getUniqueInstance());
-        networkTypes.add(InfluenceDiagramType.getUniqueInstance());
-        networkTypes.add(MIDType.getUniqueInstance());
-        return networkTypes;
-    }
-
-    @Override
-    public boolean checkEvidenceConsistency() {
-        return false;
-    }
-
-    @Override
-    public boolean checkPoliciesConsistency() {
-        return false;
-    }
-
-    public EvidenceCase getPreResolutionEvidence() {
-        return preResolutionEvidence;
-    }
-
-    public void setPreResolutionEvidence(EvidenceCase preResolutionEvidence) {
-        this.preResolutionEvidence = preResolutionEvidence;
     }
 
     public EvidenceCase getPostResolutionEvidence() {
@@ -384,21 +246,23 @@ public class VEPropagation implements Propagation {
         this.postResolutionEvidence = postResolutionEvidence;
     }
 
-    public void setConditioningVariables(List<Variable> conditioningVariables) {
-        this.conditioningVariables = conditioningVariables;
-    }
-
-    public List<Variable> getConditioningVariables() {
-        return conditioningVariables;
-    }
-
-    public EvidenceCase getJoinResolutionEvidence() throws IncompatibleEvidenceException {
-        EvidenceCase evidence = new EvidenceCase(preResolutionEvidence);
+    public EvidenceCase getAllEvidence() throws IncompatibleEvidenceException {
+        EvidenceCase evidence = new EvidenceCase(getPreResolutionEvidence());
         try {
-            evidence.addFindings(postResolutionEvidence.getFindings());
+            if (postResolutionEvidence != null) {
+                evidence.addFindings(postResolutionEvidence.getFindings());
+            }
         } catch (InvalidStateException e) {
             e.printStackTrace();
         }
         return evidence;
     }
+
+	public List<Variable> getVariablesOfInterest() {
+		return variablesOfInterest;
+	}
+
+	public void setVariablesOfInterest(List<Variable> variablesOfInterest) {
+		this.variablesOfInterest = variablesOfInterest;
+	}
 }

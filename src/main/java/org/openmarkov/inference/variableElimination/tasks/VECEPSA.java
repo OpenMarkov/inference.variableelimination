@@ -109,28 +109,15 @@ public class VECEPSA implements CE_PSA {
         return progress;
     }
 
-    @Override
-    public void setHeuristicFactory(HeuristicFactory heuristicFactory) {
+	@Override public void setPreResolutionEvidence(EvidenceCase preresolutionEvidence) {
 
-    }
+	}
 
-    @Override
-    public void checkNetworkConsistency(ProbNet probNet) throws NotEvaluableNetworkException {
+	@Override public void setConditioningVariables(List<Variable> conditioningVariables) {
 
-    }
+	}
 
-
-    @Override
-    public boolean checkEvidenceConsistency() {
-        return false;
-    }
-
-    @Override
-    public boolean checkPoliciesConsistency() {
-        return false;
-    }
-
-    private class Simulation implements Callable<GTablePotential> {
+	private class Simulation implements Callable<GTablePotential> {
 
         ProbNet probNet;
 
@@ -177,30 +164,5 @@ public class VECEPSA implements CE_PSA {
     /**
      * @return A new <code>ArrayList</code> of <code>PNConstraint</code>.
      */
-    @Override
-    public List<PNConstraint> initializeAdditionalConstraints() {
-        List<PNConstraint> constraints = new ArrayList<>();
-        constraints.add(new NoMixedParents());
-        constraints.add(new NoSuperValueNode());
-        return constraints;
-    }
 
-    /**
-     * @return An <code>ArrayList</code> of <code>NetworkType</code> where the
-     *         algorithm can be applied: Bayesian networks and influence
-     *         diagrams.
-     */
-    public List<NetworkType> initializeNetworkTypesApplicable() {
-        List<NetworkType> networkTypes = new ArrayList<>();
-        networkTypes.add(BayesianNetworkType.getUniqueInstance());
-        networkTypes.add(InfluenceDiagramType.getUniqueInstance());
-        networkTypes.add(MIDType.getUniqueInstance());
-
-        if(probNet.getNetworkType().equals(DecisionAnalysisNetworkType.getUniqueInstance())) {
-            //if (!ProbNetOperations.hasOrderAsymmetry(probNet) && !ProbNetOperations.hasStructuralAsymmetry(probNet)) {
-            networkTypes.add(DecisionAnalysisNetworkType.getUniqueInstance());
-            //}
-        }
-        return networkTypes;
-    }
 }

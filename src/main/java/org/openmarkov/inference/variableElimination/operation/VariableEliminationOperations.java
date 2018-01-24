@@ -59,9 +59,9 @@ public class VariableEliminationOperations {
 	 */
 	public static boolean containsInterventions(TablePotential tablePotential) {
 		boolean containsInterventions = false; 
-		if (tablePotential.interventions != null) {
-			for (int i = 0; !containsInterventions && i < tablePotential.interventions.length; i++) {
-				containsInterventions |= tablePotential.interventions[i] != null;
+		if (tablePotential.strategyTrees != null) {
+			for (int i = 0; !containsInterventions && i < tablePotential.strategyTrees.length; i++) {
+				containsInterventions |= tablePotential.strategyTrees[i] != null;
 			}
 		}
 		return containsInterventions; 
@@ -94,7 +94,7 @@ public class VariableEliminationOperations {
 			Variable decision, 
 			TablePotential tablePotential) {
 		return containsInterventions(tablePotential) && 
-				tablePotential.interventions[0].hasInterventionForDecision(decision);
+				tablePotential.strategyTrees[0].hasInterventionForDecision(decision);
 	}
 
 }

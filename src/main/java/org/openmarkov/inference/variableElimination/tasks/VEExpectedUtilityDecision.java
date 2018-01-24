@@ -14,6 +14,7 @@ import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.inference.heuristic.HeuristicFactory;
 import org.openmarkov.core.inference.tasks.ExpectedUtilityDecision;
+import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.ProbNetOperations;
 import org.openmarkov.core.model.network.Variable;
@@ -73,27 +74,13 @@ public class VEExpectedUtilityDecision implements ExpectedUtilityDecision {
         orderedVariables.remove(decision);
         orderedVariables.add(0, decision);
 
-        try {
-            veEvaluation = new VEEvaluation(network);
-            veEvaluation.setConditioningVariables(informationalPredecesors);
-        } catch (UnexpectedInferenceException e) {
-            e.printStackTrace();
-        }
+        veEvaluation = new VEEvaluation(network);
+        veEvaluation.setConditioningVariables(informationalPredecesors);
     }
 
     @Override
     public TablePotential getExpectedUtility() throws UnexpectedInferenceException, NotEvaluableNetworkException, IncompatibleEvidenceException {
         return DiscretePotentialOperations.reorder(veEvaluation.getUtility(), orderedVariables);
-    }
-
-    @Override
-    public void setHeuristicFactory(HeuristicFactory heuristicFactory) {
-
-    }
-
-    @Override
-    public void checkNetworkConsistency(ProbNet probNet) throws NotEvaluableNetworkException {
-
     }
 
     /**
@@ -119,14 +106,12 @@ public class VEExpectedUtilityDecision implements ExpectedUtilityDecision {
         return networkTypes;
     }
 
-    @Override
-    public boolean checkEvidenceConsistency() {
-        return false;
+
+    @Override public void setPreResolutionEvidence(EvidenceCase preresolutionEvidence) {
+
     }
 
-    @Override
-    public boolean checkPoliciesConsistency() {
-        return false;
-    }
+    @Override public void setConditioningVariables(List<Variable> conditioningVariables) {
 
+    }
 }

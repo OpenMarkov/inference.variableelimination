@@ -26,102 +26,78 @@ import java.util.List;
  */
 public class VESensAnPlot implements SensAnPlot {
 
-    private HashMap<UncertainParameter, TablePotential> uncertainParametersPotentials;
-    private ProbNet probNet;
-    /**
-     * @param probNet The network used in the inference
-     * @throws NotEvaluableNetworkException
-     */
-    public VESensAnPlot(ProbNet probNet, EvidenceCase preResolutionEvidence, UncertainParameter uncertainParameter,
-                        AxisVariation axisVariation, int numberOfIntervals)
-            throws NotEvaluableNetworkException {
-        this(probNet, preResolutionEvidence, uncertainParameter, axisVariation, numberOfIntervals, null);
-    }
+	private HashMap<UncertainParameter, TablePotential> uncertainParametersPotentials;
+	private ProbNet probNet;
 
-    public VESensAnPlot(ProbNet probNet, EvidenceCase preResolutionEvidence, UncertainParameter uncertainParameter,
-                        AxisVariation axisVariation, int numberOfIntervals, Variable decisionVariable)
-            throws NotEvaluableNetworkException, IncompatibleEvidenceException {
-        this.probNet = probNet.copy();
-        uncertainParametersPotentials = new HashMap<>();
+	/**
+	 * @param probNet The network used in the inference
+	 * @throws NotEvaluableNetworkException
+	 */
+	public VESensAnPlot(ProbNet probNet, EvidenceCase preResolutionEvidence, UncertainParameter uncertainParameter,
+			AxisVariation axisVariation, int numberOfIntervals)
+			throws NotEvaluableNetworkException, IncompatibleEvidenceException {
+		this(probNet, preResolutionEvidence, uncertainParameter, axisVariation, numberOfIntervals, null);
+	}
 
-        String iterationVariableName = "***Iteration***";
-        VEEvaluation veEvaluation = null;
-        double hMin = axisVariation.getMinValue(uncertainParameter);
-        double hMax = axisVariation.getMaxValue(uncertainParameter);
-        ProbNet sampledProbNet = SystematicSampling.sampleNetwork(this.probNet, uncertainParameter, hMin, hMax, numberOfIntervals, iterationVariableName);
+	public VESensAnPlot(ProbNet probNet, EvidenceCase preResolutionEvidence, UncertainParameter uncertainParameter,
+			AxisVariation axisVariation, int numberOfIntervals, Variable decisionVariable)
+			throws NotEvaluableNetworkException, IncompatibleEvidenceException {
+		this.probNet = probNet.copy();
+		uncertainParametersPotentials = new HashMap<>();
 
-        List<Variable> variablesConditioning = new ArrayList<>();
-        Variable conditionedVariable;
-        try {
-            conditionedVariable = sampledProbNet.getVariable(iterationVariableName);
-            variablesConditioning.add(conditionedVariable);
-        } catch (NodeNotFoundException e) {
-            e.printStackTrace();
-        }
+		String iterationVariableName = "***Iteration***";
+		VEEvaluation veEvaluation = null;
+		double hMin = axisVariation.getMinValue(uncertainParameter);
+		double hMax = axisVariation.getMaxValue(uncertainParameter);
+		ProbNet sampledProbNet = SystematicSampling
+				.sampleNetwork(this.probNet, uncertainParameter, hMin, hMax, numberOfIntervals, iterationVariableName);
 
-        if (decisionVariable != null) {
-            variablesConditioning.add(decisionVariable);
-        }
+		List<Variable> variablesConditioning = new ArrayList<>();
+		Variable conditionedVariable;
+		try {
+			conditionedVariable = sampledProbNet.getVariable(iterationVariableName);
+			variablesConditioning.add(conditionedVariable);
+		} catch (NodeNotFoundException e) {
+			e.printStackTrace();
+		}
 
-        try {
-            veEvaluation = new VEEvaluation(sampledProbNet);
-            veEvaluation.setPreResolutionEvidence(preResolutionEvidence);
-            veEvaluation.setConditioningVariables(variablesConditioning);
-        } catch (IncompatibleEvidenceException | UnexpectedInferenceException e) {
-            e.printStackTrace();
-        }
+		if (decisionVariable != null) {
+			variablesConditioning.add(decisionVariable);
+		}
 
-        // Collect the conditional potential
-        TablePotential globalUtility = null;
+		veEvaluation = new VEEvaluation(sampledProbNet);
+		veEvaluation.setPreResolutionEvidence(preResolutionEvidence);
+		veEvaluation.setConditioningVariables(variablesConditioning);
 
-        try {
-            if (veEvaluation != null) {
-                globalUtility = veEvaluation.getUtility();
-            }
+		// Collect the conditional potential
+		TablePotential globalUtility = null;
 
-            if (decisionVariable != null && globalUtility != null) {
-                globalUtility = DiscretePotentialOperations.reorder(globalUtility, variablesConditioning);
+		try {
+			if (veEvaluation != null) {
+				globalUtility = veEvaluation.getUtility();
+			}
 
-            }
-        } catch (UnexpectedInferenceException e) {
-            e.printStackTrace();
-        }
+			if (decisionVariable != null && globalUtility != null) {
+				globalUtility = DiscretePotentialOperations.reorder(globalUtility, variablesConditioning);
 
-        uncertainParametersPotentials.put(uncertainParameter, globalUtility);
+			}
+		} catch (UnexpectedInferenceException e) {
+			e.printStackTrace();
+		}
 
-    }
+		uncertainParametersPotentials.put(uncertainParameter, globalUtility);
 
-    public HashMap<UncertainParameter, TablePotential> getUncertainParametersPotentials(){
-        return uncertainParametersPotentials;
-    }
+	}
 
-    @Override
-    public void setHeuristicFactory(HeuristicFactory heuristicFactory) {
+	public HashMap<UncertainParameter, TablePotential> getUncertainParametersPotentials() {
+		return uncertainParametersPotentials;
+	}
 
-    }
+	@Override public void setPreResolutionEvidence(EvidenceCase preresolutionEvidence) {
 
-    @Override
-    public void checkNetworkConsistency(ProbNet probNet) throws NotEvaluableNetworkException {
+	}
 
-    }
+	@Override public void setConditioningVariables(List<Variable> conditioningVariables) {
 
-    @Override
-    public List<PNConstraint> initializeAdditionalConstraints() {
-        return new ArrayList<>();
-    }
-
-    @Override
-    public List<NetworkType> initializeNetworkTypesApplicable() {
-        return new ArrayList<>();
-    }
-
-    @Override
-    public boolean checkEvidenceConsistency() {
-        return false;
-    }
-
-    @Override
-    public boolean checkPoliciesConsistency() {
-        return false;
-    }
+	}
 }
