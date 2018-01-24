@@ -44,7 +44,7 @@ public class VESensAnTornadoSpider extends SensAnTornadoSpider {
 
         String iterationVariableName = "***Iteration***";
         for(UncertainParameter uncertainParameter : uncertainParameters){
-            VEResolution veResolution = null;
+            VEEvaluation veEvaluation = null;
             double hMin = axisVariation.getMinValue(uncertainParameter);
             double hMax = axisVariation.getMaxValue(uncertainParameter);
             ProbNet sampledProbNet = SystematicSampling.sampleNetwork(this.probNet, uncertainParameter, hMin, hMax, numberOfIntervals, iterationVariableName);
@@ -63,7 +63,7 @@ public class VESensAnTornadoSpider extends SensAnTornadoSpider {
             }
 
             try {
-                veResolution = new VEResolution(sampledProbNet, preResolutionEvidence, variablesConditioning);
+                veEvaluation = new VEEvaluation(sampledProbNet, preResolutionEvidence, variablesConditioning);
             } catch (IncompatibleEvidenceException | UnexpectedInferenceException e) {
                 e.printStackTrace();
             }
@@ -72,8 +72,8 @@ public class VESensAnTornadoSpider extends SensAnTornadoSpider {
             TablePotential globalUtility = null;
 
             try {
-                if (veResolution != null) {
-                    globalUtility = veResolution.getUtility();
+                if (veEvaluation != null) {
+                    globalUtility = veEvaluation.getUtility();
                 }
 
                 if (decisionVariable != null && globalUtility != null) {

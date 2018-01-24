@@ -4,6 +4,7 @@ import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.NodeNotFoundException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
+import org.openmarkov.core.inference.heuristic.HeuristicFactory;
 import org.openmarkov.core.inference.tasks.SensAnMap;
 import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.ProbNet;
@@ -23,14 +24,15 @@ import java.util.List;
 /**
  * @author jperez-martin
  */
-public class VESensAnMap extends SensAnMap {
+public class VESensAnMap implements SensAnMap {
     private HashMap<UncertainParameter, TablePotential> uncertainParametersPotentials;
+    private ProbNet probNet;
 
     public VESensAnMap(ProbNet probNet, EvidenceCase preResolutionEvidence,
                        UncertainParameter hUncertainParameter, AxisVariation hAxisVariation,
                        UncertainParameter vUncertainParameter, AxisVariation vAxisVariation,
                        int numberOfIntervals)
-            throws NotEvaluableNetworkException {
+            throws NotEvaluableNetworkException, IncompatibleEvidenceException {
         this(probNet, preResolutionEvidence, hUncertainParameter, hAxisVariation,
                 vUncertainParameter, vAxisVariation, numberOfIntervals, null);
     }
@@ -39,14 +41,14 @@ public class VESensAnMap extends SensAnMap {
                        UncertainParameter hUncertainParameter, AxisVariation hAxisVariation,
                        UncertainParameter vUncertainParameter, AxisVariation vAxisVariation,
                        int numberOfIntervals, Variable decisionVariable)
-            throws NotEvaluableNetworkException {
+            throws NotEvaluableNetworkException, IncompatibleEvidenceException {
 
-        super(probNet);
+        this.probNet = probNet.copy();
         uncertainParametersPotentials = new HashMap<>();
 
         String iterationFirstVariableName = "***Iteration***";
         String iterationSecondVariableName = "***Iteration2***";
-        VEResolution veResolution = null;
+        VEEvaluation veEvaluation = null;
         double hMin = hAxisVariation.getMinValue(hUncertainParameter);
         double hMax = hAxisVariation.getMaxValue(hUncertainParameter);
         double vMin = vAxisVariation.getMinValue(vUncertainParameter);
@@ -69,7 +71,9 @@ public class VESensAnMap extends SensAnMap {
         }
 
         try {
-            veResolution = new VEResolution(sampledProbNet, preResolutionEvidence, variablesConditioning);
+            veEvaluation = new VEEvaluation(sampledProbNet);
+            veEvaluation.setPreResolutionEvidence(preResolutionEvidence);
+            veEvaluation.setConditioningVariables(variablesConditioning);
         } catch (IncompatibleEvidenceException | UnexpectedInferenceException e) {
             e.printStackTrace();
         }
@@ -78,8 +82,9 @@ public class VESensAnMap extends SensAnMap {
         TablePotential globalUtility = null;
 
         try {
-            if (veResolution != null) {
-                globalUtility = veResolution.getUtility();
+            if (veEvaluation != null) {
+                globalUtility = veEvaluation.getUtility();
+
             }
 
             if (decisionVariable != null && globalUtility != null) {
@@ -98,12 +103,32 @@ public class VESensAnMap extends SensAnMap {
     }
 
     @Override
-    protected List<PNConstraint> initializeAdditionalConstraints() {
+    public void setHeuristicFactory(HeuristicFactory heuristicFactory) {
+
+    }
+
+    @Override
+    public void checkNetworkConsistency(ProbNet probNet) throws NotEvaluableNetworkException {
+
+    }
+
+    @Override
+    public List<PNConstraint> initializeAdditionalConstraints() {
         return new ArrayList<>();
     }
 
     @Override
-    protected List<NetworkType> initializeNetworkTypesApplicable() {
+    public List<NetworkType> initializeNetworkTypesApplicable() {
         return new ArrayList<>();
+    }
+
+    @Override
+    public boolean checkEvidenceConsistency() {
+        return false;
+    }
+
+    @Override
+    public boolean checkPoliciesConsistency() {
+        return false;
     }
 }

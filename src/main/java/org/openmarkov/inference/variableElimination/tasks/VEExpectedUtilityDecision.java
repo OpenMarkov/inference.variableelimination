@@ -12,6 +12,7 @@ package org.openmarkov.inference.variableElimination.tasks;
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
+import org.openmarkov.core.inference.heuristic.HeuristicFactory;
 import org.openmarkov.core.inference.tasks.ExpectedUtilityDecision;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.ProbNetOperations;
@@ -47,11 +48,13 @@ import java.util.List;
  * @author artasom
  */
 
-public class VEExpectedUtilityDecision extends ExpectedUtilityDecision {
+public class VEExpectedUtilityDecision implements ExpectedUtilityDecision {
 
-    private VEResolution veResolution;
+    private VEEvaluation veEvaluation;
 
     private List<Variable> orderedVariables;
+
+    private ProbNet probNet;
     /**
      * @param network Probabilistic network to be resolved
      * @param decision The variable for which the expected utility is required
@@ -63,8 +66,7 @@ public class VEExpectedUtilityDecision extends ExpectedUtilityDecision {
      */
     public VEExpectedUtilityDecision(ProbNet network, Variable decision)
     		throws NotEvaluableNetworkException, IncompatibleEvidenceException, UnexpectedInferenceException {
-        super(network);
-
+        probNet = network.copy();
         List<Variable> informationalPredecesors = ProbNetOperations.getInformationalPredecessors(probNet, decision);
         orderedVariables = new ArrayList<>();
         orderedVariables.addAll(informationalPredecesors);
@@ -72,21 +74,32 @@ public class VEExpectedUtilityDecision extends ExpectedUtilityDecision {
         orderedVariables.add(0, decision);
 
         try {
-            veResolution = new VEResolution(network, null, informationalPredecesors);
+            veEvaluation = new VEEvaluation(network);
+            veEvaluation.setConditioningVariables(informationalPredecesors);
         } catch (UnexpectedInferenceException e) {
             e.printStackTrace();
         }
     }
 
     @Override
-    public TablePotential getExpectedUtility() throws UnexpectedInferenceException {
-        return DiscretePotentialOperations.reorder(veResolution.getUtility(), orderedVariables);
+    public TablePotential getExpectedUtility() throws UnexpectedInferenceException, NotEvaluableNetworkException, IncompatibleEvidenceException {
+        return DiscretePotentialOperations.reorder(veEvaluation.getUtility(), orderedVariables);
+    }
+
+    @Override
+    public void setHeuristicFactory(HeuristicFactory heuristicFactory) {
+
+    }
+
+    @Override
+    public void checkNetworkConsistency(ProbNet probNet) throws NotEvaluableNetworkException {
+
     }
 
     /**
      * @return A new <code>ArrayList</code> of <code>PNConstraint</code>.
      */
-    protected List<PNConstraint> initializeAdditionalConstraints() {
+    public List<PNConstraint> initializeAdditionalConstraints() {
         List<PNConstraint> constraints = new ArrayList<>();
         constraints.add(new NoMixedParents());
         constraints.add(new NoSuperValueNode());
@@ -98,12 +111,22 @@ public class VEExpectedUtilityDecision extends ExpectedUtilityDecision {
      *         algorithm can be applied: Bayesian networks and influence
      *         diagrams.
      */
-    protected List<NetworkType> initializeNetworkTypesApplicable() {
+    public List<NetworkType> initializeNetworkTypesApplicable() {
         List<NetworkType> networkTypes = new ArrayList<>();
         networkTypes.add(BayesianNetworkType.getUniqueInstance());
         networkTypes.add(InfluenceDiagramType.getUniqueInstance());
         networkTypes.add(MIDType.getUniqueInstance());
         return networkTypes;
+    }
+
+    @Override
+    public boolean checkEvidenceConsistency() {
+        return false;
+    }
+
+    @Override
+    public boolean checkPoliciesConsistency() {
+        return false;
     }
 
 }

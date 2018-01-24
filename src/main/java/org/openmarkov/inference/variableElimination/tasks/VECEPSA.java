@@ -12,16 +12,18 @@ package org.openmarkov.inference.variableElimination.tasks;
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
+import org.openmarkov.core.inference.heuristic.HeuristicFactory;
 import org.openmarkov.core.inference.tasks.CE_PSA;
 import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.Node;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;
+import org.openmarkov.core.model.network.constraint.NoMixedParents;
+import org.openmarkov.core.model.network.constraint.NoSuperValueNode;
 import org.openmarkov.core.model.network.constraint.PNConstraint;
 import org.openmarkov.core.model.network.potential.GTablePotential;
 import org.openmarkov.core.model.network.potential.Potential;
-import org.openmarkov.core.model.network.type.NetworkType;
-import org.openmarkov.inference.variableElimination.tasks.VECEADecision;
+import org.openmarkov.core.model.network.type.*;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -31,7 +33,7 @@ import java.util.concurrent.*;
 /**
  * @author jperez-martin
  */
-public class VECEPSA extends CE_PSA {
+public class VECEPSA implements CE_PSA {
 
     private List<GTablePotential> ceaResults;
 
@@ -41,6 +43,8 @@ public class VECEPSA extends CE_PSA {
 
     private int progress;
 
+    private ProbNet probNet;
+
     /**
      * @param network               a symmetric network having at least two criteria (and usually decisions and utility nodes)
      * @param preResolutionEvidence pre-resolution evidence
@@ -48,7 +52,7 @@ public class VECEPSA extends CE_PSA {
      */
     public VECEPSA(ProbNet network, EvidenceCase preResolutionEvidence, Variable decision, int numSimulations, boolean useMultithreading)
     		throws NotEvaluableNetworkException, IncompatibleEvidenceException, UnexpectedInferenceException {
-    	super(network);
+        probNet = network.copy();
     	this.preResolutionEvidence = preResolutionEvidence;
     	this.decision = decision;
 
@@ -85,9 +89,11 @@ public class VECEPSA extends CE_PSA {
     	} else {
     		for (int i = 0; i < numSimulations; ++i) {
     			sampleNetworkPotentials(probNet);
-    			VECEADecision veceaDecision = null;
-    			veceaDecision = new VECEADecision(probNet, preResolutionEvidence, decision);
-    			results.add(veceaDecision.getCEPPotential());
+    			VEEvaluation veEvaluation = null;
+                veEvaluation = new VEEvaluation(probNet);
+                veEvaluation.setPreResolutionEvidence(preResolutionEvidence);
+                veEvaluation.setDecisionVariable(decision);
+                results.add((GTablePotential) veEvaluation.getUtility());
     			progress = i * 100 / numSimulations;
     		}
     		this.ceaResults = results;
@@ -104,19 +110,24 @@ public class VECEPSA extends CE_PSA {
     }
 
     @Override
-    /**
-     * No additional constraints
-     */
-    protected List<PNConstraint> initializeAdditionalConstraints() {
-        return new ArrayList<>();
+    public void setHeuristicFactory(HeuristicFactory heuristicFactory) {
+
     }
 
     @Override
-    /**
-     * No initialized network types (it calls VECEADecision)
-     */
-    protected List<NetworkType> initializeNetworkTypesApplicable() {
-        return new ArrayList<>();
+    public void checkNetworkConsistency(ProbNet probNet) throws NotEvaluableNetworkException {
+
+    }
+
+
+    @Override
+    public boolean checkEvidenceConsistency() {
+        return false;
+    }
+
+    @Override
+    public boolean checkPoliciesConsistency() {
+        return false;
     }
 
     private class Simulation implements Callable<GTablePotential> {
@@ -132,10 +143,12 @@ public class VECEPSA extends CE_PSA {
         public GTablePotential call() throws Exception {
             sampleNetworkPotentials(probNet);
             GTablePotential result = null;
-            VECEADecision veceaDecision = null;
+            VEEvaluation veEvaluation = null;
             try {
-                veceaDecision = new VECEADecision(probNet, preResolutionEvidence, decision);
-                result = veceaDecision.getCEPPotential();
+                veEvaluation = new VEEvaluation(probNet);
+                veEvaluation.setPreResolutionEvidence(preResolutionEvidence);
+                veEvaluation.setDecisionVariable(decision);
+                result = (GTablePotential) veEvaluation.getUtility();
             } catch (NotEvaluableNetworkException e) {
                 e.printStackTrace();
             } catch (IncompatibleEvidenceException e) {
@@ -159,5 +172,35 @@ public class VECEPSA extends CE_PSA {
     @Override
     public Collection<GTablePotential> getCEPPotential() {
         return ceaResults;
+    }
+
+    /**
+     * @return A new <code>ArrayList</code> of <code>PNConstraint</code>.
+     */
+    @Override
+    public List<PNConstraint> initializeAdditionalConstraints() {
+        List<PNConstraint> constraints = new ArrayList<>();
+        constraints.add(new NoMixedParents());
+        constraints.add(new NoSuperValueNode());
+        return constraints;
+    }
+
+    /**
+     * @return An <code>ArrayList</code> of <code>NetworkType</code> where the
+     *         algorithm can be applied: Bayesian networks and influence
+     *         diagrams.
+     */
+    public List<NetworkType> initializeNetworkTypesApplicable() {
+        List<NetworkType> networkTypes = new ArrayList<>();
+        networkTypes.add(BayesianNetworkType.getUniqueInstance());
+        networkTypes.add(InfluenceDiagramType.getUniqueInstance());
+        networkTypes.add(MIDType.getUniqueInstance());
+
+        if(probNet.getNetworkType().equals(DecisionAnalysisNetworkType.getUniqueInstance())) {
+            //if (!ProbNetOperations.hasOrderAsymmetry(probNet) && !ProbNetOperations.hasStructuralAsymmetry(probNet)) {
+            networkTypes.add(DecisionAnalysisNetworkType.getUniqueInstance());
+            //}
+        }
+        return networkTypes;
     }
 }

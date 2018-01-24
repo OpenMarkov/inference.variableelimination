@@ -3,6 +3,7 @@ package org.openmarkov.inference.variableElimination.tasks;
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
+import org.openmarkov.core.inference.heuristic.HeuristicFactory;
 import org.openmarkov.core.inference.tasks.OptimalPolicy;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.ProbNetOperations;
@@ -22,11 +23,13 @@ import java.util.List;
 /**
  * @author jperez-martin
  */
-public class VEOptimalPolicy extends OptimalPolicy {
+public class VEOptimalPolicy implements OptimalPolicy {
 
-    VEResolution veResolution;
+    VEEvaluation veEvaluation;
 
     Variable decision;
+
+    private ProbNet probNet;
     /**
      * @param network Probabilistic network to be resolved
      * @param decisionVariable The variable for which the optimal policy is required
@@ -38,7 +41,7 @@ public class VEOptimalPolicy extends OptimalPolicy {
      */
     public VEOptimalPolicy(ProbNet network, Variable decisionVariable)
             throws NotEvaluableNetworkException, IncompatibleEvidenceException, UnexpectedInferenceException {
-        super(network);
+        probNet = network.copy();
         this.decision = decisionVariable;
 
         List<Variable> informationalPredecesors = ProbNetOperations.getInformationalPredecessors(
@@ -46,21 +49,32 @@ public class VEOptimalPolicy extends OptimalPolicy {
         informationalPredecesors.remove(decisionVariable);
 
         try {
-            veResolution = new VEResolution(network, null, informationalPredecesors);
+            veEvaluation = new VEEvaluation(network);
+            veEvaluation.setConditioningVariables(informationalPredecesors);
         } catch (UnexpectedInferenceException e) {
             e.printStackTrace();
         }
     }
 
     @Override
-    public TablePotential getOptimalPolicy() throws UnexpectedInferenceException {
-        return (TablePotential) veResolution.getOptimalPolicy(decision);
+    public TablePotential getOptimalPolicy() throws UnexpectedInferenceException, NotEvaluableNetworkException, IncompatibleEvidenceException {
+        return (TablePotential) veEvaluation.getOptimalPolicy(decision);
+    }
+
+    @Override
+    public void setHeuristicFactory(HeuristicFactory heuristicFactory) {
+
+    }
+
+    @Override
+    public void checkNetworkConsistency(ProbNet probNet) throws NotEvaluableNetworkException {
+
     }
 
     /**
      * @return A new <code>ArrayList</code> of <code>PNConstraint</code>.
      */
-    protected List<PNConstraint> initializeAdditionalConstraints() {
+    public List<PNConstraint> initializeAdditionalConstraints() {
         List<PNConstraint> constraints = new ArrayList<>();
         constraints.add(new NoMixedParents());
         constraints.add(new NoSuperValueNode());
@@ -72,11 +86,21 @@ public class VEOptimalPolicy extends OptimalPolicy {
      *         algorithm can be applied: Bayesian networks and influence
      *         diagrams.
      */
-    protected List<NetworkType> initializeNetworkTypesApplicable() {
+    public List<NetworkType> initializeNetworkTypesApplicable() {
         List<NetworkType> networkTypes = new ArrayList<>();
         networkTypes.add(BayesianNetworkType.getUniqueInstance());
         networkTypes.add(InfluenceDiagramType.getUniqueInstance());
         networkTypes.add(MIDType.getUniqueInstance());
         return networkTypes;
+    }
+
+    @Override
+    public boolean checkEvidenceConsistency() {
+        return false;
+    }
+
+    @Override
+    public boolean checkPoliciesConsistency() {
+        return false;
     }
 }

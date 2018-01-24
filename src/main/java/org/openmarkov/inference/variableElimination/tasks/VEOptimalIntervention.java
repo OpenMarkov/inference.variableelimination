@@ -12,6 +12,7 @@ package org.openmarkov.inference.variableElimination.tasks;
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
+import org.openmarkov.core.inference.heuristic.HeuristicFactory;
 import org.openmarkov.core.inference.tasks.OptimalIntervention;
 import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.ProbNet;
@@ -28,10 +29,10 @@ import java.util.List;
 /**
  * @author jperez-martin
  */
-public class VEOptimalIntervention extends OptimalIntervention {
+public class VEOptimalIntervention implements OptimalIntervention {
 
-    private VEResolution veResolution = null;
-
+    private VEEvaluation veEvaluation = null;
+    private ProbNet probNet;
     /**
      * @param probNet a network (usually containing decisions and utility nodes)
      * @throws NotEvaluableNetworkException
@@ -46,24 +47,35 @@ public class VEOptimalIntervention extends OptimalIntervention {
      * @throws NotEvaluableNetworkException
      */
     public VEOptimalIntervention(ProbNet network, EvidenceCase preResolutionEvidence) throws NotEvaluableNetworkException, IncompatibleEvidenceException {
-        super(network);
+        probNet = network.copy();
 
         try {
-            veResolution = new VEResolution(network, preResolutionEvidence, null);
+            veEvaluation = new VEEvaluation(network);
+            veEvaluation.setPreResolutionEvidence(preResolutionEvidence);
         } catch (UnexpectedInferenceException e) {
             e.printStackTrace();
         }
     }
 
     @Override
-    public Intervention getOptimalIntervention() throws IncompatibleEvidenceException, UnexpectedInferenceException {
-        return veResolution.getUtility().interventions[0];
+    public Intervention getOptimalIntervention() throws IncompatibleEvidenceException, UnexpectedInferenceException, NotEvaluableNetworkException {
+        return veEvaluation.getUtility().interventions[0];
+    }
+
+    @Override
+    public void setHeuristicFactory(HeuristicFactory heuristicFactory) {
+
+    }
+
+    @Override
+    public void checkNetworkConsistency(ProbNet probNet) throws NotEvaluableNetworkException {
+
     }
 
     /**
      * @return A new <code>ArrayList</code> of <code>PNConstraint</code>.
      */
-    protected List<PNConstraint> initializeAdditionalConstraints() {
+    public List<PNConstraint> initializeAdditionalConstraints() {
         List<PNConstraint> constraints = new ArrayList<>();
         constraints.add(new NoMixedParents());
         constraints.add(new NoSuperValueNode());
@@ -75,7 +87,7 @@ public class VEOptimalIntervention extends OptimalIntervention {
      *         algorithm can be applied: Bayesian networks and influence
      *         diagrams.
      */
-    protected List<NetworkType> initializeNetworkTypesApplicable() {
+    public List<NetworkType> initializeNetworkTypesApplicable() {
         List<NetworkType> networkTypes = new ArrayList<>();
         networkTypes.add(BayesianNetworkType.getUniqueInstance());
         networkTypes.add(InfluenceDiagramType.getUniqueInstance());
@@ -86,5 +98,15 @@ public class VEOptimalIntervention extends OptimalIntervention {
             }
         }
         return networkTypes;
+    }
+
+    @Override
+    public boolean checkEvidenceConsistency() {
+        return false;
+    }
+
+    @Override
+    public boolean checkPoliciesConsistency() {
+        return false;
     }
 }

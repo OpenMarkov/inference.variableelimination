@@ -4,6 +4,7 @@ import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.NodeNotFoundException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
+import org.openmarkov.core.inference.heuristic.HeuristicFactory;
 import org.openmarkov.core.inference.tasks.SensAnPlot;
 import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.ProbNet;
@@ -23,10 +24,10 @@ import java.util.List;
 /**
  * @author jperez-martin
  */
-public class VESensAnPlot extends SensAnPlot {
+public class VESensAnPlot implements SensAnPlot {
 
     private HashMap<UncertainParameter, TablePotential> uncertainParametersPotentials;
-
+    private ProbNet probNet;
     /**
      * @param probNet The network used in the inference
      * @throws NotEvaluableNetworkException
@@ -39,12 +40,12 @@ public class VESensAnPlot extends SensAnPlot {
 
     public VESensAnPlot(ProbNet probNet, EvidenceCase preResolutionEvidence, UncertainParameter uncertainParameter,
                         AxisVariation axisVariation, int numberOfIntervals, Variable decisionVariable)
-            throws NotEvaluableNetworkException {
-        super(probNet);
+            throws NotEvaluableNetworkException, IncompatibleEvidenceException {
+        this.probNet = probNet.copy();
         uncertainParametersPotentials = new HashMap<>();
 
         String iterationVariableName = "***Iteration***";
-        VEResolution veResolution = null;
+        VEEvaluation veEvaluation = null;
         double hMin = axisVariation.getMinValue(uncertainParameter);
         double hMax = axisVariation.getMaxValue(uncertainParameter);
         ProbNet sampledProbNet = SystematicSampling.sampleNetwork(this.probNet, uncertainParameter, hMin, hMax, numberOfIntervals, iterationVariableName);
@@ -63,7 +64,9 @@ public class VESensAnPlot extends SensAnPlot {
         }
 
         try {
-            veResolution = new VEResolution(sampledProbNet, preResolutionEvidence, variablesConditioning);
+            veEvaluation = new VEEvaluation(sampledProbNet);
+            veEvaluation.setPreResolutionEvidence(preResolutionEvidence);
+            veEvaluation.setConditioningVariables(variablesConditioning);
         } catch (IncompatibleEvidenceException | UnexpectedInferenceException e) {
             e.printStackTrace();
         }
@@ -72,8 +75,8 @@ public class VESensAnPlot extends SensAnPlot {
         TablePotential globalUtility = null;
 
         try {
-            if (veResolution != null) {
-                globalUtility = veResolution.getUtility();
+            if (veEvaluation != null) {
+                globalUtility = veEvaluation.getUtility();
             }
 
             if (decisionVariable != null && globalUtility != null) {
@@ -93,12 +96,32 @@ public class VESensAnPlot extends SensAnPlot {
     }
 
     @Override
-    protected List<PNConstraint> initializeAdditionalConstraints() {
+    public void setHeuristicFactory(HeuristicFactory heuristicFactory) {
+
+    }
+
+    @Override
+    public void checkNetworkConsistency(ProbNet probNet) throws NotEvaluableNetworkException {
+
+    }
+
+    @Override
+    public List<PNConstraint> initializeAdditionalConstraints() {
         return new ArrayList<>();
     }
 
     @Override
-    protected List<NetworkType> initializeNetworkTypesApplicable() {
+    public List<NetworkType> initializeNetworkTypesApplicable() {
         return new ArrayList<>();
+    }
+
+    @Override
+    public boolean checkEvidenceConsistency() {
+        return false;
+    }
+
+    @Override
+    public boolean checkPoliciesConsistency() {
+        return false;
     }
 }

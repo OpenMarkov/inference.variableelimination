@@ -9,13 +9,8 @@
 
 package org.openmarkov.inference.variableElimination.tasks;
 
-import org.openmarkov.core.exception.IncompatibleEvidenceException;
-import org.openmarkov.core.exception.NodeNotFoundException;
-import org.openmarkov.core.exception.NonProjectablePotentialException;
-import org.openmarkov.core.exception.NormalizeNullVectorException;
-import org.openmarkov.core.exception.NotEvaluableNetworkException;
-import org.openmarkov.core.exception.UnexpectedInferenceException;
-import org.openmarkov.core.exception.WrongCriterionException;
+import org.openmarkov.core.action.PNESupport;
+import org.openmarkov.core.exception.*;
 import org.openmarkov.core.inference.BasicOperations;
 import org.openmarkov.core.inference.heuristic.EliminationHeuristic;
 import org.openmarkov.core.inference.heuristic.HeuristicFactory;
@@ -63,12 +58,26 @@ import java.util.*;
  * @author artasom
  */
 
-public class VEPropagation extends Propagation {
+public class VEPropagation implements Propagation {
 
 	// Attributes
     private VariableEliminationCore variableEliminationCore = null;
 
+    private ProbNet probNet;
+
+    private PNESupport pNESupport;
+
     HashMap<Variable, TablePotential> posteriorValues = new HashMap<>();
+
+    private EvidenceCase preResolutionEvidence;
+
+    private EvidenceCase postResolutionEvidence;
+
+    private List<Variable> conditioningVariables;
+
+    private boolean isTemporal;
+
+    private HeuristicFactory heuristicFactory;
 
     // Constructors
     /**
@@ -87,7 +96,7 @@ public class VEPropagation extends Propagation {
                          EvidenceCase postResolutionEvidence,
                          List<Variable> conditioningVariable)
             throws NotEvaluableNetworkException, IncompatibleEvidenceException, UnexpectedInferenceException {
-        super(network);
+        probNet = network.copy();
         pNESupport = probNet.getPNESupport();
 
         setPreResolutionEvidence(preResolutionEvidence);
@@ -185,7 +194,9 @@ public class VEPropagation extends Propagation {
         // If there are any remaining decision nodes in the network, they do not have imposed policies
         try {
             if (!TaskUtilities.hasOnlyChanceNodes(probNet) && TaskUtilities.hasDecisions(probNet)) {
-                VEResolution veResolution = new VEResolution(probNet, getPreResolutionEvidence(), getConditioningVariables());
+                VEEvaluation veEvaluation = new VEEvaluation(probNet);
+                veEvaluation.setPreResolutionEvidence(getPreResolutionEvidence());
+                veEvaluation.setConditioningVariables(getConditioningVariables());
 
                 for (Variable conditioningVariable : conditioningVariables) {
                     if (probNet.getNode(conditioningVariable).getNodeType() == NodeType.DECISION) {
@@ -194,10 +205,10 @@ public class VEPropagation extends Propagation {
                 }
 
                 for (Node decisionNode : decisionNodes) {
-                    Potential policy = veResolution.getOptimalPolicy(probNet.getVariable(decisionNode.getName()));
+                    Potential policy = veEvaluation.getOptimalPolicy(probNet.getVariable(decisionNode.getName()));
                     if (policy != null) {
                         decisionNode.setPotential(policy);
-                    } else if (!getPreResolutionEvidence().contains(decisionNode.getVariable())){
+                    } else if (!getPreResolutionEvidence().contains(decisionNode.getVariable())) {
                         throw new IncompatibleEvidenceException("Incompatible evidence");
                     }
                 }
@@ -282,7 +293,7 @@ public class VEPropagation extends Propagation {
                                                     List<Variable> conditioningVariables, List<Variable> variablesToEliminate) {
         List<List<Variable>> projectedOrderVariables = BasicOperations.projectPartialOrder(
                 this.probNet, queryVariables, evidenceVariables, conditioningVariables, variablesToEliminate);
-
+        ;
         return heuristicFactory.getHeuristic(markovNetworkInference, projectedOrderVariables);
     }
 
@@ -314,10 +325,20 @@ public class VEPropagation extends Propagation {
         return posteriorValues;
     }
 
+    @Override
+    public void setHeuristicFactory(HeuristicFactory heuristicFactory) {
+
+    }
+
+    @Override
+    public void checkNetworkConsistency(ProbNet probNet) throws NotEvaluableNetworkException {
+
+    }
+
     /**
      * @return A new <code>ArrayList</code> of <code>PNConstraint</code>.
      */
-    protected List<PNConstraint> initializeAdditionalConstraints() {
+    public List<PNConstraint> initializeAdditionalConstraints() {
         List<PNConstraint> constraints = new ArrayList<>();
         constraints.add(new NoMixedParents());
         constraints.add(new NoSuperValueNode());
@@ -329,11 +350,55 @@ public class VEPropagation extends Propagation {
      *         algorithm can be applied: Bayesian networks and influence
      *         diagrams.
      */
-    protected List<NetworkType> initializeNetworkTypesApplicable() {
+    public List<NetworkType> initializeNetworkTypesApplicable() {
         List<NetworkType> networkTypes = new ArrayList<>();
         networkTypes.add(BayesianNetworkType.getUniqueInstance());
         networkTypes.add(InfluenceDiagramType.getUniqueInstance());
         networkTypes.add(MIDType.getUniqueInstance());
         return networkTypes;
+    }
+
+    @Override
+    public boolean checkEvidenceConsistency() {
+        return false;
+    }
+
+    @Override
+    public boolean checkPoliciesConsistency() {
+        return false;
+    }
+
+    public EvidenceCase getPreResolutionEvidence() {
+        return preResolutionEvidence;
+    }
+
+    public void setPreResolutionEvidence(EvidenceCase preResolutionEvidence) {
+        this.preResolutionEvidence = preResolutionEvidence;
+    }
+
+    public EvidenceCase getPostResolutionEvidence() {
+        return postResolutionEvidence;
+    }
+
+    public void setPostResolutionEvidence(EvidenceCase postResolutionEvidence) {
+        this.postResolutionEvidence = postResolutionEvidence;
+    }
+
+    public void setConditioningVariables(List<Variable> conditioningVariables) {
+        this.conditioningVariables = conditioningVariables;
+    }
+
+    public List<Variable> getConditioningVariables() {
+        return conditioningVariables;
+    }
+
+    public EvidenceCase getJoinResolutionEvidence() throws IncompatibleEvidenceException {
+        EvidenceCase evidence = new EvidenceCase(preResolutionEvidence);
+        try {
+            evidence.addFindings(postResolutionEvidence.getFindings());
+        } catch (InvalidStateException e) {
+            e.printStackTrace();
+        }
+        return evidence;
     }
 }
