@@ -55,7 +55,11 @@ public class VEPropagation extends VariableElimination implements Propagation {
 
     private HashMap<Variable, TablePotential> posteriorValues;
 
-    private EvidenceCase postResolutionEvidence;
+	/**
+	 * Evidence when the network has been resolved.
+	 * In influence diagrams this is Luque and Diez's evidence.
+	 */
+	private EvidenceCase postResolutionEvidence;
 
     private List<Variable> variablesOfInterest;
 

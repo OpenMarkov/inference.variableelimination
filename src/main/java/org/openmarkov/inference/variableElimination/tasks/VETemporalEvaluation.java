@@ -34,7 +34,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 
-public class VETemporalEvaluation implements TemporalEvolution {
+public class VETemporalEvaluation extends VariableElimination {
 
 	private VariableEliminationCore variableEliminationCore = null;
 
@@ -50,8 +50,6 @@ public class VETemporalEvaluation implements TemporalEvolution {
 
 	private boolean isUnicriterion;
 
-	private ProbNet probNet;
-	private PNESupport pNESupport;
 	private EvidenceCase preResolutionEvidence;
 	private List<Variable> conditioningVariables;
 	private boolean isTemporal;
@@ -67,7 +65,7 @@ public class VETemporalEvaluation implements TemporalEvolution {
 	public VETemporalEvaluation(ProbNet network, EvidenceCase preResolutionEvidence,
 			List<Variable> conditionningVariables)
 			throws NotEvaluableNetworkException, IncompatibleEvidenceException, UnexpectedInferenceException {
-		this.probNet = network.copy();
+		super(network);
 		this.pNESupport = this.probNet.getPNESupport();
 		int numberOfSlices = probNet.getInferenceOptions().getTemporalOptions().getNumberOfSlices();
 
@@ -332,8 +330,4 @@ public class VETemporalEvaluation implements TemporalEvolution {
 		return conditioningVariables;
 	}
 
-	@Override public HashMap<Variable, TablePotential> getTemporalEvolution()
-			throws IncompatibleEvidenceException, UnexpectedInferenceException {
-		return null;
-	}
 }

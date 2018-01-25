@@ -12,21 +12,12 @@ package org.openmarkov.inference.variableElimination.tasks;
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
-import org.openmarkov.core.inference.heuristic.HeuristicFactory;
 import org.openmarkov.core.inference.tasks.ExpectedUtilityDecision;
-import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.ProbNetOperations;
 import org.openmarkov.core.model.network.Variable;
-import org.openmarkov.core.model.network.constraint.NoMixedParents;
-import org.openmarkov.core.model.network.constraint.NoSuperValueNode;
-import org.openmarkov.core.model.network.constraint.PNConstraint;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
-import org.openmarkov.core.model.network.type.BayesianNetworkType;
-import org.openmarkov.core.model.network.type.InfluenceDiagramType;
-import org.openmarkov.core.model.network.type.MIDType;
-import org.openmarkov.core.model.network.type.NetworkType;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -49,69 +40,40 @@ import java.util.List;
  * @author artasom
  */
 
-public class VEExpectedUtilityDecision implements ExpectedUtilityDecision {
+public class VEExpectedUtilityDecision extends VariableElimination implements ExpectedUtilityDecision {
 
-    private VEEvaluation veEvaluation;
+    private Variable decision;
 
-    private List<Variable> orderedVariables;
-
-    private ProbNet probNet;
+    private TablePotential result;
     /**
      * @param network Probabilistic network to be resolved
      * @param decision The variable for which the expected utility is required
      *
-     * @throws NotEvaluableNetworkException
-     *             Constructor
-     * @throws UnexpectedInferenceException
-     * @throws IncompatibleEvidenceException
      */
     public VEExpectedUtilityDecision(ProbNet network, Variable decision)
-    		throws NotEvaluableNetworkException, IncompatibleEvidenceException, UnexpectedInferenceException {
-        probNet = network.copy();
+    		throws NotEvaluableNetworkException {
+        super(network);
+        this.decision = decision;
+    }
+
+    private void resolve() throws NotEvaluableNetworkException, UnexpectedInferenceException, IncompatibleEvidenceException {
         List<Variable> informationalPredecesors = ProbNetOperations.getInformationalPredecessors(probNet, decision);
-        orderedVariables = new ArrayList<>();
-        orderedVariables.addAll(informationalPredecesors);
+        List<Variable> orderedVariables = new ArrayList<>(informationalPredecesors);
         orderedVariables.remove(decision);
         orderedVariables.add(0, decision);
 
-        veEvaluation = new VEEvaluation(network);
+        VEEvaluation veEvaluation = new VEEvaluation(probNet);
         veEvaluation.setConditioningVariables(informationalPredecesors);
+
+        result = DiscretePotentialOperations.reorder(veEvaluation.getUtility(), orderedVariables);
     }
 
     @Override
     public TablePotential getExpectedUtility() throws UnexpectedInferenceException, NotEvaluableNetworkException, IncompatibleEvidenceException {
-        return DiscretePotentialOperations.reorder(veEvaluation.getUtility(), orderedVariables);
-    }
+        if (result == null) {
+            resolve();
+        }
 
-    /**
-     * @return A new <code>ArrayList</code> of <code>PNConstraint</code>.
-     */
-    public List<PNConstraint> initializeAdditionalConstraints() {
-        List<PNConstraint> constraints = new ArrayList<>();
-        constraints.add(new NoMixedParents());
-        constraints.add(new NoSuperValueNode());
-        return constraints;
-    }
-
-    /**
-     * @return An <code>ArrayList</code> of <code>NetworkType</code> where the
-     *         algorithm can be applied: Bayesian networks and influence
-     *         diagrams.
-     */
-    public List<NetworkType> initializeNetworkTypesApplicable() {
-        List<NetworkType> networkTypes = new ArrayList<>();
-        networkTypes.add(BayesianNetworkType.getUniqueInstance());
-        networkTypes.add(InfluenceDiagramType.getUniqueInstance());
-        networkTypes.add(MIDType.getUniqueInstance());
-        return networkTypes;
-    }
-
-
-    @Override public void setPreResolutionEvidence(EvidenceCase preresolutionEvidence) {
-
-    }
-
-    @Override public void setConditioningVariables(List<Variable> conditioningVariables) {
-
+        return result;
     }
 }

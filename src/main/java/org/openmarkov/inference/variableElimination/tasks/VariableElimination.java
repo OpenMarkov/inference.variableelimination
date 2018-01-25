@@ -30,13 +30,7 @@ public abstract class VariableElimination extends InferenceAlgorithm {
 	/**
 	 * Elimination heuristic factory
 	 **/
-	protected HeuristicFactory heuristicFactory;
-
-	/**
-	 * Evidence when the network has been resolved.
-	 * In influence diagrams this is Luque and Diez's evidence.
-	 */
-	private EvidenceCase postResolutionEvidence;
+	private HeuristicFactory heuristicFactory;
 
 	/**
 	 * Policies set by the user. The optimal policy would only be calculated for the decisions
@@ -47,11 +41,11 @@ public abstract class VariableElimination extends InferenceAlgorithm {
 	private List<TablePotential> imposedPolicies;
 
 	/**
-	 * @param probNet The network used in the inference
+	 * @param network The network used in the inference
 	 * @throws NotEvaluableNetworkException
 	 */
-	public VariableElimination(ProbNet probNet) throws NotEvaluableNetworkException {
-		super(probNet);
+	public VariableElimination(ProbNet network) throws NotEvaluableNetworkException {
+		super(network);
 
 		setHeuristicFactory(new HeuristicFactory() {
 			@Override public EliminationHeuristic getHeuristic(ProbNet probNet, List<List<Variable>> variables) {
@@ -65,31 +59,34 @@ public abstract class VariableElimination extends InferenceAlgorithm {
 	 */
 	protected void generalPreprocessing() throws NotEvaluableNetworkException {
 		boolean isTemporal = !probNet.hasConstraint(OnlyAtemporalVariables.class);
-
+		boolean isUnicriterion = probNet.getInferenceOptions().getMultiCriteriaOptions().getMulticriteriaType()
+				.equals(MulticriteriaOptions.Type.UNICRITERION);
 		// 2. If the network has temporal nodes, expand the network to the specified horizon.
 		if (isTemporal) {
 			probNet = TaskUtilities.expandNetwork(probNet, isTemporal);
 		}
 
-		//TODO - 3. Convert the decision nodes with imposed policies into chance nodes
+		//TODO - Check 3. Convert the decision nodes with imposed policies into chance nodes
 		probNet = TaskUtilities.addPoliciesImposedByUser(probNet);
-
 
 		// 4. Extend the pre-resolution evidence (the post-resolution evidence is not taken into account). Some potentials may generate pre-resolution findings; for example, a delta potential or a table in which the probability of one of the values (states) of the variables is 1.
 		probNet = TaskUtilities.extendPreResolutionEvidence(probNet, getPreResolutionEvidence());
 
 		// 5. If the network has temporal nodes, apply discounts.
-		probNet = TaskUtilities.applyDiscounts(probNet, isTemporal);
+		if (isTemporal) {
+			probNet = TaskUtilities.applyDiscounts(probNet, isTemporal);
+		}
 
 		// 6. Scale each utility according to the corresponding criterion. If the network has several criteria, this step joins them into one criterion (usually one of the original criteria) or two (cost and effectiveness).
-		if (probNet.getInferenceOptions().getMultiCriteriaOptions().getMulticriteriaType()
-				.equals(MulticriteriaOptions.Type.UNICRITERION)) {
+		if (isUnicriterion) {
 			probNet = TaskUtilities.scaleUtilitiesUnicriterion(probNet);
 		} else {
 			probNet = TaskUtilities.scaleUtilitiesCostEffectiveness(probNet);
 		}
 
-		probNet = TaskUtilities.applyTransitionTime(probNet, isTemporal);
+		if (isTemporal) {
+			probNet = TaskUtilities.applyTransitionTime(probNet, isTemporal);
+		}
 	}
 
 	/**
