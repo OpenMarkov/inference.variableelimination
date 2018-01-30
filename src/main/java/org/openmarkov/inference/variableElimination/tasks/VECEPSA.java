@@ -13,6 +13,7 @@ import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.inference.heuristic.HeuristicFactory;
+import org.openmarkov.core.inference.tasks.CEAnalysis;
 import org.openmarkov.core.inference.tasks.CE_PSA;
 import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.Node;
@@ -130,12 +131,12 @@ public class VECEPSA implements CE_PSA {
         public GTablePotential call() throws Exception {
             sampleNetworkPotentials(probNet);
             GTablePotential result = null;
-            VEEvaluation veEvaluation = null;
+            CEAnalysis veEvaluation = null;
             try {
-                veEvaluation = new VEEvaluation(probNet);
+                veEvaluation = new VECEAnalysis(probNet);
                 veEvaluation.setPreResolutionEvidence(preResolutionEvidence);
                 veEvaluation.setDecisionVariable(decision);
-                result = (GTablePotential) veEvaluation.getUtility();
+                result = veEvaluation.getGTablePotential();
             } catch (NotEvaluableNetworkException e) {
                 e.printStackTrace();
             } catch (IncompatibleEvidenceException e) {

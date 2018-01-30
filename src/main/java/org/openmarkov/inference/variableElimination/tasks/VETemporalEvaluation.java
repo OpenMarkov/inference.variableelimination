@@ -1,37 +1,22 @@
 package org.openmarkov.inference.variableElimination.tasks;
 
-import org.openmarkov.core.action.PNESupport;
-import org.openmarkov.core.exception.IncompatibleEvidenceException;
-import org.openmarkov.core.exception.NonProjectablePotentialException;
-import org.openmarkov.core.exception.NotEvaluableNetworkException;
-import org.openmarkov.core.exception.UnexpectedInferenceException;
-import org.openmarkov.core.exception.WrongCriterionException;
+import org.openmarkov.core.exception.*;
 import org.openmarkov.core.inference.BasicOperations;
 import org.openmarkov.core.inference.InferenceOptions;
 import org.openmarkov.core.inference.MulticriteriaOptions;
 import org.openmarkov.core.inference.heuristic.EliminationHeuristic;
 import org.openmarkov.core.inference.heuristic.HeuristicFactory;
-import org.openmarkov.core.inference.tasks.TemporalEvolution;
+import org.openmarkov.core.inference.tasks.TaskUtilities;
 import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.NodeType;
 import org.openmarkov.core.model.network.ProbNet;
-import org.openmarkov.core.model.network.ProbNetOperations;
 import org.openmarkov.core.model.network.Variable;
-import org.openmarkov.core.model.network.constraint.NoMixedParents;
-import org.openmarkov.core.model.network.constraint.NoSuperValueNode;
 import org.openmarkov.core.model.network.constraint.OnlyAtemporalVariables;
-import org.openmarkov.core.model.network.constraint.PNConstraint;
 import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.TablePotential;
-import org.openmarkov.core.model.network.type.DecisionAnalysisNetworkType;
-import org.openmarkov.core.model.network.type.MIDType;
-import org.openmarkov.core.model.network.type.NetworkType;
-import org.openmarkov.inference.heuristic.simpleElimination.SimpleElimination;
-import org.openmarkov.core.inference.tasks.TaskUtilities;
 import org.openmarkov.inference.variableElimination.VariableEliminationCore;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 
 public class VETemporalEvaluation extends VariableElimination {
@@ -53,7 +38,6 @@ public class VETemporalEvaluation extends VariableElimination {
 	private EvidenceCase preResolutionEvidence;
 	private List<Variable> conditioningVariables;
 	private boolean isTemporal;
-	private HeuristicFactory heuristicFactory;
 
 	/**
 	 * @param network               Probabilistic network to be resolved
@@ -292,42 +276,4 @@ public class VETemporalEvaluation extends VariableElimination {
 	}
 
 	// ------- METHODS COPIED FROM VERESOLUTION TASK -----
-
-	/**
-	 * Creates an heuristic associated to <code>network</code>
-	 *
-	 * @param markovNetworkInference <code>MarkovDecisionNetwork</code>
-	 * @param queryVariables         <code>List<Variable></code>
-	 * @param evidenceVariables      <code>List<Variable></code>
-	 * @param conditioningVariables  <code>List<Variable></code>
-	 * @param variablesToEliminate   <code>List<Variable></code>
-	 * @return <code>EliminationHeuristic</code>
-	 */
-	protected EliminationHeuristic heuristicFactory(ProbNet markovNetworkInference, List<Variable> queryVariables,
-			List<Variable> evidenceVariables, List<Variable> conditioningVariables,
-			List<Variable> variablesToEliminate) {
-		List<List<Variable>> projectedOrderVariables = BasicOperations
-				.projectPartialOrder(this.probNet, queryVariables, evidenceVariables, conditioningVariables,
-						variablesToEliminate);
-
-		return heuristicFactory.getHeuristic(markovNetworkInference, projectedOrderVariables);
-	}
-
-
-	public EvidenceCase getPreResolutionEvidence() {
-		return preResolutionEvidence;
-	}
-
-	public void setPreResolutionEvidence(EvidenceCase preResolutionEvidence) {
-		this.preResolutionEvidence = preResolutionEvidence;
-	}
-
-	public void setConditioningVariables(List<Variable> conditioningVariables) {
-		this.conditioningVariables = conditioningVariables;
-	}
-
-	public List<Variable> getConditioningVariables() {
-		return conditioningVariables;
-	}
-
 }
