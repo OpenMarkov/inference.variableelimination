@@ -14,6 +14,7 @@ import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.inference.heuristic.EliminationHeuristic;
 import org.openmarkov.core.inference.tasks.CEAnalysis;
+import org.openmarkov.core.model.network.CEP;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.GTablePotential;
@@ -28,28 +29,21 @@ import java.util.List;
  */
 public class VECEAnalysis extends VariableElimination implements CEAnalysis {
 
-    private VariableEliminationCore variableEliminationCore = null;
-
     private Variable decision;
 
     private GTablePotential result;
 
-    private boolean isUnicriterion;
-
     /**
      * @param network a symmetric network having at least two criteria (and usually decisions and utility nodes)
-     * @throws NotEvaluableNetworkException
-     * @throws IncompatibleEvidenceException
-     * @throws UnexpectedInferenceException
      */
     public VECEAnalysis(ProbNet network)
             throws NotEvaluableNetworkException {
         super(network);
-        isUnicriterion = false;
     }
 
-    private void resolve() throws NotEvaluableNetworkException, IncompatibleEvidenceException, UnexpectedInferenceException {
+    private void resolve() throws IncompatibleEvidenceException, UnexpectedInferenceException {
         generalPreprocessing();
+        bicriteriaPreprocess();
         exactAlgorithmsPreprocessing();
 
         ProbNet markovNetworkInference = TaskUtilities.projectTablesAndBuildMarkovDecisionNetwork(probNet, getPreResolutionEvidence());
@@ -60,20 +54,20 @@ public class VECEAnalysis extends VariableElimination implements CEAnalysis {
         if (decision != null) {
             variablesToEliminate.remove(decision);
         }
-        //TODO: eliminate the observable variables (DANs)
 
         // Create heuristic instance
         EliminationHeuristic heuristic = heuristicFactory(markovNetworkInference, new ArrayList<Variable>(), getPreResolutionEvidence().getVariables(),
                 getConditioningVariables(), variablesToEliminate);
 
-        variableEliminationCore = new VariableEliminationCore(markovNetworkInference, heuristic, isUnicriterion);
+        VariableEliminationCore variableEliminationCore = new VariableEliminationCore(markovNetworkInference, heuristic,
+                false);
 
         result = (GTablePotential) variableEliminationCore.getUtility();
     }
 
 
     @Override
-    public GTablePotential getGTablePotential() throws UnexpectedInferenceException, NotEvaluableNetworkException, IncompatibleEvidenceException {
+    public GTablePotential getGTablePotential() throws UnexpectedInferenceException, IncompatibleEvidenceException {
         if (result == null) {
             resolve();
             return result;
@@ -86,6 +80,11 @@ public class VECEAnalysis extends VariableElimination implements CEAnalysis {
         this.decision = decisionVariable;
     }
 
+    @Override public CEP getCEP()
+            throws IncompatibleEvidenceException, UnexpectedInferenceException {
+        return (CEP) getGTablePotential().elementTable.get(0);
+
+    }
 
     public void setDecision(Variable decision) {
         this.decision = decision;

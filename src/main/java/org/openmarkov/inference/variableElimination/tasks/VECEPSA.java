@@ -90,11 +90,11 @@ public class VECEPSA implements CE_PSA {
     	} else {
     		for (int i = 0; i < numSimulations; ++i) {
     			sampleNetworkPotentials(probNet);
-    			VEEvaluation veEvaluation = null;
-                veEvaluation = new VEEvaluation(probNet);
+    			CEAnalysis veEvaluation = null;
+                veEvaluation = new VECEAnalysis(probNet);
                 veEvaluation.setPreResolutionEvidence(preResolutionEvidence);
                 veEvaluation.setDecisionVariable(decision);
-                results.add((GTablePotential) veEvaluation.getUtility());
+                results.add(veEvaluation.getGTablePotential());
     			progress = i * 100 / numSimulations;
     		}
     		this.ceaResults = results;

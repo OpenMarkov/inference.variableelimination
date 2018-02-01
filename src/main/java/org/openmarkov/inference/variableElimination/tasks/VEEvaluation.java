@@ -48,11 +48,9 @@ public class VEEvaluation extends VariableElimination implements Evaluation, Opt
 
     private VariableEliminationCore variableEliminationCore = null;
     private Variable decisionVariable;
-    private boolean isUnicriterion;
 
     public VEEvaluation(ProbNet network) throws NotEvaluableNetworkException {
         super(network);
-        isUnicriterion = true;
     }
 
     /**
@@ -66,6 +64,7 @@ public class VEEvaluation extends VariableElimination implements Evaluation, Opt
             throws IncompatibleEvidenceException, UnexpectedInferenceException, NotEvaluableNetworkException {
 
         generalPreprocessing();
+        unicriterionPreprocess();
         exactAlgorithmsPreprocessing();
 
         ProbNet markovNetworkInference = TaskUtilities.projectTablesAndBuildMarkovDecisionNetwork(probNet, getPreResolutionEvidence());
@@ -82,7 +81,7 @@ public class VEEvaluation extends VariableElimination implements Evaluation, Opt
         EliminationHeuristic heuristic = heuristicFactory(probNet, new ArrayList<Variable>(),
                 getPreResolutionEvidence().getVariables(), getConditioningVariables(), variablesToEliminate);
 
-        variableEliminationCore = new VariableEliminationCore(markovNetworkInference, heuristic, isUnicriterion);
+        variableEliminationCore = new VariableEliminationCore(markovNetworkInference, heuristic, true);
     }
 
     @Override
