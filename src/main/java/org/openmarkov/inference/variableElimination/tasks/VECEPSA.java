@@ -12,19 +12,13 @@ package org.openmarkov.inference.variableElimination.tasks;
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
-import org.openmarkov.core.inference.heuristic.HeuristicFactory;
 import org.openmarkov.core.inference.tasks.CEAnalysis;
 import org.openmarkov.core.inference.tasks.CE_PSA;
-import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.Node;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;
-import org.openmarkov.core.model.network.constraint.NoMixedParents;
-import org.openmarkov.core.model.network.constraint.NoSuperValueNode;
-import org.openmarkov.core.model.network.constraint.PNConstraint;
 import org.openmarkov.core.model.network.potential.GTablePotential;
 import org.openmarkov.core.model.network.potential.Potential;
-import org.openmarkov.core.model.network.type.*;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -34,95 +28,87 @@ import java.util.concurrent.*;
 /**
  * @author jperez-martin
  */
-public class VECEPSA implements CE_PSA {
+public class VECEPSA extends VariableElimination implements CE_PSA {
 
-    private List<GTablePotential> ceaResults;
-
-    private EvidenceCase preResolutionEvidence;
-
-    private Variable decision;
+    private Collection<GTablePotential> ceaResults;
 
     private int progress;
 
-    private ProbNet probNet;
+    private boolean useMultithreading;
+
+    private int numSimulations;
+
+    private Variable decisionVariable;
+
 
     /**
      * @param network               a symmetric network having at least two criteria (and usually decisions and utility nodes)
-     * @param preResolutionEvidence pre-resolution evidence
-     * @throws NotEvaluableNetworkException
      */
-    public VECEPSA(ProbNet network, EvidenceCase preResolutionEvidence, Variable decision, int numSimulations, boolean useMultithreading)
-    		throws NotEvaluableNetworkException, IncompatibleEvidenceException, UnexpectedInferenceException {
-        probNet = network.copy();
-    	this.preResolutionEvidence = preResolutionEvidence;
-    	this.decision = decision;
+    public VECEPSA(ProbNet network)
+            throws NotEvaluableNetworkException {
+        super(network);
 
-    	List<GTablePotential> results = new ArrayList<>();
-    	progress = 0;
-    	if (useMultithreading) {
-    		int numThreads = Runtime.getRuntime().availableProcessors();
-    		boolean success = false;
-    		while (!success && numThreads > 0) {
-    			ExecutorService executor = Executors.newFixedThreadPool(numThreads);
-    			List<Future<GTablePotential>> list = new ArrayList<>();
-    			for (int i = 0; i < numSimulations; ++i) {
-    				Simulation simulation = new Simulation(probNet);
-    				list.add(executor.submit(simulation));
-    			}
-    			int simulationIndex = 0;
-    			try {
-    				for (Future<GTablePotential> result : list) {
-    					results.add(result.get());
-    					progress = simulationIndex * 100 / numSimulations;
-    					simulationIndex++;
-    				}
-    				success = true;
-    			} catch (InterruptedException | ExecutionException e) {
-    				System.out.println("WARNING: PSA failed with " + numThreads + " threads.");
-    				e.printStackTrace();
-    				System.out.println(e.getMessage());
-    				results.clear();
-    				numThreads /= 2;
-    			}
-    		}
-    		this.ceaResults = results;
-    		progress = 100;
-    	} else {
-    		for (int i = 0; i < numSimulations; ++i) {
-    			sampleNetworkPotentials(probNet);
-    			CEAnalysis veEvaluation = null;
+    }
+
+    private void resolve() throws NotEvaluableNetworkException, UnexpectedInferenceException, IncompatibleEvidenceException {
+        List<GTablePotential> results = new ArrayList<>();
+        progress = 0;
+        if (useMultithreading) {
+            int numThreads = Runtime.getRuntime().availableProcessors();
+            boolean success = false;
+            while (!success && numThreads > 0) {
+                ExecutorService executor = Executors.newFixedThreadPool(numThreads);
+                List<Future<GTablePotential>> list = new ArrayList<>();
+                for (int i = 0; i < numSimulations; ++i) {
+                    Simulation simulation = new Simulation(probNet);
+                    list.add(executor.submit(simulation));
+                }
+                int simulationIndex = 0;
+                try {
+                    for (Future<GTablePotential> result : list) {
+                        results.add(result.get());
+                        progress = simulationIndex * 100 / numSimulations;
+                        simulationIndex++;
+                    }
+                    success = true;
+                } catch (InterruptedException | ExecutionException e) {
+                    System.out.println("WARNING: PSA failed with " + numThreads + " threads.");
+                    e.printStackTrace();
+                    System.out.println(e.getMessage());
+                    results.clear();
+                    numThreads /= 2;
+                }
+            }
+            this.ceaResults = results;
+            progress = 100;
+        } else {
+            for (int i = 0; i < numSimulations; ++i) {
+                sampleNetworkPotentials(probNet);
+                CEAnalysis veEvaluation;
                 veEvaluation = new VECEAnalysis(probNet);
-                veEvaluation.setPreResolutionEvidence(preResolutionEvidence);
-                veEvaluation.setDecisionVariable(decision);
+                veEvaluation.setPreResolutionEvidence(getPreResolutionEvidence());
+                veEvaluation.setDecisionVariable(this.decisionVariable);
                 results.add(veEvaluation.getGTablePotential());
-    			progress = i * 100 / numSimulations;
-    		}
-    		this.ceaResults = results;
-    		progress = 100;
-    	}
+                progress = i * 100 / numSimulations;
+            }
+            this.ceaResults = results;
+            progress = 100;
+        }
     }
 
-    public List<GTablePotential> getCeaResults() {
-        return this.ceaResults;
+    public void setUseMultithreading(boolean useMultithreading) {
+        this.useMultithreading = useMultithreading;
     }
 
-    public int getProgress() {
-        return progress;
+    public void setNumSimulations(int numSimulations) {
+        this.numSimulations = numSimulations;
     }
 
-	@Override public void setPreResolutionEvidence(EvidenceCase preresolutionEvidence) {
-
-	}
-
-	@Override public void setConditioningVariables(List<Variable> conditioningVariables) {
-
-	}
-
-	private class Simulation implements Callable<GTablePotential> {
+    private class Simulation implements Callable<GTablePotential> {
 
         ProbNet probNet;
 
-        public Simulation(ProbNet probNet) {
+        Simulation(ProbNet probNet) {
             super();
             this.probNet = probNet;
         }
@@ -131,15 +117,13 @@ public class VECEPSA implements CE_PSA {
         public GTablePotential call() throws Exception {
             sampleNetworkPotentials(probNet);
             GTablePotential result = null;
-            CEAnalysis veEvaluation = null;
+            CEAnalysis veEvaluation;
             try {
                 veEvaluation = new VECEAnalysis(probNet);
-                veEvaluation.setPreResolutionEvidence(preResolutionEvidence);
-                veEvaluation.setDecisionVariable(decision);
+                veEvaluation.setPreResolutionEvidence(getPreResolutionEvidence());
+                veEvaluation.setDecisionVariable(decisionVariable);
                 result = veEvaluation.getGTablePotential();
-            } catch (NotEvaluableNetworkException e) {
-                e.printStackTrace();
-            } catch (IncompatibleEvidenceException e) {
+            } catch (NotEvaluableNetworkException | IncompatibleEvidenceException e) {
                 e.printStackTrace();
             }
             return result;
@@ -157,13 +141,17 @@ public class VECEPSA implements CE_PSA {
 
     }
 
-    @Override
-    public Collection<GTablePotential> getCEPPotential() {
+    public Collection<GTablePotential> getCEPPotentials() throws NotEvaluableNetworkException, IncompatibleEvidenceException, UnexpectedInferenceException {
+        if (ceaResults == null) {
+            resolve();
+        }
         return ceaResults;
     }
 
-    /**
-     * @return A new <code>ArrayList</code> of <code>PNConstraint</code>.
-     */
+    @Override
+    public void setDecisionVariable(Variable decisionSelected) {
+        this.decisionVariable = decisionSelected;
+    }
+
 
 }
