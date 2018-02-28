@@ -17,6 +17,7 @@ import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.GTablePotential;
 import org.openmarkov.core.inference.tasks.TaskUtilities;
+import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.inference.variableElimination.VariableEliminationCore;
 
 import java.util.ArrayList;
@@ -29,7 +30,9 @@ public class VECEAnalysis extends VariableElimination implements CEAnalysis {
 
     private Variable decision;
 
-    private GTablePotential result;
+    private GTablePotential utility;
+
+    private TablePotential probability;
 
     /**
      * @param network a symmetric network having at least two criteria (and usually decisions and utility nodes)
@@ -60,17 +63,27 @@ public class VECEAnalysis extends VariableElimination implements CEAnalysis {
         VariableEliminationCore variableEliminationCore = new VariableEliminationCore(markovNetworkInference, heuristic,
                 false);
 
-        result = (GTablePotential) variableEliminationCore.getUtility();
+        utility = (GTablePotential) variableEliminationCore.getUtility();
+        probability = variableEliminationCore.getProbability();
     }
 
 
     @Override
-    public GTablePotential getGTablePotential() throws UnexpectedInferenceException, IncompatibleEvidenceException {
-        if (result == null) {
+    public GTablePotential getUtility() throws UnexpectedInferenceException, IncompatibleEvidenceException {
+        if (utility == null) {
             resolve();
-            return result;
+            return utility;
         }
-        return result;
+        return utility;
+    }
+
+    @Override public TablePotential getProbability()
+            throws UnexpectedInferenceException, NotEvaluableNetworkException, IncompatibleEvidenceException {
+        if (probability == null) {
+            resolve();
+            return probability;
+        }
+        return probability;
     }
 
     @Override
@@ -80,7 +93,7 @@ public class VECEAnalysis extends VariableElimination implements CEAnalysis {
 
     @Override public CEP getCEP()
             throws IncompatibleEvidenceException, UnexpectedInferenceException {
-        return (CEP) getGTablePotential().elementTable.get(0);
+        return (CEP) getUtility().elementTable.get(0);
 
     }
 

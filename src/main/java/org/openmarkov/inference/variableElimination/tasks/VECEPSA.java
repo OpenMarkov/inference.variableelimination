@@ -86,7 +86,7 @@ public class VECEPSA extends VariableElimination implements CE_PSA {
                 veEvaluation = new VECEAnalysis(probNet);
                 veEvaluation.setPreResolutionEvidence(getPreResolutionEvidence());
                 veEvaluation.setDecisionVariable(this.decisionVariable);
-                results.add(veEvaluation.getGTablePotential());
+                results.add(veEvaluation.getUtility());
                 progress = i * 100 / numSimulations;
             }
             this.ceaResults = results;
@@ -120,7 +120,7 @@ public class VECEPSA extends VariableElimination implements CE_PSA {
                 veEvaluation = new VECEAnalysis(probNet);
                 veEvaluation.setPreResolutionEvidence(getPreResolutionEvidence());
                 veEvaluation.setDecisionVariable(decisionVariable);
-                result = veEvaluation.getGTablePotential();
+                result = veEvaluation.getUtility();
             } catch (NotEvaluableNetworkException | IncompatibleEvidenceException e) {
                 e.printStackTrace();
             }
