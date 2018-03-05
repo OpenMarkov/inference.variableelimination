@@ -9,6 +9,7 @@ package org.openmarkov.inference.variableElimination.operation;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Collection;
 
 import org.openmarkov.core.exception.CostEffectivenessException;
 import org.openmarkov.core.model.network.Criterion;
@@ -44,10 +45,10 @@ public class CEBaseOperations {
 	/** Algorithm 3: Maximize a set of CEPartitions performing a deterministic CEA (Algorithm 1)
 	 * in each sub-interval. In the process it creates more intervals and also joins contiguous 
 	 * intervals with the same intervention.
-	 * @param varDec. <code>Variable</code>
-	 * @param partitions. <code>List</code> of <code>CEPartitionPotential</code>
+	 * @param decisionVariable <code>Variable</code>
+	 * @param partitions <code>List</code> of <code>CEPartitionPotential</code>
 	 * @return <code>CEPartitionPotential</code>
-	 * @throws CostEffectivenessException
+	 * @throws <code>CostEffectivenessException</code>
 	 */
 	public static CEP optimalCEP(Variable decisionVariable, List<CEP> partitions) 
 			throws CostEffectivenessException {
@@ -114,9 +115,9 @@ public class CEBaseOperations {
 
 	/** Given an intervention and two limits for the lambda thresholds (left and right), 
 	 * cuts the sub-intervals outside the limits. 
-	 * @param unCuttedPartition. <code>CEPartitionPotential</code>
-	 * @param minThreshold. <code>double</code>
-	 * @param maxThreshold. <code>double</code>
+	 * @param unCuttedPartition <code>CEPartitionPotential</code>
+	 * @param minThreshold <code>double</code>
+	 * @param maxThreshold <code>double</code>
 	 * @throws CostEffectivenessException */
 	private static CEP cutPartition(CEP unCuttedPartition,
 			double minThreshold, double maxThreshold) throws CostEffectivenessException {
@@ -170,7 +171,7 @@ public class CEBaseOperations {
 
 	/** Joins contiguous intervals with the same intervention.
 	 * @param partitions is a list of contiguous partitions. <code>CEPartitionPotential[]</code> 
-	 * @param allThresholds. <code>double[]</code>
+	 * @param allThresholds <code>double[]</code>
 	 * @return <code>CEPartitionPotential</code>
 	 * @throws CostEffectivenessException */
 	private static CEP joinContiguousIntervals(CEP[] partitions,
@@ -230,14 +231,19 @@ public class CEBaseOperations {
 	}
 
 	/** Creates a single partition from several contiguous partitions.
-	 * @param partitions. <code>CEPartitionPotential[]</code>
+	 * @param partitions <code>CEPartitionPotential[]</code>
 	 * @param allThresholds marks the end of partition i and the beginning of partition i+1. <code>double[]</code>
 	 * @return <code>CEPartitionPotential</code> 
 	 * @throws CostEffectivenessException */
 	private static CEP joinPartitions(CEP[] partitions,
 			double[] allThresholds) throws CostEffectivenessException {
 		int numIntervals = getNumIntervals(partitions, allThresholds);
+		// Get intervals whose length is 0 or close to 0
+        double closeToZeroIntervalLength = getCloseToZeroIntervalLength(allThresholds);
+        boolean[] thresholdToRemove = getThresholdsToRemove(allThresholds, closeToZeroIntervalLength);
+        int numThresholdsToRemove = countThresholdsToRemove(thresholdToRemove);
 		// Create CEP
+        numIntervals -= numThresholdsToRemove;
 		double[] costs = new double[numIntervals];
 		double[] effectivities = new double[numIntervals];
 		StrategyTree[] strategyTrees = new StrategyTree[numIntervals];
@@ -245,17 +251,21 @@ public class CEBaseOperations {
 		CEP partition = new CEP(strategyTrees, costs, effectivities, thresholds);
 		// Fill CEP
 		int partitionInterval = 0;
+		int allPartitionsIndex = 0;
 		for (int partitionIndex = 0; partitionIndex < partitions.length; partitionIndex++) {
 			CEP subPartition = partitions[partitionIndex];
 			int numIntervalsSubPartition = subPartition.getNumIntervals();
 			for (int subIntervalIndex = 0; subIntervalIndex < numIntervalsSubPartition; subIntervalIndex++) {
-				costs[partitionInterval] = subPartition.getCost(subIntervalIndex);
-				effectivities[partitionInterval] = subPartition.getEffectiveness(subIntervalIndex);
-				strategyTrees[partitionInterval] = subPartition.getIntervention(subIntervalIndex);
-				if (subIntervalIndex < numIntervalsSubPartition - 1) {
-					thresholds[partitionInterval] = subPartition.getThreshold(subIntervalIndex);
-				}
-				partitionInterval++;
+			    if (allPartitionsIndex == 0 || !thresholdToRemove[allPartitionsIndex-1]) {
+                    costs[partitionInterval] = subPartition.getCost(subIntervalIndex);
+                    effectivities[partitionInterval] = subPartition.getEffectiveness(subIntervalIndex);
+                    strategyTrees[partitionInterval] = subPartition.getIntervention(subIntervalIndex);
+                    if (subIntervalIndex < numIntervalsSubPartition - 1) {
+                        thresholds[partitionInterval] = subPartition.getThreshold(subIntervalIndex);
+                    }
+                    partitionInterval++;
+                }
+                allPartitionsIndex++;
 			}
 			if (partitionIndex < partitions.length - 1) {
 				thresholds[partitionInterval - 1] = allThresholds[partitionIndex];
@@ -264,8 +274,39 @@ public class CEBaseOperations {
 		return partition;
 	}
 
-	/** Given a set of contiguous partitions, calculates the number of intervals.
-	 * @param partitions. <code>CEPartitionPotential[]</code>
+    private static int countThresholdsToRemove(boolean[] thresholdToRemove) {
+	    int count = 0;
+	    for (int i = 0; i < thresholdToRemove.length; i++)  {
+	        if (thresholdToRemove[i]) {
+	            count++;
+            }
+        }
+        return count;
+    }
+
+    private static final double SMALLEST_INTERVAL_FRACTION = 10000; // 1/10.000
+
+    private static double getCloseToZeroIntervalLength(double[] allThresholds) {
+	    double max = Double.NEGATIVE_INFINITY,
+                min = Double.POSITIVE_INFINITY;
+	    for (int i = 0; i < allThresholds.length; i++) {
+	        max = allThresholds[i] > max && allThresholds[i] < Double.POSITIVE_INFINITY ? allThresholds[i] : max;
+            min = allThresholds[i] < min && allThresholds[i] > Double.NEGATIVE_INFINITY ? allThresholds[i] : min;
+        }
+        double length = max - min;
+	    return length / SMALLEST_INTERVAL_FRACTION;
+    }
+
+    private static boolean[] getThresholdsToRemove(double[] allThresholds, double closeToZeroIntervalLength) {
+        boolean[] thresholdsToRemove = new boolean[allThresholds.length];
+        for (int i = 1; i < allThresholds.length; i++) {
+            thresholdsToRemove[i - 1] = (allThresholds[i] - allThresholds[i - 1]) < closeToZeroIntervalLength;
+        }
+        return thresholdsToRemove;
+    }
+
+    /** Given a set of contiguous partitions, calculates the number of intervals.
+	 * @param partitions <code>CEPartitionPotential[]</code>
 	 * @param allThresholds marks the end of partition i and the beginning of partition i+1. <code>double[]</code>
 	 * @return <code>int</code> */
 	private static int getNumIntervals(CEP[] partitions, double[] allThresholds) {
@@ -291,9 +332,9 @@ public class CEBaseOperations {
 	}
 
 	/** Algorithm 1: creates a CEP given a set of interventions.
-	 * @param interventions. <code>Potential[]</code>
-	 * @param costs. <code>double[]</code>
-	 * @param effectivities. <code>double[]</code>
+	 * @param strategyTrees <code>StrategyTree[]</code>
+	 * @param costs <code>double[]</code>
+	 * @param effectivities <code>double[]</code>
 	 * @return A Cost-Effectiveness Partition. <code>CEPartitionPotential</code>
 	 * @argCondition All the arrays have the same size. */
 	public static CEP deterministicCEA(
@@ -352,7 +393,7 @@ public class CEBaseOperations {
 		return new CEP(interventionsCEP, costsCEP, effectivitiesCEP, thresholds);
 	}
 
-	/** @param booleanVector. <code>Array</code> of <code>boolean[]</code>
+	/** @param booleanVector <code>Array</code> of <code>boolean[]</code>
 	 * @return <code>true</code> if at least one boolean in the array is true. <code>boolean</code>	 */
 	private static boolean atLeastOneTrue(boolean[] booleanVector) {
 		int i = 0;
@@ -363,11 +404,11 @@ public class CEBaseOperations {
 		return truthValue;
 	}
 
-	/** @param costSigmaMinus1. <code>double</code>
-	 * @param effectivenessSigmaMinus1. <code>double</code>
-	 * @param costs. <code>double[]</code>
-	 * @param effectivities. <code>double[]</code>
-	 * @param possibleInterventions. <code>boolean[]</code>
+	/** @param costSigmaMinus1 <code>double</code>
+	 * @param effectivenessSigmaMinus1 <code>double</code>
+	 * @param costs <code>double[]</code>
+	 * @param effectivities <code>double[]</code>
+	 * @param possibleInterventions <code>boolean[]</code>
 	 * @return intervention number with minimum ICER regarding the intervention parameter. <code>int</code> */
 	private static int argMinICER(double costSigmaMinus1, double effectivenessSigmaMinus1, 
 			double[] costs, double[] effectivities, boolean[] possibleInterventions) {
@@ -387,10 +428,10 @@ public class CEBaseOperations {
 	
 	/** Calculates de Incremental Cost-Effectiveness Ratio between two interventions (1 and 2) given their costs and 
 	 * effectivities.
-	 * @param cost1. <code>double</code>
-	 * @param effectiveness1. <code>double</code>
-	 * @param cost2. <code>double</code>
-	 * @param effectiveness2. <code>double</code>	 */
+	 * @param cost1 <code>double</code>
+	 * @param effectiveness1 <code>double</code>
+	 * @param cost2 <code>double</code>
+	 * @param effectiveness2 <code>double</code>	 */
 	private static double ICER(double cost1, double effectiveness1, double cost2, double effectiveness2) {
 		double ICER;
 		if (effectiveness1 == effectiveness2) {
@@ -403,9 +444,9 @@ public class CEBaseOperations {
 	}
 
 	/** Remove interventions, modifying a boolean vector, whose effectiveness is smaller than other intervention
-	 * @param possibleIntervention. <code>boolean[]</code>
-	 * @param effectivities. <code>double[]</code>
-	 * @param sigmaI. <code>int</code> */
+	 * @param possibleInterventions <code>boolean[]</code>
+	 * @param effectivities <code>double[]</code>
+	 * @param sigmaI <code>int</code> */
 	private static void removeDominatedInterventions(
 			boolean[] possibleInterventions, double[] effectivities, int sigmaI) {
 		possibleInterventions[sigmaI] = false;
@@ -419,8 +460,9 @@ public class CEBaseOperations {
 
 	/** Algorithm 2: Adds a collection of CEPs into a single one. 
 	 * Each partition has a weight in the probabilities parameter. 
-	 * @param partitions. <code>List</code> of <code>CEPartitionPotential</code>
-	 * @param probabilities. <code>double[]</code>
+	 * @param partitions <code>List</code> of <code>CEPartitionPotential</code>
+	 * @param chanceVariable <code>Variable</code>
+	 * @param probabilities <code>double[]</code>
 	 * @return Weighted CEPartitionPotential. <code>CEPartitionPotential</code> 
 	 * @throws CostEffectivenessException When the number of states in <code>variable</code> 
 	 * is distinct than the length of <code>probabilities</code>. */
@@ -486,8 +528,8 @@ public class CEBaseOperations {
 		return new CEP(strategyTrees, costs, effectivities, thresholds);
 	}
 	
-	/** @param cEPartitions. <code>List</code> of <code>CEPartitionPotential</code>
-	 * @param probabilities. This array can be <code>null</code>. <code>double[]</code>. 
+	/** @param partitions <code>List</code> of <code>CEPartitionPotential</code>
+	 * @param probabilities This array can be <code>null</code>. <code>double[]</code>.
 	 * @return The union of all the thresholds removing being equal. <code>double[]</code> */
 	public static double[] getUnionThresholds(List<CEP> partitions, double[] probabilities) {
 		int[] indexes = new int[partitions.size()];
@@ -514,10 +556,10 @@ public class CEBaseOperations {
 	 * the method chooses the minimum of the pointed elements and increments the corresponding index. In case that 
 	 * exists one or more elements equal to the selected one in other lists, it increases also the indexes of those 
 	 * lists. 
-	 * @param thresholds. List of lists of thresholds, each list corresponds to a <code>CEPartitionPotential</code>. <code>double[][]</code>
-	 * @param indexes. List of indexes to the thresholds lists. In each list the elements on the left. <code>int[]</code>
-	 * @param probabilities. Used to <code>double[]</code>
-	 * @return Minimal threshold. <code>double</code>
+	 * @param thresholds List of lists of thresholds, each list corresponds to a <code>CEPartitionPotential</code>. <code>double[][]</code>
+	 * @param indexes List of indexes to the thresholds lists. In each list the elements on the left. <code>int[]</code>
+	 * @param probabilities <code>double[]</code>
+	 * @return Minimal threshold <code>double</code>
 	 */
 	private static double getMinThreshold(double[][] thresholds, int[] indexes, double[] probabilities) {
 		double minThreshold = Double.POSITIVE_INFINITY;
@@ -541,8 +583,8 @@ public class CEBaseOperations {
 	}
 	
 	/** Compares the content of two potentials.
-	 * @param firstPotential. <code>Potential</code>
-	 * @param secondPotential. <code>Potential</code>
+	 * @param firstPotential <code>Potential</code>
+	 * @param secondPotential <code>Potential</code>
 	 * @return boolean 
 	 * @throws CostEffectivenessException */
 	public static boolean samePotentials(Potential firstPotential, Potential secondPotential) throws CostEffectivenessException {
@@ -584,8 +626,8 @@ public class CEBaseOperations {
 	}
 
 	/** Compare two collection of branches
-	 * @param branchesFirst. <code>List</code> of <code>TreeADDBranch</code>
-	 * @param branchesSecond. <code>List</code> of <code>TreeADDBranch</code>
+	 * @param firstBranches <code>List</code> of <code>TreeADDBranch</code>
+	 * @param secondBranches <code>List</code> of <code>TreeADDBranch</code>
 	 * @return <code>true</code> if both list are equal. 
 	 * @throws CostEffectivenessException */
 	private static boolean sameBranchesCollections(List<TreeADDBranch> firstBranches,
@@ -606,8 +648,8 @@ public class CEBaseOperations {
 	}
 
 	/** Compare two branches.
-	 * @param branchFirst. <code>TreeADDBranch</code>
-	 * @param branchSecond. <code>TreeADDBranch</code>
+	 * @param firstBranch <code>TreeADDBranch</code>
+	 * @param secondBbranch <code>TreeADDBranch</code>
 	 * @return <code>true</code> if both branches are equal. 
 	 * @throws CostEffectivenessException */
 	private static boolean sameBranches(TreeADDBranch firstBranch, TreeADDBranch secondBbranch) throws CostEffectivenessException {
@@ -636,8 +678,25 @@ public class CEBaseOperations {
 		}
 		return same;
 	}
-	
-	public static List<Node> filterCostNodes(List<Node> nodes) {
+
+	public static List<Node> getNodesWithGivenCriterion(Collection<Node> nodes, CECriterion criterion) {
+		List<Node> nodesWithGivenCriterion = new ArrayList<>();
+		for (Node node : nodes) {
+			Criterion nodeCriterion = node.getVariable().getDecisionCriterion();
+			if (nodeCriterion != null) {
+				if (nodeCriterion.getCECriterion() == criterion) {
+					nodesWithGivenCriterion.add(node);
+				}
+			}
+		}
+		return nodesWithGivenCriterion;
+	}
+
+	/**
+	 * @param nodes Collection of nodes
+	 * @return List of nodes that are cost nodes
+	 */
+	public static List<Node> getCostNodes(Collection<Node> nodes) {
 		List<Node> costNodes = new ArrayList<Node>();
 		for (Node node : nodes) {
 			if (isCostNode(node)) {
@@ -656,7 +715,7 @@ public class CEBaseOperations {
 		return criterion != null ? criterion.getCECriterion() == CECriterion.Cost : false;
 	}
 
-	public static List<Node> filterEffectivenessNodes(List<Node> nodes) {
+	public static List<Node> getEffectivenessNodes(List<Node> nodes) {
 		List<Node> effectivenessNodes = new ArrayList<Node>();
 		for (Node node : nodes) {
 			if (isEffectivenessNode(node)) {

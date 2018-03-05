@@ -27,6 +27,7 @@ import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
 import org.openmarkov.core.model.network.potential.treeadd.TreeADDBranch;
+import org.openmarkov.core.model.network.Criterion.CECriterion;
 
 public class CEPotentialOperation {
 
@@ -41,8 +42,8 @@ public class CEPotentialOperation {
 		List<Node> utilityNodes = markovDecisionNetwork.getNodes(NodeType.UTILITY);
 		List<Node> utilityNodesWithoutChildren = getUtilitiesWithoutChildren(utilityNodes);
 		
-		removeSuperValueNodes(CEBaseOperations.filterCostNodes(utilityNodesWithoutChildren), markovDecisionNetwork);
-		removeSuperValueNodes(CEBaseOperations.filterEffectivenessNodes(utilityNodesWithoutChildren), markovDecisionNetwork);
+		removeSuperValueNodes(CEBaseOperations.getNodesWithGivenCriterion(utilityNodesWithoutChildren, Criterion.CECriterion.Cost), markovDecisionNetwork);
+		removeSuperValueNodes(CEBaseOperations.getNodesWithGivenCriterion(utilityNodesWithoutChildren, Criterion.CECriterion.Effectiveness), markovDecisionNetwork);
 		
 		return markovDecisionNetwork;
 	}
@@ -71,8 +72,8 @@ public class CEPotentialOperation {
 		List<Node> utilityNodes = probNet.getNodes(NodeType.UTILITY);
 		List<Node> utilityNodesWithoutChildren = CEPotentialOperation.getUtilitiesWithoutChildren(utilityNodes);
     	if (isBiCriteria) {
-    		removeSuperValueNodes(CEBaseOperations.filterCostNodes(utilityNodesWithoutChildren), probNet);
-    		removeSuperValueNodes(CEBaseOperations.filterEffectivenessNodes(utilityNodesWithoutChildren), probNet);
+    		removeSuperValueNodes(CEBaseOperations.getNodesWithGivenCriterion(utilityNodesWithoutChildren, CECriterion.Cost), probNet);
+    		removeSuperValueNodes(CEBaseOperations.getNodesWithGivenCriterion(utilityNodesWithoutChildren, CECriterion.Effectiveness), probNet);
     	} else {
     		removeSuperValueNodes(utilityNodesWithoutChildren, probNet);
     	}
@@ -699,7 +700,6 @@ public class CEPotentialOperation {
 		// Get variables
 		ArrayList<Variable> resultPotentialVariables = new ArrayList<Variable>(potential.getVariables());
 		resultPotentialVariables.remove(decision);
-//		GTablePotential resultPotential = new GTablePotential(resultPotentialVariables, PotentialRole.UTILITY);
 		GTablePotential resultPotential = new GTablePotential(resultPotentialVariables, PotentialRole.UNSPECIFIED);
 
 		// Offsets accumulated algorithm.
