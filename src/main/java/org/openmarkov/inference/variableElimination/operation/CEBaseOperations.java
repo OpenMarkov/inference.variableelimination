@@ -122,28 +122,28 @@ public class CEBaseOperations {
         double[] thresholds = result.getThresholds();
         double closeToZeroIntervalLength = getCloseToZeroIntervalLength(thresholds, result.getMinThreshold(), result.getMaxThreshold());
         boolean[] intervalsToRemove = getIntervalsToRemove(thresholds, result.getMinThreshold(), result.getMaxThreshold(), closeToZeroIntervalLength);
-        int numThresholdsToRemove = countThresholdsToRemove(intervalsToRemove);
-        int numNewThresholds = thresholds.length - numThresholdsToRemove;
+        int numIntervalsToRemove = countIntervalsToRemove(intervalsToRemove);
+        int numNewThresholds = thresholds.length - numIntervalsToRemove;
         int numNewIntervals = numNewThresholds + 1;
-        if (numThresholdsToRemove > 0) { // Create new CEP
+        if (numIntervalsToRemove > 0) { // Create new CEP
             StrategyTree[] newStrategyTrees = new StrategyTree[numNewIntervals];
             StrategyTree[] oldStrategyTrees = result.getStrategyTrees();
             double[] newCosts = new double[numNewIntervals];
             double[] newEffectivities = new double[numNewIntervals];
             double[] newThresholds = new double[numNewThresholds];
-            int interval = 0;
+            int newInterval = 0;
             int numOldIntervals = thresholds.length + 1;
             int actualThreshold = 0;
-            for (int i = 0; i < numOldIntervals; i++) {
-                if (!intervalsToRemove[i]) {
-                    newCosts[interval] = result.getCost(interval);
-                    newEffectivities[interval] = result.getEffectiveness(interval);
-                    newStrategyTrees[interval] = oldStrategyTrees[interval];
+            for (int oldInterval = 0; oldInterval < numOldIntervals; oldInterval++) {
+                if (!intervalsToRemove[oldInterval]) {
+                    newCosts[newInterval] = result.getCost(oldInterval);
+                    newEffectivities[newInterval] = result.getEffectiveness(oldInterval);
+                    newStrategyTrees[newInterval] = oldStrategyTrees[oldInterval];
                     if (numNewThresholds - actualThreshold > 0) {
-                        newThresholds[actualThreshold] = thresholds[interval];
+                        newThresholds[actualThreshold] = thresholds[oldInterval];
                         actualThreshold++;
                     }
-                    interval++;
+                    newInterval++;
                 }
             }
             newResult = new CEP(newStrategyTrees, newCosts, newEffectivities, newThresholds, result.getMinThreshold(), result.getMaxThreshold());
@@ -312,33 +312,33 @@ public class CEBaseOperations {
 		return partition;
 	}
 
-    private static int countThresholdsToRemove(boolean[] thresholdToRemove) {
+    private static int countIntervalsToRemove(boolean[] intervalsToRemove) {
 	    int count = 0;
-	    for (int i = 0; i < thresholdToRemove.length; i++)  {
-	        if (thresholdToRemove[i]) {
+	    for (int i = 0; i < intervalsToRemove.length; i++)  {
+	        if (intervalsToRemove[i]) {
 	            count++;
             }
         }
         return count;
     }
 
-    private static final double SMALLEST_INTERVAL_FRACTION = 10000; // 1/10.000
+    private static final double SMALLEST_INTERVAL_FRACTION = 1000; // 1/1.000
 
     private static double getCloseToZeroIntervalLength(double[] allThresholds, double minThreshold, double maxThreshold) {
-	    double max = Double.NEGATIVE_INFINITY,
-                min = Double.POSITIVE_INFINITY;
-        max = minThreshold > max && minThreshold < Double.POSITIVE_INFINITY ? minThreshold : max;
-        min = minThreshold < min && minThreshold > Double.NEGATIVE_INFINITY ? minThreshold : min;
-	    for (int i = 0; i < allThresholds.length; i++) {
-	        max = allThresholds[i] > max && allThresholds[i] < Double.POSITIVE_INFINITY ? allThresholds[i] : max;
-            min = allThresholds[i] < min && allThresholds[i] > Double.NEGATIVE_INFINITY ? allThresholds[i] : min;
-        }
-        max = maxThreshold > max && maxThreshold < Double.POSITIVE_INFINITY ? maxThreshold : max;
-        min = maxThreshold < min && maxThreshold > Double.NEGATIVE_INFINITY ? maxThreshold : min;
+//	    double max = minThreshold,
+//                min = maxThreshold;
+//        max = minThreshold > max && minThreshold < Double.POSITIVE_INFINITY ? minThreshold : max;
+//        min = minThreshold < min && minThreshold > Double.NEGATIVE_INFINITY ? minThreshold : min;
+//	    for (int i = 0; i < allThresholds.length; i++) {
+//	        max = allThresholds[i] > max && allThresholds[i] < Double.POSITIVE_INFINITY ? allThresholds[i] : max;
+//            min = allThresholds[i] < min && allThresholds[i] > Double.NEGATIVE_INFINITY ? allThresholds[i] : min;
+//        }
+//        max = maxThreshold > max && maxThreshold < Double.POSITIVE_INFINITY ? maxThreshold : max;
+//        min = maxThreshold < min && maxThreshold > Double.NEGATIVE_INFINITY ? maxThreshold : min;
         double length = 1.0 / SMALLEST_INTERVAL_FRACTION;
-        if (max != Double.NEGATIVE_INFINITY && min != Double.POSITIVE_INFINITY && max != Double.POSITIVE_INFINITY && min != Double.NEGATIVE_INFINITY) {
-        	length = (max - min) / SMALLEST_INTERVAL_FRACTION;
-		}
+//        if (max != Double.NEGATIVE_INFINITY && min != Double.POSITIVE_INFINITY && max != Double.POSITIVE_INFINITY && min != Double.NEGATIVE_INFINITY) {
+//        	length = (max - min) / SMALLEST_INTERVAL_FRACTION;
+//		}
 	    return length;
     }
 
