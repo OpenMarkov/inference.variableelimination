@@ -110,10 +110,48 @@ public class CEBaseOperations {
 			}
 			result = joinContiguousIntervals(partitionsFromDeterministicCEA, allThresholds);
 		}
+
+		result = removeZeroLengthIntervals(result);
 		return result;
 	}
 
-	/** Given an intervention and two limits for the lambda thresholds (left and right), 
+    private static CEP removeZeroLengthIntervals(CEP result)
+            throws CostEffectivenessException {
+	    CEP newResult = result;
+        // Get intervals whose length is 0 or close to 0
+        double[] thresholds = result.getThresholds();
+        double closeToZeroIntervalLength = getCloseToZeroIntervalLength(thresholds, result.getMinThreshold(), result.getMaxThreshold());
+        boolean[] intervalsToRemove = getIntervalsToRemove(thresholds, result.getMinThreshold(), result.getMaxThreshold(), closeToZeroIntervalLength);
+        int numThresholdsToRemove = countThresholdsToRemove(intervalsToRemove);
+        int numNewThresholds = thresholds.length - numThresholdsToRemove;
+        int numNewIntervals = numNewThresholds + 1;
+        if (numThresholdsToRemove > 0) { // Create new CEP
+            StrategyTree[] newStrategyTrees = new StrategyTree[numNewIntervals];
+            StrategyTree[] oldStrategyTrees = result.getStrategyTrees();
+            double[] newCosts = new double[numNewIntervals];
+            double[] newEffectivities = new double[numNewIntervals];
+            double[] newThresholds = new double[numNewThresholds];
+            int interval = 0;
+            int numOldIntervals = thresholds.length + 1;
+            int actualThreshold = 0;
+            for (int i = 0; i < numOldIntervals; i++) {
+                if (!intervalsToRemove[i]) {
+                    newCosts[interval] = result.getCost(interval);
+                    newEffectivities[interval] = result.getEffectiveness(interval);
+                    newStrategyTrees[interval] = oldStrategyTrees[interval];
+                    if (numNewThresholds - actualThreshold > 0) {
+                        newThresholds[actualThreshold] = thresholds[interval];
+                        actualThreshold++;
+                    }
+                    interval++;
+                }
+            }
+            newResult = new CEP(newStrategyTrees, newCosts, newEffectivities, newThresholds, result.getMinThreshold(), result.getMaxThreshold());
+        }
+        return newResult;
+    }
+
+    /** Given an intervention and two limits for the lambda thresholds (left and right),
 	 * cuts the sub-intervals outside the limits. 
 	 * @param unCuttedPartition <code>CEPartitionPotential</code>
 	 * @param minThreshold <code>double</code>
@@ -286,13 +324,17 @@ public class CEBaseOperations {
 
     private static final double SMALLEST_INTERVAL_FRACTION = 10000; // 1/10.000
 
-    private static double getCloseToZeroIntervalLength(double[] allThresholds) {
+    private static double getCloseToZeroIntervalLength(double[] allThresholds, double minThreshold, double maxThreshold) {
 	    double max = Double.NEGATIVE_INFINITY,
                 min = Double.POSITIVE_INFINITY;
+        max = minThreshold > max && minThreshold < Double.POSITIVE_INFINITY ? minThreshold : max;
+        min = minThreshold < min && minThreshold > Double.NEGATIVE_INFINITY ? minThreshold : min;
 	    for (int i = 0; i < allThresholds.length; i++) {
 	        max = allThresholds[i] > max && allThresholds[i] < Double.POSITIVE_INFINITY ? allThresholds[i] : max;
             min = allThresholds[i] < min && allThresholds[i] > Double.NEGATIVE_INFINITY ? allThresholds[i] : min;
         }
+        max = maxThreshold > max && maxThreshold < Double.POSITIVE_INFINITY ? maxThreshold : max;
+        min = maxThreshold < min && maxThreshold > Double.NEGATIVE_INFINITY ? maxThreshold : min;
         double length = 1.0 / SMALLEST_INTERVAL_FRACTION;
         if (max != Double.NEGATIVE_INFINITY && min != Double.POSITIVE_INFINITY && max != Double.POSITIVE_INFINITY && min != Double.NEGATIVE_INFINITY) {
         	length = (max - min) / SMALLEST_INTERVAL_FRACTION;
@@ -300,12 +342,17 @@ public class CEBaseOperations {
 	    return length;
     }
 
-    private static boolean[] getThresholdsToRemove(double[] allThresholds, double closeToZeroIntervalLength) {
-        boolean[] thresholdsToRemove = new boolean[allThresholds.length];
-        for (int i = 1; i < allThresholds.length; i++) {
-            thresholdsToRemove[i - 1] = (allThresholds[i] - allThresholds[i - 1]) < closeToZeroIntervalLength;
+    private static boolean[] getIntervalsToRemove(double[] allThresholds, double minThreshold, double maxThreshold,  double closeToZeroIntervalLength) {
+        int numIntervals = allThresholds.length + 1;
+        boolean[] intervalsToRemove = new boolean[numIntervals];
+        if (numIntervals > 1) {
+            intervalsToRemove[0] = (allThresholds[0] - minThreshold) < closeToZeroIntervalLength;
+            for (int i = 1; i < numIntervals - 1; i++) {
+                intervalsToRemove[i] = (allThresholds[i] - allThresholds[i - 1]) < closeToZeroIntervalLength;
+            }
+            intervalsToRemove[numIntervals - 1] = (maxThreshold - allThresholds[allThresholds.length - 1]) < closeToZeroIntervalLength;
         }
-        return thresholdsToRemove;
+        return intervalsToRemove;
     }
 
     /** Given a set of contiguous partitions, calculates the number of intervals.
