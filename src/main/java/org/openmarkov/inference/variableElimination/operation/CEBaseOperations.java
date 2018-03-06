@@ -239,11 +239,11 @@ public class CEBaseOperations {
 			double[] allThresholds) throws CostEffectivenessException {
 		int numIntervals = getNumIntervals(partitions, allThresholds);
 		// Get intervals whose length is 0 or close to 0
-        double closeToZeroIntervalLength = getCloseToZeroIntervalLength(allThresholds);
-        boolean[] thresholdToRemove = getThresholdsToRemove(allThresholds, closeToZeroIntervalLength);
-        int numThresholdsToRemove = countThresholdsToRemove(thresholdToRemove);
+//        double closeToZeroIntervalLength = getCloseToZeroIntervalLength(allThresholds);
+//        boolean[] thresholdToRemove = getThresholdsToRemove(allThresholds, closeToZeroIntervalLength);
+//        int numThresholdsToRemove = countThresholdsToRemove(thresholdToRemove);
 		// Create CEP
-        numIntervals -= numThresholdsToRemove;
+//        numIntervals -= numThresholdsToRemove;
 		double[] costs = new double[numIntervals];
 		double[] effectivities = new double[numIntervals];
 		StrategyTree[] strategyTrees = new StrategyTree[numIntervals];
@@ -256,7 +256,7 @@ public class CEBaseOperations {
 			CEP subPartition = partitions[partitionIndex];
 			int numIntervalsSubPartition = subPartition.getNumIntervals();
 			for (int subIntervalIndex = 0; subIntervalIndex < numIntervalsSubPartition; subIntervalIndex++) {
-			    if (allPartitionsIndex == 0 || !thresholdToRemove[allPartitionsIndex-1]) {
+//			    if (allPartitionsIndex == 0 || !thresholdToRemove[allPartitionsIndex-1]) {
                     costs[partitionInterval] = subPartition.getCost(subIntervalIndex);
                     effectivities[partitionInterval] = subPartition.getEffectiveness(subIntervalIndex);
                     strategyTrees[partitionInterval] = subPartition.getIntervention(subIntervalIndex);
@@ -265,8 +265,8 @@ public class CEBaseOperations {
                     }
                     partitionInterval++;
                 }
-                allPartitionsIndex++;
-			}
+//                allPartitionsIndex++;
+//			}
 			if (partitionIndex < partitions.length - 1) {
 				thresholds[partitionInterval - 1] = allThresholds[partitionIndex];
 			}
@@ -293,8 +293,11 @@ public class CEBaseOperations {
 	        max = allThresholds[i] > max && allThresholds[i] < Double.POSITIVE_INFINITY ? allThresholds[i] : max;
             min = allThresholds[i] < min && allThresholds[i] > Double.NEGATIVE_INFINITY ? allThresholds[i] : min;
         }
-        double length = max - min;
-	    return length / SMALLEST_INTERVAL_FRACTION;
+        double length = 1.0 / SMALLEST_INTERVAL_FRACTION;
+        if (max != Double.NEGATIVE_INFINITY && min != Double.POSITIVE_INFINITY && max != Double.POSITIVE_INFINITY && min != Double.NEGATIVE_INFINITY) {
+        	length = (max - min) / SMALLEST_INTERVAL_FRACTION;
+		}
+	    return length;
     }
 
     private static boolean[] getThresholdsToRemove(double[] allThresholds, double closeToZeroIntervalLength) {
