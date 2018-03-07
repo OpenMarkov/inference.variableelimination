@@ -120,6 +120,9 @@ public class CEBaseOperations {
 	    CEP newResult = result;
         // Get intervals whose length is 0 or close to 0
         double[] thresholds = result.getThresholds();
+        if (thresholds == null) {
+            return result;
+        }
         double closeToZeroIntervalLength = getCloseToZeroIntervalLength(thresholds, result.getMinThreshold(), result.getMaxThreshold());
         boolean[] intervalsToRemove = getIntervalsToRemove(thresholds, result.getMinThreshold(), result.getMaxThreshold(), closeToZeroIntervalLength);
         int numIntervalsToRemove = countIntervalsToRemove(intervalsToRemove);
