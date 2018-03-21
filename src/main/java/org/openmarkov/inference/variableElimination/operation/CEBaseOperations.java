@@ -119,6 +119,7 @@ public class CEBaseOperations {
             throws CostEffectivenessException {
 	    CEP newResult = result;
         // Get intervals whose length is 0 or close to 0
+
         double[] thresholds = result.getThresholds();
         if (thresholds == null) {
             return result;
