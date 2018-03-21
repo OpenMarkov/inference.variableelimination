@@ -44,94 +44,89 @@ import java.util.List;
 
 public class VEEvaluation extends VariableElimination implements Evaluation, OptimalPolicies {
 
-    private VariableEliminationCore variableEliminationCore = null;
-    private Variable decisionVariable;
+	private VariableEliminationCore variableEliminationCore = null;
+	private Variable decisionVariable;
 
-    public VEEvaluation(ProbNet network) throws NotEvaluableNetworkException {
-        super(network);
-    }
+	public VEEvaluation(ProbNet network) throws NotEvaluableNetworkException {
+		super(network);
+	}
 
-    /**
-     * Preprocess the network and run the algorithm
-     *
-     * @throws IncompatibleEvidenceException Incompatible evidence exception
-     * @throws UnexpectedInferenceException  Unexpected inference execption
-     * @throws NotEvaluableNetworkException  Not evaluable network exception
-     */
-    private void resolve()
-            throws IncompatibleEvidenceException, UnexpectedInferenceException, NotEvaluableNetworkException {
+	/**
+	 * Preprocess the network and run the algorithm
+	 *
+	 * @throws IncompatibleEvidenceException Incompatible evidence exception
+	 * @throws UnexpectedInferenceException  Unexpected inference execption
+	 * @throws NotEvaluableNetworkException  Not evaluable network exception
+	 */
+	private void resolve()
+			throws IncompatibleEvidenceException, UnexpectedInferenceException, NotEvaluableNetworkException {
 
-        generalPreprocessing();
-        unicriterionPreprocess();
-        exactAlgorithmsPreprocessing();
+		generalPreprocessing();
+		unicriterionPreprocess();
+		exactAlgorithmsPreprocessing();
 
-        ProbNet markovNetworkInference = TaskUtilities.projectTablesAndBuildMarkovDecisionNetwork(probNet, getPreResolutionEvidence());
+		ProbNet markovNetworkInference = TaskUtilities
+				.projectTablesAndBuildMarkovDecisionNetwork(probNet, getPreResolutionEvidence());
 
-        // Build list of variables to eliminate
-        List<Variable> variablesToEliminate = markovNetworkInference.getChanceAndDecisionVariables();
+		// Build list of variables to eliminate
+		List<Variable> variablesToEliminate = markovNetworkInference.getChanceAndDecisionVariables();
 
-        // If the user sets a decision variable, remove from variables to eliminate
-        if (decisionVariable != null) {
-            variablesToEliminate.remove(decisionVariable);
-        }
+		// If the user sets a decision variable, remove from variables to eliminate
+		if (decisionVariable != null) {
+			variablesToEliminate.remove(decisionVariable);
+		}
 
-        // Create heuristic instance
-        EliminationHeuristic heuristic = heuristicFactory(probNet, new ArrayList<Variable>(),
-                getPreResolutionEvidence().getVariables(), getConditioningVariables(), variablesToEliminate);
+		// Create heuristic instance
+		EliminationHeuristic heuristic = heuristicFactory(probNet, new ArrayList<Variable>(),
+				getPreResolutionEvidence().getVariables(), getConditioningVariables(), variablesToEliminate);
 
-        variableEliminationCore = new VariableEliminationCore(markovNetworkInference, heuristic, true);
-    }
+		variableEliminationCore = new VariableEliminationCore(markovNetworkInference, heuristic, true);
+	}
 
-    @Override
-    public TablePotential getProbability()
-            throws IncompatibleEvidenceException, UnexpectedInferenceException, NotEvaluableNetworkException {
-        if (variableEliminationCore == null) {
-            resolve();
-        }
-        return variableEliminationCore.getProbability();
-    }
+	@Override public TablePotential getProbability()
+			throws IncompatibleEvidenceException, UnexpectedInferenceException, NotEvaluableNetworkException {
+		if (variableEliminationCore == null) {
+			resolve();
+		}
+		return variableEliminationCore.getProbability();
+	}
 
-    @Override
-    public TablePotential getUtility()
-            throws UnexpectedInferenceException, IncompatibleEvidenceException, NotEvaluableNetworkException {
-        if (variableEliminationCore == null) {
-            resolve();
-        }
-        return variableEliminationCore.getUtility();
-    }
+	@Override public TablePotential getUtility()
+			throws UnexpectedInferenceException, IncompatibleEvidenceException, NotEvaluableNetworkException {
+		if (variableEliminationCore == null) {
+			resolve();
+		}
+		return variableEliminationCore.getUtility();
+	}
 
-    @Override
-    public StrategyTree getOptimalStrategyTree()
-            throws UnexpectedInferenceException, IncompatibleEvidenceException, NotEvaluableNetworkException {
-        if (variableEliminationCore == null) {
-            resolve();
-        }
-        return variableEliminationCore.getUtility().strategyTrees[0];
-    }
+	@Override public StrategyTree getOptimalStrategyTree()
+			throws UnexpectedInferenceException, IncompatibleEvidenceException, NotEvaluableNetworkException {
+		if (variableEliminationCore == null) {
+			resolve();
+		}
+		return variableEliminationCore.getUtility().strategyTrees[0];
+	}
 
-    @Override
-    public HashMap<Variable, Potential> getOptimalPolicies()
-            throws UnexpectedInferenceException, NotEvaluableNetworkException, IncompatibleEvidenceException {
-        if (variableEliminationCore == null) {
-            resolve();
-        }
+	@Override public HashMap<Variable, Potential> getOptimalPolicies()
+			throws UnexpectedInferenceException, NotEvaluableNetworkException, IncompatibleEvidenceException {
+		if (variableEliminationCore == null) {
+			resolve();
+		}
 
-        //noinspection unchecked
-        return (HashMap<Variable, Potential>) variableEliminationCore.getOptimalPolicies();
-    }
+		//noinspection unchecked
+		return (HashMap<Variable, Potential>) variableEliminationCore.getOptimalPolicies();
+	}
 
-    @Override
-    public Potential getOptimalPolicy(Variable decision)
-            throws UnexpectedInferenceException, NotEvaluableNetworkException, IncompatibleEvidenceException {
-        if (variableEliminationCore == null) {
-            resolve();
-        }
-        return variableEliminationCore.getOptimalPolicy(decision);
-    }
+	@Override public Potential getOptimalPolicy(Variable decision)
+			throws UnexpectedInferenceException, NotEvaluableNetworkException, IncompatibleEvidenceException {
+		if (variableEliminationCore == null) {
+			resolve();
+		}
+		return variableEliminationCore.getOptimalPolicy(decision);
+	}
 
-    public void setDecisionVariable(Variable decisionVariable) {
-        this.decisionVariable = decisionVariable;
-    }
-
+	public void setDecisionVariable(Variable decisionVariable) {
+		this.decisionVariable = decisionVariable;
+	}
 
 }

@@ -11,18 +11,15 @@ import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.NodeNotFoundException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
-import org.openmarkov.core.inference.heuristic.HeuristicFactory;
 import org.openmarkov.core.inference.tasks.SensAnTornadoSpider;
 import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;
-import org.openmarkov.core.model.network.constraint.PNConstraint;
 import org.openmarkov.core.model.network.modelUncertainty.AxisVariation;
 import org.openmarkov.core.model.network.modelUncertainty.SystematicSampling;
 import org.openmarkov.core.model.network.modelUncertainty.UncertainParameter;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
-import org.openmarkov.core.model.network.type.NetworkType;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -99,7 +96,6 @@ public class VESensAnTornadoSpider implements SensAnTornadoSpider {
 	public HashMap<UncertainParameter, TablePotential> getUncertainParametersPotentials() {
 		return uncertainParametersPotentials;
 	}
-
 
 	@Override public void setPreResolutionEvidence(EvidenceCase preresolutionEvidence) {
 

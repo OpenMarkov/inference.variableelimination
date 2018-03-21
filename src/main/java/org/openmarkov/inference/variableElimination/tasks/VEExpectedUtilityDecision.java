@@ -22,56 +22,55 @@ import java.util.List;
 
 /**
  * Task: resolution
- *
+ * <p>
  * Input: a symmetric network (usually containing decisions and utility nodes)
  * Optional input: pre-resolution evidence (E), imposed policies,
  * and observable variables (O) [for the evaluation of DANs]
- *
+ * <p>
  * Output: the global expected utility U(E,O), the probability P(E,O),
  * and the optimal policies (a table for each decision)
  *
  * @author mluque
  * @author fjdiez
  * @author marias
- *
  * @author jperez-martin
  * @author artasom
  */
 
 public class VEExpectedUtilityDecision extends VariableElimination implements ExpectedUtilityDecision {
 
-    private Variable decision;
+	private Variable decision;
 
-    private TablePotential result;
-    /**
-     * @param network Probabilistic network to be resolved
-     * @param decision The variable for which the expected utility is required
-     *
-     */
-    public VEExpectedUtilityDecision(ProbNet network, Variable decision)
-    		throws NotEvaluableNetworkException {
-        super(network);
-        this.decision = decision;
-    }
+	private TablePotential result;
 
-    private void resolve() throws NotEvaluableNetworkException, UnexpectedInferenceException, IncompatibleEvidenceException {
-        List<Variable> informationalPredecesors = ProbNetOperations.getInformationalPredecessors(probNet, decision);
-        List<Variable> orderedVariables = new ArrayList<>(informationalPredecesors);
-        orderedVariables.remove(decision);
-        orderedVariables.add(0, decision);
+	/**
+	 * @param network  Probabilistic network to be resolved
+	 * @param decision The variable for which the expected utility is required
+	 */
+	public VEExpectedUtilityDecision(ProbNet network, Variable decision) throws NotEvaluableNetworkException {
+		super(network);
+		this.decision = decision;
+	}
 
-        VEEvaluation veEvaluation = new VEEvaluation(probNet);
-        veEvaluation.setConditioningVariables(informationalPredecesors);
+	private void resolve()
+			throws NotEvaluableNetworkException, UnexpectedInferenceException, IncompatibleEvidenceException {
+		List<Variable> informationalPredecesors = ProbNetOperations.getInformationalPredecessors(probNet, decision);
+		List<Variable> orderedVariables = new ArrayList<>(informationalPredecesors);
+		orderedVariables.remove(decision);
+		orderedVariables.add(0, decision);
 
-        result = DiscretePotentialOperations.reorder(veEvaluation.getUtility(), orderedVariables);
-    }
+		VEEvaluation veEvaluation = new VEEvaluation(probNet);
+		veEvaluation.setConditioningVariables(informationalPredecesors);
 
-    @Override
-    public TablePotential getExpectedUtility() throws UnexpectedInferenceException, NotEvaluableNetworkException, IncompatibleEvidenceException {
-        if (result == null) {
-            resolve();
-        }
+		result = DiscretePotentialOperations.reorder(veEvaluation.getUtility(), orderedVariables);
+	}
 
-        return result;
-    }
+	@Override public TablePotential getExpectedUtility()
+			throws UnexpectedInferenceException, NotEvaluableNetworkException, IncompatibleEvidenceException {
+		if (result == null) {
+			resolve();
+		}
+
+		return result;
+	}
 }

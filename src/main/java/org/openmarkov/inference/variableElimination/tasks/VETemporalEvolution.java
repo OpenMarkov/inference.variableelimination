@@ -26,67 +26,65 @@ import java.util.List;
  */
 public class VETemporalEvolution extends VariableElimination implements TemporalEvolution {
 
-    private HashMap<Variable, TablePotential> temporalEvolution;
+	private HashMap<Variable, TablePotential> temporalEvolution;
 
-    private Variable temporalVariable;
+	private Variable temporalVariable;
 
-    private Variable decisionVariable;
+	private Variable decisionVariable;
 
+	/**
+	 * @param network The network used in the inference
+	 */
+	public VETemporalEvolution(ProbNet network, Variable temporalVariable) throws NotEvaluableNetworkException {
+		super(network);
+		this.temporalVariable = temporalVariable;
+	}
 
-    /**
-     * @param network The network used in the inference
-     */
-    public VETemporalEvolution(ProbNet network, Variable temporalVariable) throws NotEvaluableNetworkException {
-        super(network);
-        this.temporalVariable = temporalVariable;
-    }
+	private void resolve() throws NotEvaluableNetworkException, IncompatibleEvidenceException {
 
-    private void resolve() throws NotEvaluableNetworkException, IncompatibleEvidenceException {
+		this.probNet = TaskUtilities.expandNetwork(this.probNet, true);
 
-        this.probNet = TaskUtilities.expandNetwork(this.probNet, true);
+		List<Variable> variablesOfInterest = new ArrayList<>();
+		for (int i = 0; i <= probNet.getInferenceOptions().getTemporalOptions().getNumberOfSlices(); i++) {
+			Variable variableInSlice;
+			try {
+				// if the variable exists in this slice add to variables of intereset
+				variableInSlice = this.probNet.getVariable(temporalVariable.getBaseName(), i);
+				if (variableInSlice != null) {
+					variablesOfInterest.add(variableInSlice);
+				}
+			} catch (NodeNotFoundException e) {
+				//                e.printStackTrace();
+			}
+		}
 
-        List<Variable> variablesOfInterest = new ArrayList<>();
-        for (int i = 0; i <= probNet.getInferenceOptions().getTemporalOptions().getNumberOfSlices(); i++) {
-            Variable variableInSlice;
-            try {
-                // if the variable exists in this slice add to variables of intereset
-                variableInSlice = this.probNet.getVariable(temporalVariable.getBaseName(), i);
-                if (variableInSlice != null) {
-                    variablesOfInterest.add(variableInSlice);
-                }
-            } catch (NodeNotFoundException e) {
-                //                e.printStackTrace();
-            }
-        }
+		VEPropagation vePosteriorValues;
+		if (decisionVariable != null) {
+			vePosteriorValues = new VEPropagation(this.probNet);
+			vePosteriorValues.setVariablesOfInterest(variablesOfInterest);
+			vePosteriorValues.setPreResolutionEvidence(getPreResolutionEvidence());
+			vePosteriorValues.setConditioningVariables(Collections.singletonList(decisionVariable));
+		} else {
+			vePosteriorValues = new VEPropagation(this.probNet);
+			vePosteriorValues.setVariablesOfInterest(variablesOfInterest);
+			vePosteriorValues.setPreResolutionEvidence(getPreResolutionEvidence());
+		}
+		temporalEvolution = vePosteriorValues.getPosteriorValues();
+	}
 
-        VEPropagation vePosteriorValues;
-        if (decisionVariable != null) {
-            vePosteriorValues = new VEPropagation(this.probNet);
-            vePosteriorValues.setVariablesOfInterest(variablesOfInterest);
-            vePosteriorValues.setPreResolutionEvidence(getPreResolutionEvidence());
-            vePosteriorValues.setConditioningVariables(Collections.singletonList(decisionVariable));
-        } else {
-            vePosteriorValues = new VEPropagation(this.probNet);
-            vePosteriorValues.setVariablesOfInterest(variablesOfInterest);
-            vePosteriorValues.setPreResolutionEvidence(getPreResolutionEvidence());
-        }
-        temporalEvolution = vePosteriorValues.getPosteriorValues();
-    }
+	@Override public HashMap<Variable, TablePotential> getTemporalEvolution()
+			throws IncompatibleEvidenceException, NotEvaluableNetworkException {
+		if (temporalEvolution == null) {
+			resolve();
+		}
+		return temporalEvolution;
+	}
 
-    @Override
-    public HashMap<Variable, TablePotential> getTemporalEvolution() throws IncompatibleEvidenceException, NotEvaluableNetworkException {
-        if (temporalEvolution == null) {
-            resolve();
-        }
-        return temporalEvolution;
-    }
+	public void setDecisionVariable(Variable decisionVariable) {
+		this.decisionVariable = decisionVariable;
+	}
 
-    public void setDecisionVariable(Variable decisionVariable) {
-        this.decisionVariable = decisionVariable;
-    }
-
-    @Override
-    public ProbNet getExpandedNetwork() {
-        return probNet;
-    }
+	@Override public ProbNet getExpandedNetwork() {
+		return probNet;
+	}
 }
