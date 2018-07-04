@@ -7,6 +7,7 @@
 
 package org.openmarkov.inference.variableElimination.tasks;
 
+import org.apache.logging.log4j.LogManager;
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.InvalidStateException;
 import org.openmarkov.core.exception.NodeNotFoundException;
@@ -85,6 +86,7 @@ public class VEPropagation extends VariableElimination implements Propagation {
 	}
 
 	private void resolve() throws IncompatibleEvidenceException, NotEvaluableNetworkException {
+		LogManager.getLogger(getClass()).trace("Resolving VEPropagation");
 		posteriorValues = new HashMap<>();
 		boolean isTemporal = !probNet.hasConstraint(OnlyAtemporalVariables.class);
 		List<Node> decisionNodes = probNet.getNodes(NodeType.DECISION);

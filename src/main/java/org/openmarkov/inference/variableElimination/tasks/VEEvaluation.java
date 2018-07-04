@@ -7,6 +7,7 @@
 
 package org.openmarkov.inference.variableElimination.tasks;
 
+import org.apache.logging.log4j.LogManager;
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
@@ -60,6 +61,7 @@ public class VEEvaluation extends VariableElimination implements Evaluation, Opt
 	 */
 	private void resolve()
 			throws IncompatibleEvidenceException, UnexpectedInferenceException, NotEvaluableNetworkException {
+		LogManager.getLogger(getClass()).trace("Resolving VEEvaluation");
 
 		generalPreprocessing();
 		unicriterionPreprocess();
