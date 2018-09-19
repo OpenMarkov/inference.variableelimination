@@ -45,7 +45,7 @@ public class VETemporalEvolution extends VariableElimination implements Temporal
 		this.probNet = TaskUtilities.expandNetwork(this.probNet, true);
 
 		List<Variable> variablesOfInterest = new ArrayList<>();
-		for (int i = 0; i <= probNet.getInferenceOptions().getTemporalOptions().getNumberOfSlices(); i++) {
+		for (int i = 0; i <= probNet.getInferenceOptions().getTemporalOptions().getHorizon(); i++) {
 			Variable variableInSlice;
 			try {
 				// if the variable exists in this slice add to variables of intereset
