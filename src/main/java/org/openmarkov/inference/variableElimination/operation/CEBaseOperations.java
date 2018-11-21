@@ -643,7 +643,6 @@ public class CEBaseOperations {
 		while ((threshold = getMinThreshold(thresholds, indexes, probabilities)) != maxThreshold) {
 			listUnionThresholds.add(threshold);
 		}
-		;
 		double[] unionThresholds = new double[listUnionThresholds.size()];
 		for (int i = 0; i < unionThresholds.length; i++)
 			unionThresholds[i] = listUnionThresholds.get(i);
