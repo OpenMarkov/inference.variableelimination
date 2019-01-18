@@ -241,11 +241,49 @@ public class VariableEliminationCore {
 		return optimalPolicies.get(decisionVariable);
 	}
 
+	
 	/**
 	 * @throws UnexpectedInferenceException
 	 * @return. <code>TablePotential</code>
 	 */
 	public TablePotential getUtility() throws UnexpectedInferenceException {
+		List<Potential> utilityPotentials = markovDecisionNetwork.getAdditivePotentials();
+		TablePotential utility;
+		if (isUnicriterion) {
+			if (utilityPotentials.isEmpty()) {
+				utility = new TablePotential(null, PotentialRole.UNSPECIFIED);
+				utility.setCriterion(new Criterion()); // Set this potential as additive with the "Default" criterion type.
+			}
+			else if (utilityPotentials.size() == 1) {
+				utility = (TablePotential) utilityPotentials.get(0);
+			}
+			else {
+				// sum the utility potentials
+				List<TablePotential> utilityTablePotentials = new ArrayList<>();
+				for (Potential potential : utilityPotentials) {
+					utilityTablePotentials.add((TablePotential) potential);
+				}
+				utility = DiscretePotentialOperations.sum(utilityTablePotentials);
+			}			
+		}
+		else {
+			if (utilityPotentials.isEmpty()) {
+				utility = createCEPPotential();
+				utility.setCriterion(new Criterion()); // Set this potential as additive with the "Default" criterion type.	
+			}
+			else {
+				utility = thereIsCEPPotential ? (TablePotential) utilityPotentials.get(0): createCEPPotential();
+			}			
+		}
+		return utility;
+	}
+	
+	
+	/**
+	 * @throws UnexpectedInferenceException
+	 * @return. <code>TablePotential</code>
+	 */
+	public TablePotential getUtilityOld() throws UnexpectedInferenceException {
 		List<Potential> utilityPotentials = markovDecisionNetwork.getAdditivePotentials();
 
 		TablePotential utility;
