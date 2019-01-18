@@ -267,12 +267,11 @@ public class VariableEliminationCore {
 			}			
 		}
 		else {
-			if (utilityPotentials.isEmpty()) {
-				utility = createCEPPotential();
-				utility.setCriterion(new Criterion()); // Set this potential as additive with the "Default" criterion type.	
+			if (utilityPotentials.isEmpty() || !thereIsCEPPotential) {
+				utility = createCEPPotential();	
 			}
 			else {
-				utility = thereIsCEPPotential ? (TablePotential) utilityPotentials.get(0): createCEPPotential();
+				utility = (TablePotential) utilityPotentials.get(0);
 			}			
 		}
 		return utility;
