@@ -250,10 +250,8 @@ public class VariableEliminationCore {
 
 		TablePotential utility;
 		if (utilityPotentials.isEmpty()) {
-			utility = new TablePotential(null, PotentialRole.UNSPECIFIED); // Utility = 0.0, without variables.
-			utility.setCriterion(new Criterion()); // Set this potential as additive with the "Default" criterion type.
-		} else if (utilityPotentials.size() == 1) {
-			utility = (TablePotential) utilityPotentials.get(0);
+			utility = isUnicriterion ? new TablePotential(null, PotentialRole.UNSPECIFIED): createCEPPotential();
+			utility.setCriterion(new Criterion()); // Set this potential as additive with the "Default" criterion type.			
 		} else {
 			if (isUnicriterion) {
 				// sum the utility potentials
@@ -263,11 +261,7 @@ public class VariableEliminationCore {
 				}
 				utility = DiscretePotentialOperations.sum(utilityTablePotentials);
 			} else {
-				if (!thereIsCEPPotential) {
-					utility = createCEPPotential();
-				} else {
-					utility = (TablePotential) utilityPotentials.get(0);
-				}
+				utility = thereIsCEPPotential ? (TablePotential) utilityPotentials.get(0): createCEPPotential();
 			}
 		}
 		return utility;
