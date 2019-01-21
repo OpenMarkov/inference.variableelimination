@@ -78,7 +78,7 @@ public class VariableEliminationCore {
 	 */
 	private boolean thereIsCEPPotential;
 
-	private PNESupport pneSupport;
+    private PNESupport pneSupport;
 
 	// Constructors
 
@@ -213,17 +213,17 @@ public class VariableEliminationCore {
 		TablePotential costPotential = DiscretePotentialOperations.sum(costPotentials);
 		TablePotential effectivenessPotential = DiscretePotentialOperations.sum(effectivenessPotentials);
 
-		GTablePotential utilityPotential = null;
+		GTablePotential cepUtilityPotential;
 		try {
-			utilityPotential = CreatePotentialUtility
+			cepUtilityPotential = CreatePotentialUtility
 					.createCEPotential(costPotential, effectivenessPotential, lambdaMin, lambdaMax);
-			utilityPotential.setCriterion(new Criterion("#{COST-EFFECTIVENESS}#")); // Set as utility potential
-			markovDecisionNetwork.addPotential(utilityPotential);
+			cepUtilityPotential.setCriterion(new Criterion("#{COST-EFFECTIVENESS}#")); // Set as utility potential
+			markovDecisionNetwork.addPotential(cepUtilityPotential);
 		} catch (CostEffectivenessException e) {
 			throw new UnexpectedInferenceException(e.getMessage());
 		}
 		thereIsCEPPotential = true;
-		return utilityPotential;
+		return cepUtilityPotential;
 	}
 
 	/**
@@ -244,38 +244,35 @@ public class VariableEliminationCore {
 	
 	/**
 	 * @throws UnexpectedInferenceException
-	 * @return. <code>TablePotential</code>
+	 * @return. TablePotential
 	 */
 	public TablePotential getUtility() throws UnexpectedInferenceException {
-		List<Potential> utilityPotentials = markovDecisionNetwork.getAdditivePotentials();
 
-		TablePotential utility;
+ 		List<Potential> utilityPotentials = markovDecisionNetwork.getAdditivePotentials();
+		TablePotential utility = null;
+		int numUtilityPotentials = utilityPotentials.size();
 
-		if (utilityPotentials.size() == 1) {
-			utility = (TablePotential) utilityPotentials.get(0);
-		} else if (utilityPotentials.isEmpty()) {
-			if (isUnicriterion) {
-				utility = new TablePotential(null, PotentialRole.UNSPECIFIED);
-				utility.setCriterion(new Criterion()); // Set this potential as additive with the "Default" criterion type.
-			} else {
-				utility = createCEPPotential();
-			}
-		} else {
-			// sum the utility potentials
-			if (isUnicriterion) {
-				List<TablePotential> utilityTablePotentials = new ArrayList<>();
-				for (Potential potential : utilityPotentials) {
-					utilityTablePotentials.add((TablePotential) potential);
-				}
-				utility = DiscretePotentialOperations.sum(utilityTablePotentials);
-			} else {
-				if (!thereIsCEPPotential) {
-					utility = createCEPPotential();
-				} else {
-					utility = (TablePotential) utilityPotentials.get(0);
-				}
-			}
-		}
+		if (isUnicriterion) {
+		    if (numUtilityPotentials == 0) {
+                utility = new TablePotential(null, PotentialRole.UNSPECIFIED);
+                utility.setCriterion(new Criterion()); // Set this potential as additive with the "Default" criterion type.
+            } else if (numUtilityPotentials == 1) {
+                utility = (TablePotential) utilityPotentials.get(0);
+            } else {
+                List<TablePotential> utilityTablePotentials = new ArrayList<>();
+                for (Potential potential : utilityPotentials) {
+                    utilityTablePotentials.add((TablePotential) potential);
+                }
+                utility = DiscretePotentialOperations.sum(utilityTablePotentials);
+            }
+        } else {
+		    if (numUtilityPotentials == 1) {
+                TablePotential firstPotential = (TablePotential) utilityPotentials.get(0);
+                utility = firstPotential instanceof GTablePotential ? firstPotential : createCEPPotential();
+            } else { // No potentials or several
+		        utility = createCEPPotential();
+            }
+        }
 
 		return utility;
 	}
