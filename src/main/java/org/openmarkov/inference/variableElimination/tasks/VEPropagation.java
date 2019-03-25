@@ -94,12 +94,12 @@ public class VEPropagation extends VariableElimination implements Propagation {
 		this.optimalPolicies = optimalPolicies;
 	}
 
-	private void evaluateOptimalPolicies() throws NotEvaluableNetworkException, IncompatibleEvidenceException {
-		List<Node> decisionNodes = probNet.getNodes(NodeType.DECISION);
+	private void evaluateOptimalPolicies(ProbNet probNet, EvidenceCase preResolutionEvidence, List<Node> decisionNodes)
+			throws NotEvaluableNetworkException, IncompatibleEvidenceException, UnexpectedInferenceException {
 		// If there are any remaining decision nodes in the network, they do not have imposed policies
 		if (!TaskUtilities.hasOnlyChanceNodes(probNet) && TaskUtilities.hasDecisions(probNet)) {
 			VEEvaluation veEvaluation = new VEEvaluation(probNet);
-			veEvaluation.setPreResolutionEvidence(getPreResolutionEvidence());
+			veEvaluation.setPreResolutionEvidence(preResolutionEvidence);
 
 			// TODO - Remove
 			for (Variable conditioningVariable : conditioningVariables) {
@@ -108,6 +108,8 @@ public class VEPropagation extends VariableElimination implements Propagation {
 				}
 			}
 			veEvaluation.setConditioningVariables(getConditioningVariables());
+
+			optimalPolicies = veEvaluation.getOptimalPolicies();
 
 		} else {
 			optimalPolicies = new HashMap<>();
@@ -120,8 +122,10 @@ public class VEPropagation extends VariableElimination implements Propagation {
 		boolean isTemporal = !probNet.hasConstraint(OnlyAtemporalVariables.class);
 		List<Node> decisionNodes = probNet.getNodes(NodeType.DECISION);
 
-		if(optimalPolicies == null) {
-			evaluateOptimalPolicies();
+		try {
+			evaluateOptimalPolicies(probNet, getPreResolutionEvidence(), decisionNodes);
+		} catch (UnexpectedInferenceException e) {
+			e.printStackTrace();
 		}
 
 		for (Node decisionNode : decisionNodes) {
