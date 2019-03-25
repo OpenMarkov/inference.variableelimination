@@ -73,6 +73,8 @@ public class VEPropagation extends VariableElimination implements Propagation {
 
 	private List<Variable> variablesOfInterest;
 
+	private HashMap<Variable,Potential> optimalPolicies;
+
 	/**
 	 * @param network Probabilistic network to be resolved
 	 * @throws NotEvaluableNetworkException  Constructor
@@ -85,32 +87,46 @@ public class VEPropagation extends VariableElimination implements Propagation {
 				.setMulticriteriaType(MulticriteriaOptions.Type.UNICRITERION);
 	}
 
+	public VEPropagation(ProbNet network, HashMap<Variable, Potential> optimalPolicies) throws NotEvaluableNetworkException {
+		super(network);
+		probNet.getInferenceOptions().getMultiCriteriaOptions()
+				.setMulticriteriaType(MulticriteriaOptions.Type.UNICRITERION);
+		this.optimalPolicies = optimalPolicies;
+	}
+
+	private void evaluateOptimalPolicies() throws NotEvaluableNetworkException, IncompatibleEvidenceException {
+		List<Node> decisionNodes = probNet.getNodes(NodeType.DECISION);
+		// If there are any remaining decision nodes in the network, they do not have imposed policies
+		if (!TaskUtilities.hasOnlyChanceNodes(probNet) && TaskUtilities.hasDecisions(probNet)) {
+			VEEvaluation veEvaluation = new VEEvaluation(probNet);
+			veEvaluation.setPreResolutionEvidence(getPreResolutionEvidence());
+
+			// TODO - Remove
+			for (Variable conditioningVariable : conditioningVariables) {
+				if (probNet.getNode(conditioningVariable).getNodeType() == NodeType.DECISION) {
+					decisionNodes.remove(probNet.getNode(conditioningVariable));
+				}
+			}
+			veEvaluation.setConditioningVariables(getConditioningVariables());
+
+		} else {
+			optimalPolicies = new HashMap<>();
+		}
+	}
+
 	private void resolve() throws IncompatibleEvidenceException, NotEvaluableNetworkException {
 		LogManager.getLogger(getClass()).trace("Resolving VEPropagation");
 		posteriorValues = new HashMap<>();
 		boolean isTemporal = !probNet.hasConstraint(OnlyAtemporalVariables.class);
 		List<Node> decisionNodes = probNet.getNodes(NodeType.DECISION);
-		// If there are any remaining decision nodes in the network, they do not have imposed policies
-		try {
-			if (!TaskUtilities.hasOnlyChanceNodes(probNet) && TaskUtilities.hasDecisions(probNet)) {
-				VEEvaluation veEvaluation = new VEEvaluation(probNet);
-				veEvaluation.setPreResolutionEvidence(getPreResolutionEvidence());
 
-				// TODO - Remove
-				for (Variable conditioningVariable : conditioningVariables) {
-					if (probNet.getNode(conditioningVariable).getNodeType() == NodeType.DECISION) {
-						decisionNodes.remove(probNet.getNode(conditioningVariable));
-					}
-				}
-				veEvaluation.setConditioningVariables(getConditioningVariables());
+		if(optimalPolicies == null) {
+			evaluateOptimalPolicies();
+		}
 
-				for (Node decisionNode : decisionNodes) {
-					Potential policy = veEvaluation.getOptimalPolicy(decisionNode.getVariable());
-					decisionNode.setPotential(policy);
-				}
-			}
-		} catch (IncompatibleEvidenceException | UnexpectedInferenceException | NotEvaluableNetworkException e) {
-			e.printStackTrace();
+		for (Node decisionNode : decisionNodes) {
+			Potential policy = optimalPolicies.get(decisionNode.getVariable());
+			decisionNode.setPotential(policy);
 		}
 
 		generalPreprocessing();
