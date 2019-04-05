@@ -16,7 +16,6 @@ import org.openmarkov.core.inference.tasks.TaskUtilities;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.constraint.NoMixedParents;
-import org.openmarkov.core.model.network.constraint.NoSuperValueNode;
 import org.openmarkov.core.model.network.constraint.OnlyAtemporalVariables;
 import org.openmarkov.core.model.network.constraint.PNConstraint;
 import org.openmarkov.core.model.network.type.BayesianNetworkType;
@@ -126,7 +125,7 @@ public abstract class VariableElimination extends InferenceAlgorithm {
 	@Override protected List<PNConstraint> getAdditionalConstraints() {
 		List<PNConstraint> constraints = new ArrayList<>();
 		constraints.add(new NoMixedParents());
-		constraints.add(new NoSuperValueNode());
+		//constraints.add(new NoSuperValueNode());
 		return constraints;
 	}
 
