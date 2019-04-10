@@ -134,7 +134,7 @@ public class VEPropagation extends VariableElimination implements Propagation {
 		}
 
 		generalPreprocessing();
-		unicriterionPreprocess();
+//		unicriterionPreprocess();
 		// TODO - Implement: For each super-value node, create a new node whose parents are all chance or decision nodes
 		exactAlgorithmsPreprocessing();
 		probNet = TaskUtilities.extendPostResolutionEvidence(probNet, getPostResolutionEvidence());
