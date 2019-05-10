@@ -92,7 +92,7 @@ public abstract class VariableElimination extends InferenceAlgorithm {
 	 */
 	void exactAlgorithmsPreprocessing() {
 		probNet = TaskUtilities.discretizeNonObservedNumericVariables(probNet, getPreResolutionEvidence());
-		probNet = TaskUtilities.removeSuperValueNodes(probNet, getPreResolutionEvidence());
+		probNet = TaskUtilities.absorbAllIntermediateNumericNodes(probNet, getPreResolutionEvidence());
 		// TODO - Implement: Extend ALL the evidence for the new potentials.
 
 	}
