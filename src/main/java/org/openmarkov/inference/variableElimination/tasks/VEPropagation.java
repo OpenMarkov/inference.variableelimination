@@ -145,10 +145,10 @@ public class VEPropagation extends VariableElimination implements Propagation {
 
 		if (variablesOfInterest != null) {
 			for (Variable variableOfInterest : variablesOfInterest) {
-
 				try {
-					if (evidenceVariables.contains(probNet.getVariable(variableOfInterest.getName()))) {
-						variablesOfInterestBelongingToEvidence.add(probNet.getVariable(variableOfInterest.getName()));
+					Variable variableOfInterestInProbnet = probNet.getVariable(variableOfInterest.getName());
+					if (evidenceVariables.contains(variableOfInterestInProbnet)) {
+						variablesOfInterestBelongingToEvidence.add(variableOfInterestInProbnet);
 					} else {
 						ProbNet preprocessedNetwork = pruneNetwork(probNet.copy(), variableOfInterest);
 						ProbNet markovNetwork = TaskUtilities

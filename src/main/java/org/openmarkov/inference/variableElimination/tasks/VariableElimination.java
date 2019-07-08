@@ -76,9 +76,6 @@ public abstract class VariableElimination extends InferenceAlgorithm {
 		// 5. If the network has temporal nodes, apply discounts.
 		if (isTemporal) {
 			probNet = TaskUtilities.applyDiscounts(probNet, true);
-		}
-
-		if (isTemporal) {
 			probNet = TaskUtilities.applyTransitionTime(probNet, true);
 		}
 	}
