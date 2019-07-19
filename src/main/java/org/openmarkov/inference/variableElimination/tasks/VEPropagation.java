@@ -94,10 +94,10 @@ public class VEPropagation extends VariableElimination implements Propagation {
 		this.optimalPolicies = optimalPolicies;
 	}
 
-	private void evaluateOptimalPolicies(ProbNet probNet, EvidenceCase preResolutionEvidence, List<Node> decisionNodes)
+	private void calculateOptimalPolicies(ProbNet probNet, EvidenceCase preResolutionEvidence, List<Node> decisionNodes)
 			throws NotEvaluableNetworkException, IncompatibleEvidenceException, UnexpectedInferenceException {
 		// If there are any remaining decision nodes in the network, they do not have imposed policies
-		if (!TaskUtilities.hasOnlyChanceNodes(probNet) && TaskUtilities.hasDecisions(probNet)) {
+		if (TaskUtilities.hasDecisionsWithoutImposedPolicy(probNet)) {
 			VEEvaluation veEvaluation = new VEEvaluation(probNet);
 			veEvaluation.setPreResolutionEvidence(preResolutionEvidence);
 
@@ -123,14 +123,16 @@ public class VEPropagation extends VariableElimination implements Propagation {
 		List<Node> decisionNodes = probNet.getNodes(NodeType.DECISION);
 
 		try {
-			evaluateOptimalPolicies(probNet, getPreResolutionEvidence(), decisionNodes);
+			calculateOptimalPolicies(probNet, getPreResolutionEvidence(), decisionNodes);
 		} catch (UnexpectedInferenceException e) {
 			e.printStackTrace();
 		}
 
 		for (Node decisionNode : decisionNodes) {
 			Potential policy = optimalPolicies.get(decisionNode.getVariable());
-			decisionNode.setPotential(policy);
+			if (policy != null) { // If the optimal policy is null here it is just because the decision node has a policy imposed by the user
+				decisionNode.setPotential(policy);
+			}
 		}
 
 		generalPreprocessing();

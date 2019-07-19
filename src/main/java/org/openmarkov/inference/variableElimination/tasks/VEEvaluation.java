@@ -15,14 +15,18 @@ import org.openmarkov.core.inference.heuristic.EliminationHeuristic;
 import org.openmarkov.core.inference.tasks.Evaluation;
 import org.openmarkov.core.inference.tasks.OptimalPolicies;
 import org.openmarkov.core.inference.tasks.TaskUtilities;
+import org.openmarkov.core.model.network.NodeType;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.Potential;
+import org.openmarkov.core.model.network.potential.PotentialRole;
 import org.openmarkov.core.model.network.potential.StrategyTree;
 import org.openmarkov.core.model.network.potential.TablePotential;
+import org.openmarkov.core.model.network.potential.UniformPotential;
 import org.openmarkov.inference.variableElimination.VariableEliminationCore;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 
@@ -116,14 +120,22 @@ public class VEEvaluation extends VariableElimination implements Evaluation, Opt
 		}
 
 		//noinspection unchecked
-		return (HashMap<Variable, Potential>) variableEliminationCore.getOptimalPolicies();
+		HashMap<Variable, Potential> optimalPolicies = (HashMap<Variable, Potential>) variableEliminationCore.getOptimalPolicies();
+		
+		// Set uniform policy to those nodes without policy calculated by the inference algorithm (and without imposed policy)
+		for (Variable dec: probNet.getVariables(NodeType.DECISION)) {
+			if (!optimalPolicies.containsKey(dec) && !TaskUtilities.hasImposedPolicy(probNet, dec)) {
+				Potential pot = new UniformPotential(Arrays.asList(dec),PotentialRole.CONDITIONAL_PROBABILITY);
+				optimalPolicies.put(dec, pot);
+			}
+		}
+		
+		return optimalPolicies;
 	}
 
 	@Override public Potential getOptimalPolicy(Variable decision)
 			throws UnexpectedInferenceException, NotEvaluableNetworkException, IncompatibleEvidenceException {
-		if (variableEliminationCore == null) {
-			resolve();
-		}
+		getOptimalPolicies();
 		return variableEliminationCore.getOptimalPolicy(decision);
 	}
 
