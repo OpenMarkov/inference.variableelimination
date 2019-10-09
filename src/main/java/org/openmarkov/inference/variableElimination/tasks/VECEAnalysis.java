@@ -92,8 +92,4 @@ public class VECEAnalysis extends VariableElimination implements CEAnalysis {
 		return (CEP) getUtility().elementTable.get(0);
 
 	}
-
-	public void setDecision(Variable decision) {
-		this.decision = decision;
-	}
 }
