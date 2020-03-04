@@ -49,8 +49,8 @@ public class CEBaseOperations {
 	 *
 	 * @param decisionVariable <code>Variable</code>
 	 * @param partitions       <code>List</code> of <code>CEPartitionPotential</code>
+	 * @throws CostEffectivenessException CostEffectivenessException
 	 * @return <code>CEPartitionPotential</code>
-	 * @throws <code>CostEffectivenessException</code>
 	 */
 	public static CEP optimalCEP(Variable decisionVariable, List<CEP> partitions) throws CostEffectivenessException {
 		CEP result;
@@ -396,7 +396,7 @@ public class CEBaseOperations {
 	 * @param minThreshold
 	 * @param maxThreshold
 	 * @return A Cost-Effectiveness Partition.
-	 * @argCondition The size of arrays is the same for all the arrays.
+	 * The size of arrays should be the same for all the arrays.
 	 */
 	public static CEP deterministicCEA(StrategyTree[] strategyTrees, double[] costs, double[] effectivities,
 			double minThreshold, double maxThreshold) throws CostEffectivenessException {
@@ -411,7 +411,7 @@ public class CEBaseOperations {
 	 * @param costs         <code>double[]</code>
 	 * @param effectivities <code>double[]</code>
 	 * @return A Cost-Effectiveness Partition. <code>CEPartitionPotential</code>
-	 * @argCondition All the arrays have the same size.
+	 * All the arrays should have the same size.
 	 */
 	public static CEP deterministicCEA(StrategyTree[] strategyTrees, double[] costs, double[] effectivities)
 			throws CostEffectivenessException {

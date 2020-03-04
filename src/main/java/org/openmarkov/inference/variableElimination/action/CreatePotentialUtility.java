@@ -36,10 +36,8 @@ public class CreatePotentialUtility {
 	 * @param effectivenessPotential <code>TablePotential</code>.
 	 * @param lambdaMin              used in <code>PartitionLCE</code>.
 	 * @param lambdaMax              used in <code>PartitionLCE</code>.
-	 * @throws CostEffectivenessException
-	 * @throws <code>NotEnoughMemoryException</code>.
-	 * @argCondition <code>fsVariables</code> must be equal to
-	 * <code>effectiveness.getVariables()</code> union
+	 * @throws CostEffectivenessException CostEffectivenessException
+	 * <code>fsVariables</code> must be equal to <code>effectiveness.getVariables()</code> union
 	 * <code>cost.getVariables()</code>.
 	 */
 	@SuppressWarnings({ "unchecked", "rawtypes" }) public static GTablePotential createCEPotential(

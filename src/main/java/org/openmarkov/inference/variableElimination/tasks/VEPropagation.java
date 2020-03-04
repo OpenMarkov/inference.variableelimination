@@ -78,8 +78,6 @@ public class VEPropagation extends VariableElimination implements Propagation {
 	/**
 	 * @param network Probabilistic network to be resolved
 	 * @throws NotEvaluableNetworkException  Constructor
-	 * @throws UnexpectedInferenceException
-	 * @throws IncompatibleEvidenceException
 	 */
 	public VEPropagation(ProbNet network) throws NotEvaluableNetworkException {
 		super(network);

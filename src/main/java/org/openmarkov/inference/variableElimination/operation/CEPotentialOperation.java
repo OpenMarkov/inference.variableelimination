@@ -424,10 +424,8 @@ public class CEPotentialOperation {
 	 * @param effectivenessPotential <code>TablePotential</code>.
 	 * @param lambdaMin              used in <code>CEPartitionPotential</code>.
 	 * @param lambdaMax              used in <code>CEPartitionPotential</code>.
-	 * @throws CostEffectivenessException
-	 * @throws <code>NotEnoughMemoryException</code>.
-	 * @argCondition <code>fsVariables</code> must be equal to
-	 * <code>effectiveness.getVariables()</code> union
+	 * @throws CostEffectivenessException CostEffectivenessException
+	 * <code>fsVariables</code> must be equal to <code>effectiveness.getVariables()</code> union
 	 * <code>cost.getVariables()</code>.
 	 */
 	@SuppressWarnings("unchecked") public static GTablePotential getCEPotential(TablePotential costPotential,
@@ -498,7 +496,6 @@ public class CEPotentialOperation {
 	 *
 	 * @param influenceDiagram <code>ProbNet</code>
 	 * @return <code>TablePotential</code>
-	 * @throws CostEffectivenessException
 	 */
 	private static TablePotential getCostPotential(ProbNet influenceDiagram) {
 		List<Variable> variables = influenceDiagram.getVariables();
@@ -524,7 +521,6 @@ public class CEPotentialOperation {
 	 *
 	 * @param influenceDiagram <code>ProbNet</code>
 	 * @return <code>TablePotential</code>
-	 * @throws CostEffectivenessException
 	 */
 	private static TablePotential getEffectivenessPotential(ProbNet influenceDiagram) {
 		List<Variable> variables = influenceDiagram.getVariables();
@@ -614,10 +610,9 @@ public class CEPotentialOperation {
 	/**
 	 * @param partitions
 	 * @param variableToDelete
-	 * @param probabilities
-	 * @return CEPartitionPotential
+	 * @param probabilities its length should be equal to numPartitions.size()
 	 * @throws CostEffectivenessException
-	 * @argCondition numPartitions.size() == probabilities.length
+	 * @return CEPartitionPotential
 	 */
 	private static CEP addMarginalize(ArrayList<CEP> partitions, Variable variableToDelete, double[] probabilities)
 			throws CostEffectivenessException {
@@ -699,14 +694,12 @@ public class CEPotentialOperation {
 	 * Computes the optimal decision associated to a decision elimination.
 	 *
 	 * @param potential <code>GTablePotential</code> of <code>PartitionLCE</code>.
-	 * @param decision  <code>Variable</code>.
+	 * @param decision  <code>Variable</code>. It should belong to <code>potential</code>
+	 * variables.
 	 * @return A <code>GTablePotential</code> of <code>PartitionLCE</code> with
 	 * the same variables as the <code>GTablePotential</code> received
 	 * but without the variable <code>decision</code>. Each
 	 * <code>PartitionLCE</code> can be divided in several intervals.
-	 * @throws <code>CostEffectivenessException</code>
-	 * @argCondition <code>decision</code> belongs to <code>potential</code>
-	 * variables.
 	 */
 	@SuppressWarnings("unchecked") public static GTablePotential ceMaximize(GTablePotential potential,
 			Variable decision) throws PotentialOperationException {

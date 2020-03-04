@@ -244,7 +244,7 @@ public class VariableEliminationCore {
 	
 	/**
 	 * @throws UnexpectedInferenceException
-	 * @return. TablePotential
+	 * @return TablePotential
 	 */
 	public TablePotential getUtility() throws UnexpectedInferenceException {
 
@@ -280,7 +280,7 @@ public class VariableEliminationCore {
 	
 	/**
 	 * @throws UnexpectedInferenceException
-	 * @return. <code>TablePotential</code>
+	 * @return <code>TablePotential</code>
 	 */
 	public TablePotential getUtilityOld() throws UnexpectedInferenceException {
 		List<Potential> utilityPotentials = markovDecisionNetwork.getAdditivePotentials();
