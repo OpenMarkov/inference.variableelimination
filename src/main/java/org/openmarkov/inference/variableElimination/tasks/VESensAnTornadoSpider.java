@@ -16,6 +16,7 @@ import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.modelUncertainty.AxisVariation;
+import org.openmarkov.core.model.network.modelUncertainty.DomainInterval;
 import org.openmarkov.core.model.network.modelUncertainty.SystematicSampling;
 import org.openmarkov.core.model.network.modelUncertainty.UncertainParameter;
 import org.openmarkov.core.model.network.potential.TablePotential;
@@ -31,10 +32,14 @@ import java.util.List;
 public class VESensAnTornadoSpider implements SensAnTornadoSpider {
 
 	/**
-	 * Potentials of each <code> UncertainParameter </code> conditioned on a dummy variable
+	 * Potentials of each <code> UncertainParameter </code> conditioned on a dummy
+	 * variable
 	 */
 	private HashMap<UncertainParameter, TablePotential> uncertainParametersPotentials;
 	private ProbNet probNet;
+	private HashMap<UncertainParameter, DomainInterval> sampledInterval;
+
+	
 
 	public VESensAnTornadoSpider(ProbNet network, EvidenceCase preResolutionEvidence,
 			List<UncertainParameter> uncertainParameters, AxisVariation axisVariation, int numberOfIntervals)
@@ -47,15 +52,18 @@ public class VESensAnTornadoSpider implements SensAnTornadoSpider {
 			Variable decisionVariable) throws NotEvaluableNetworkException, IncompatibleEvidenceException {
 		this.probNet = network.copy();
 		uncertainParametersPotentials = new HashMap<>();
+		
+		sampledInterval = new HashMap<>();
 
 		String iterationVariableName = "***Iteration***";
 		for (UncertainParameter uncertainParameter : uncertainParameters) {
 			VEEvaluation veEvaluation = null;
 			double hMin = axisVariation.getMinValue(uncertainParameter);
 			double hMax = axisVariation.getMaxValue(uncertainParameter);
-			ProbNet sampledProbNet = SystematicSampling
-					.sampleNetwork(this.probNet, uncertainParameter, hMin, hMax, numberOfIntervals,
-							iterationVariableName);
+			sampledInterval.put(uncertainParameter, new DomainInterval(hMin,hMax));
+			 
+			ProbNet sampledProbNet = SystematicSampling.sampleNetwork(this.probNet, uncertainParameter, hMin, hMax,
+					numberOfIntervals, iterationVariableName);
 
 			List<Variable> conditioningVariables = new ArrayList<>();
 			Variable conditionedVariable;
@@ -97,11 +105,18 @@ public class VESensAnTornadoSpider implements SensAnTornadoSpider {
 		return uncertainParametersPotentials;
 	}
 
-	@Override public void setPreResolutionEvidence(EvidenceCase preresolutionEvidence) {
+
+	@Override
+	public void setPreResolutionEvidence(EvidenceCase preresolutionEvidence) {
 
 	}
 
-	@Override public void setConditioningVariables(List<Variable> conditioningVariables) {
+	@Override
+	public void setConditioningVariables(List<Variable> conditioningVariables) {
 
+	}
+	
+	public HashMap<UncertainParameter, DomainInterval> getSampledInterval() {
+		return sampledInterval;
 	}
 }
