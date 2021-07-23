@@ -62,7 +62,7 @@ public class VEExpectedUtilityDecision extends VariableElimination implements Ex
 		VEEvaluation veEvaluation = new VEEvaluation(probNet);
 		veEvaluation.setConditioningVariables(informationalPredecesors);
 
-		result = DiscretePotentialOperations.reorder(veEvaluation.getUtility(), orderedVariables);
+		result = (TablePotential) veEvaluation.getUtility().reorder(orderedVariables);
 	}
 
 	@Override public TablePotential getExpectedUtility()

@@ -57,7 +57,7 @@ public class ChanceVariableElimination {
 				}
 			}
 			if (conditionalProbability.getVariables().size() > 0) {
-				conditionalProbability = DiscretePotentialOperations.reorder(conditionalProbability, orderedVariables);
+				conditionalProbability = (TablePotential) conditionalProbability.reorder(orderedVariables);
 			}
 
 			// eliminate the chance variable as in the unicriterion case

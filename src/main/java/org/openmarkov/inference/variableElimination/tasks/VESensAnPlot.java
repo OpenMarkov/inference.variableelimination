@@ -82,7 +82,7 @@ public class VESensAnPlot implements SensAnPlot {
 			}
 
 			if (decisionVariable != null && globalUtility != null) {
-				globalUtility = DiscretePotentialOperations.reorder(globalUtility, variablesConditioning);
+				globalUtility = (TablePotential) globalUtility.reorder(variablesConditioning);
 
 			}
 		} catch (UnexpectedInferenceException e) {

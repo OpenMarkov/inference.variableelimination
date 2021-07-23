@@ -85,7 +85,7 @@ public class VESensAnMap implements SensAnMap {
 			}
 
 			if (decisionVariable != null && globalUtility != null) {
-				globalUtility = DiscretePotentialOperations.reorder(globalUtility, variablesConditioning);
+				globalUtility = (TablePotential) globalUtility.reorder(variablesConditioning);
 			}
 		} catch (UnexpectedInferenceException e) {
 			e.printStackTrace();

@@ -91,7 +91,7 @@ public class VESensAnTornadoSpider implements SensAnTornadoSpider {
 				}
 
 				if (decisionVariable != null && globalUtility != null) {
-					globalUtility = DiscretePotentialOperations.reorder(globalUtility, conditioningVariables);
+					globalUtility = (TablePotential) globalUtility.reorder(conditioningVariables);
 				}
 			} catch (UnexpectedInferenceException e) {
 				e.printStackTrace();

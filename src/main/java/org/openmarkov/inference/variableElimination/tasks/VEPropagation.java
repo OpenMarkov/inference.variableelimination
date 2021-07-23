@@ -225,8 +225,7 @@ public class VEPropagation extends VariableElimination implements Propagation {
 						List<Variable> orderedVariables = new ArrayList<>();
 						orderedVariables.add(variableOfInterest);
 						orderedVariables.addAll(oldOrderVariables);
-
-						posteriorValue = DiscretePotentialOperations.reorder(posteriorValue, orderedVariables);
+						posteriorValue = (TablePotential) posteriorValue.reorder(orderedVariables);
 					}
 					// TODO - Realizar la normalización condicionada
 					if (getConditioningVariables() == null || getConditioningVariables().isEmpty()) {
