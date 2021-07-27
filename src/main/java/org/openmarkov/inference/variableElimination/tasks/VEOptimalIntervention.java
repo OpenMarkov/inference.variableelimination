@@ -10,6 +10,7 @@ package org.openmarkov.inference.variableElimination.tasks;
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
+import org.openmarkov.core.inference.BasicOperations;
 import org.openmarkov.core.inference.tasks.OptimalIntervention;
 import org.openmarkov.core.model.network.EvidenceCase;
 import org.openmarkov.core.model.network.ProbNet;
@@ -18,6 +19,7 @@ import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.constraint.NoMixedParents;
 import org.openmarkov.core.model.network.constraint.PNConstraint;
 import org.openmarkov.core.model.network.potential.StrategyTree;
+import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.type.BayesianNetworkType;
 import org.openmarkov.core.model.network.type.DecisionAnalysisNetworkType;
 import org.openmarkov.core.model.network.type.InfluenceDiagramType;
@@ -25,6 +27,7 @@ import org.openmarkov.core.model.network.type.MIDType;
 import org.openmarkov.core.model.network.type.NetworkType;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -58,7 +61,23 @@ public class VEOptimalIntervention implements OptimalIntervention {
 
 	@Override public StrategyTree getOptimalIntervention()
 			throws IncompatibleEvidenceException, UnexpectedInferenceException, NotEvaluableNetworkException {
-		return veEvaluation.getUtility().strategyTrees[0];
+		TablePotential utility = veEvaluation.getUtility();
+		StrategyTree[] strategyTrees = utility.strategyTrees;
+		// Create strategy tree if it is empty
+		if ((strategyTrees==null)||(strategyTrees.length==0)) {
+			List<Variable> decisions = BasicOperations.getAnAdmissibleOrderOfDecisions(probNet);
+			if (decisions.size()>0) {
+			Variable lastVar = decisions.get(decisions.size()-1);
+			StrategyTree auxST = new StrategyTree(lastVar,lastVar.getStates());			
+				for (int i=decisions.size()-2;i>=0;i--) {
+					lastVar = decisions.get(i);
+					auxST = new StrategyTree(lastVar, Arrays.asList(lastVar.getStates()), auxST);
+				}
+				utility.strategyTrees = new StrategyTree[1];
+				utility.strategyTrees[0] = auxST;				
+			}
+		}
+		return utility.strategyTrees[0];
 	}
 
 	/**
