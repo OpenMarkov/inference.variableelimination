@@ -63,7 +63,8 @@ public class VECEAnalysis extends VariableElimination implements CEAnalysis {
 		VariableEliminationCore variableEliminationCore = new VariableEliminationCore(markovNetworkInference, heuristic,
 				false);
 
-		utility = (GTablePotential) variableEliminationCore.getUtility();	
+		utility = (GTablePotential) variableEliminationCore.getUtility();
+		//utility = variableEliminationCore.createCEPPotential();
 		probability = variableEliminationCore.getProbability();
 	}
 

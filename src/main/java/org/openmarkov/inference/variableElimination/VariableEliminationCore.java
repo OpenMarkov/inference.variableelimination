@@ -316,7 +316,11 @@ public class VariableEliminationCore {
 				probPotentials.add((TablePotential) potential);
 			}
 		}
-		return DiscretePotentialOperations.multiply(probPotentials);
+		TablePotential probability = DiscretePotentialOperations.multiply(probPotentials);
+		if (probability == null) {
+			probability = new TablePotential(null, PotentialRole.CONDITIONAL_PROBABILITY);
+		}
+		return probability;
 	}
 
 	/**

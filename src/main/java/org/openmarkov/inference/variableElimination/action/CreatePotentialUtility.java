@@ -17,6 +17,8 @@ import org.openmarkov.core.model.network.potential.StrategyTree;
 import org.openmarkov.core.model.network.potential.TablePotential;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 /**
  * Given an influence diagram with several cost and effectiveness nodes, creates a new influence diagram
@@ -45,17 +47,17 @@ public class CreatePotentialUtility {
 			throws CostEffectivenessException {
 
 		// Gets the union of the variables of cost and effectiveness potential
-		ArrayList<Variable> ceVariables = new ArrayList<Variable>(costPotential.getVariables());
-
-		ArrayList<Variable> effectivenessVariables = new ArrayList<Variable>(effectivenessPotential.getVariables());
-		for (Variable effectivenessVariable : effectivenessVariables) {
-			if (!ceVariables.contains(effectivenessVariable)) {
-				ceVariables.add(effectivenessVariable);
-			}
+		Set<Variable> aux = new LinkedHashSet<>();
+		if (costPotential != null) {
+			aux.addAll(costPotential.getVariables());
 		}
+		if (effectivenessPotential != null) {
+			aux.addAll(effectivenessPotential.getVariables());
+		}
+		ArrayList<Variable> ceVariables = new ArrayList<Variable>(aux);
 
 		// Get cost and effectiveness potential
-		GTablePotential gPotential = new GTablePotential(new ArrayList<Variable>(ceVariables));
+		GTablePotential gPotential = new GTablePotential(new ArrayList<>(ceVariables));
 		gPotential.setCriterion(new Criterion());
 
 		if (ceVariables.size() == 0) {
