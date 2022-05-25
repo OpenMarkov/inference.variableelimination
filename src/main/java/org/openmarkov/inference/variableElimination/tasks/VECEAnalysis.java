@@ -64,8 +64,15 @@ public class VECEAnalysis extends VariableElimination implements CEAnalysis {
 				false);
 
 		utility = (GTablePotential) variableEliminationCore.getUtility();
-		//utility = variableEliminationCore.createCEPPotential();
+		// utility = variableEliminationCore.createCEPPotential();
 		probability = variableEliminationCore.getProbability();
+		// The following lines are a kludge for the exceptional case in which utility does not depend on the decision
+		if (decision != null && utility.elementTable.size() != decision.getNumStates()) {
+			int diff = decision.getNumStates() - utility.elementTable.size();
+			for (int i = 0; i < diff; i++) {
+			   utility.elementTable.add(utility.elementTable.get(0));
+			}
+		}
 	}
 
 	@Override public GTablePotential getUtility() throws UnexpectedInferenceException, IncompatibleEvidenceException {
