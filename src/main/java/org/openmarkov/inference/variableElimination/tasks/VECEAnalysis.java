@@ -28,6 +28,8 @@ import java.util.List;
  */
 public class VECEAnalysis extends VariableElimination implements CEAnalysis {
 
+	private boolean solved = false;
+
 	private Variable decision;
 
 	private GTablePotential utility;
@@ -42,6 +44,7 @@ public class VECEAnalysis extends VariableElimination implements CEAnalysis {
 	}
 
 	private void resolve() throws IncompatibleEvidenceException, UnexpectedInferenceException {
+
 		generalPreprocessing();
 		bicriteriaPreprocess();
 		exactAlgorithmsPreprocessing();
@@ -57,15 +60,22 @@ public class VECEAnalysis extends VariableElimination implements CEAnalysis {
 		}
 
 		// Create heuristic instance
-		EliminationHeuristic heuristic = heuristicFactory(markovNetworkInference, new ArrayList<Variable>(),
+		EliminationHeuristic heuristic = heuristicFactory(markovNetworkInference, new ArrayList<>(),
 				getPreResolutionEvidence().getVariables(), getConditioningVariables(), variablesToEliminate);
 
 		VariableEliminationCore variableEliminationCore = new VariableEliminationCore(markovNetworkInference, heuristic,
 				false);
 
 		utility = (GTablePotential) variableEliminationCore.getUtility();
-		// utility = variableEliminationCore.createCEPPotential();
+		if (utility == null) {
+			throw new UnexpectedInferenceException("No utility found");
+		}
+
 		probability = variableEliminationCore.getProbability();
+		if (probability == null) {
+			throw new UnexpectedInferenceException("No probability found");
+		}
+
 		// The following lines are a kludge for the exceptional case in which utility does not depend on the decision
 		if (decision != null && utility.elementTable.size() != decision.getNumStates()) {
 			int diff = decision.getNumStates() - utility.elementTable.size();
@@ -73,21 +83,23 @@ public class VECEAnalysis extends VariableElimination implements CEAnalysis {
 			   utility.elementTable.add(utility.elementTable.get(0));
 			}
 		}
+
+		solved = true;
 	}
 
 	@Override public GTablePotential getUtility() throws UnexpectedInferenceException, IncompatibleEvidenceException {
-		if (utility == null) {
+
+		if (!solved) {
 			resolve();
-			return utility;
 		}
 		return utility;
 	}
 
 	@Override public TablePotential getProbability()
 			throws UnexpectedInferenceException, NotEvaluableNetworkException, IncompatibleEvidenceException {
-		if (probability == null) {
+
+		if (!solved) {
 			resolve();
-			return probability;
 		}
 		return probability;
 	}
@@ -97,7 +109,10 @@ public class VECEAnalysis extends VariableElimination implements CEAnalysis {
 	}
 
 	@Override public CEP getCEP() throws IncompatibleEvidenceException, UnexpectedInferenceException {
-		return (CEP) getUtility().elementTable.get(0);
 
+		if (!solved) {
+			resolve();
+		}
+		return (CEP) getUtility().elementTable.get(0);
 	}
 }
